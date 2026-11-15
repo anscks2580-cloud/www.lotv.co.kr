@@ -291,6 +291,7 @@ body {
   color: var(--ink) !important;
   cursor: pointer;
 }
+.addon-sub-note { display: block; font-size: 11px; color: var(--ink-soft); margin-top: 3px; }
 .addon-check-item input[type="checkbox"] {
   width: 16px;
   height: 16px;
@@ -1750,8 +1751,8 @@ body {
           <span>Polaroid 추가 (5장 기준) &nbsp;+30,000원</span>
         </label>
         <label class="addon-check-item">
-          <input type="checkbox" class="addon-check" data-label="호텔식 2부 추가" data-price="+50,000원" onchange="updateOptionField()">
-          <span>호텔식 2부 추가 &nbsp;+50,000원</span>
+          <input type="checkbox" class="addon-check" data-label="호텔식 2부 추가(케이크 컷팅 및 샴페인 제의)" data-price="+50,000원" data-note="*연회장 인사는 동선상의 이유로 촬영이 불가능합니다." onchange="updateOptionField()">
+          <span>호텔식 2부 추가(케이크 컷팅 및 샴페인 제의) &nbsp;+50,000원<span class="addon-sub-note">*연회장 인사는 동선상의 이유로 촬영이 불가능합니다.</span></span>
         </label>
         <label class="addon-check-item">
           <input type="checkbox" class="addon-check" data-label="첫예식 연출컷 (30분 기준)" data-price="+50,000원" onchange="updateOptionField()">
@@ -2603,7 +2604,7 @@ let baseOptionText = '';
 
 function updateOptionField() {
   const checks = document.querySelectorAll('.addon-check:checked');
-  const addonLines = Array.from(checks).map(c => `- ${c.dataset.label} ${c.dataset.price}`);
+  const addonLines = Array.from(checks).map(c => `- ${c.dataset.label} ${c.dataset.price}` + (c.dataset.note ? `\n  ${c.dataset.note}` : ''));
   const opt = document.getElementById('f_option');
   let combined = baseOptionText;
   if (addonLines.length) {
