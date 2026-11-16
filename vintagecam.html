@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOTV — 빈티지캠 영상 변환</title>
+<!-- robots 차단: 검색엔진에 노출 안 되도록 -->
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Jost:wght@300;400&family=Noto+Sans+KR:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --cream: #F2EFE8;
+  --cream-dark: #E8E3D8;
+  --ink: #1C1A17;
+  --ink-soft: #5A5650;
+  --warm-white: #FAF8F4;
+  --accent: #9B8E7A;
+  --accent-light: #C4B8A8;
+  --border: rgba(155,142,122,0.25);
+  --ok: #4f7a52;
+  --bad: #a05050;
+}
+
+body {
+  background: var(--cream);
+  color: var(--ink);
+  font-family: 'Jost', 'Noto Sans KR', sans-serif;
+  font-weight: 300;
+  min-height: 100vh;
+}
+
+/* ──────────────── 입장 화면 ──────────────── */
+#lockScreen {
+  width: 100%; min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 48px 24px;
+}
+.lock-logo { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 300; letter-spacing: 0.3em; margin-bottom: 8px; }
+.lock-sub { font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent); margin-bottom: 56px; }
+.lock-card { background: var(--warm-white); border: 0.5px solid var(--border); padding: 48px 40px; width: 100%; max-width: 360px; text-align: center; }
+.lock-title { font-family: 'Cormorant Garamond', serif; font-size: 18px; font-weight: 400; letter-spacing: 0.08em; margin-bottom: 6px; }
+.lock-desc { font-size: 11px; color: var(--ink-soft); letter-spacing: 0.06em; margin-bottom: 32px; line-height: 1.8; }
+.lock-input {
+  width: 100%; border: none; border-bottom: 0.5px solid var(--accent-light); background: transparent;
+  padding: 10px 0; font-family: 'Cormorant Garamond', serif; font-size: 28px; letter-spacing: 0.4em;
+  text-align: center; color: var(--ink); outline: none; margin-bottom: 32px;
+}
+.lock-input:focus { border-color: var(--accent); }
+.lock-input::placeholder { color: var(--accent-light); font-size: 20px; letter-spacing: 0.3em; }
+.lock-btn {
+  width: 100%; background: var(--ink); color: var(--cream); border: none; padding: 14px;
+  font-family: 'Jost', sans-serif; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; cursor: pointer;
+}
+.lock-btn:hover { background: var(--ink-soft); }
+.lock-error { font-size: 11px; color: var(--bad); letter-spacing: 0.08em; margin-top: 16px; min-height: 18px; }
+
+/* ──────────────── 본문 ──────────────── */
+#app { display: none; }
+.app-head { text-align: center; padding: 40px 24px 28px; }
+.app-head .lock-sub { margin-bottom: 0; }
+
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 24px 64px; }
+
+.panel { background: var(--warm-white); border: 0.5px solid var(--border); padding: 28px 28px; margin-bottom: 18px; }
+.panel h2 { font-family: 'Noto Sans KR', sans-serif; font-size: 14px; font-weight: 600; margin-bottom: 10px; letter-spacing: 0.02em; }
+.panel p, .panel li { font-size: 13px; color: var(--ink-soft); line-height: 1.85; }
+.panel ol { padding-left: 18px; }
+
+.drop {
+  display: block;
+  border: 1px dashed var(--accent-light); background: var(--cream);
+  padding: 40px 20px; text-align: center; cursor: pointer; transition: background .2s, border-color .2s;
+}
+.drop:hover, .drop.over { background: var(--cream-dark); border-color: var(--accent); }
+.drop .big { font-size: 15px; color: var(--ink); font-weight: 400; margin-bottom: 6px; }
+.drop .small { font-size: 12px; color: var(--accent); }
+.drop input { display: none; }
+
+.opts { display: flex; flex-wrap: wrap; gap: 14px 24px; margin-top: 18px; font-size: 13px; color: var(--ink-soft); align-items: center; }
+.opts label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.opts select { font: inherit; padding: 4px 8px; border: 0.5px solid var(--accent-light); background: #fff; }
+
+.btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.btn {
+  background: var(--ink); color: var(--cream); border: none; padding: 12px 20px;
+  font-family: 'Noto Sans KR', sans-serif; font-size: 13px; cursor: pointer; letter-spacing: 0.03em;
+}
+.btn:hover { background: var(--ink-soft); }
+.btn.line { background: transparent; color: var(--ink); border: 0.5px solid var(--ink); }
+.btn.line:hover { background: var(--cream-dark); }
+.btn:disabled { opacity: .35; cursor: default; }
+
+.list { margin-top: 6px; }
+.item { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; align-items: center; padding: 14px 0; border-bottom: 0.5px solid var(--border); }
+.item:last-child { border-bottom: none; }
+.item .name { font-size: 13px; color: var(--ink); word-break: break-all; }
+.item .meta { font-size: 11px; color: var(--accent); margin-top: 3px; }
+.item .state { font-size: 12px; color: var(--ink-soft); text-align: right; white-space: nowrap; }
+.item .state.ok { color: var(--ok); }
+.item .state.bad { color: var(--bad); white-space: normal; }
+.item .bar { grid-column: 1 / -1; height: 3px; background: var(--cream-dark); overflow: hidden; }
+.item .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.item a.dl { font-size: 12px; color: var(--ink); margin-left: 10px; }
+.empty { font-size: 13px; color: var(--accent); text-align: center; padding: 18px 0; }
+
+.notice { font-size: 12px; color: var(--bad); margin-top: 12px; line-height: 1.7; display: none; }
+.summary { font-size: 12px; color: var(--ink-soft); margin-top: 12px; }
+
+/* 계약서 페이지(햄버거 메뉴) 안에 들어갈 때 */
+html.embedded body { background: transparent; }
+html.embedded .app-head { display: none; }
+html.embedded .wrap { padding-top: 8px; }
+
+@media (max-width: 600px) {
+  .panel { padding: 22px 18px; }
+  .wrap { padding: 0 14px 48px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ───── 입장 화면 ───── -->
+<div id="lockScreen">
+  <div class="lock-logo">LOTV</div>
+  <div class="lock-sub">Lily of the Valley Snap</div>
+  <div class="lock-card">
+    <div class="lock-title">Staff Only</div>
+    <div class="lock-desc">빈티지캠 영상 변환 페이지입니다.<br>비밀번호를 입력해 주세요.</div>
+    <input type="password" class="lock-input" id="pwInput" maxlength="8"
+           placeholder="· · · ·" autocomplete="off" inputmode="numeric">
+    <button class="lock-btn" type="button" onclick="checkPassword()">입장</button>
+    <div class="lock-error" id="lockError"></div>
+  </div>
+</div>
+
+<!-- ───── 본문 ───── -->
+<div id="app">
+  <header class="app-head">
+    <div class="lock-logo">LOTV</div>
+    <div class="lock-sub">Vintage Cam Converter</div>
+  </header>
+
+  <div class="wrap">
+
+    <div class="panel">
+      <h2>빈티지캠 영상 변환</h2>
+      <p>옛날 디카(산요 등)로 찍은 영상은 아이폰 사진 앱에 저장이 안 되거나, 카톡·메일로 옮기면 깨지는 경우가 있어요.
+         여기서 한 번 변환하면 아이폰·갤럭시·PC 어디서나 열리는 일반 영상(MP4)으로 바뀝니다.</p>
+      <p style="margin-top:8px;">파일은 서버로 올라가지 않고 <b>이 컴퓨터 안에서만</b> 변환돼요. 크롬 또는 엣지에서 사용하세요.</p>
+    </div>
+
+    <div class="panel">
+      <label class="drop" id="drop">
+        <div class="big">영상 파일을 여기에 끌어다 놓거나 눌러서 고르세요</div>
+        <div class="small">여러 개 한꺼번에 가능 · MP4 / MOV / AVI</div>
+        <input type="file" id="fileInput" accept="video/*,.mp4,.MP4,.mov,.MOV,.avi,.AVI" multiple>
+      </label>
+
+      <div class="opts">
+        <label>화질
+          <select id="optQuality">
+            <option value="high" selected>높음 (추천)</option>
+            <option value="veryhigh">원본급 (용량 큼)</option>
+            <option value="medium">보통 (용량 작음)</option>
+          </select>
+        </label>
+        <label>초당 프레임
+          <select id="optFps">
+            <option value="keep" selected>원본 그대로</option>
+            <option value="30">30프레임 (용량 절약)</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="optRename"> 파일명 앞에 붙이기</label>
+        <input type="text" id="optPrefix" placeholder="예: 김철수_빈티지캠" style="font:inherit;font-size:13px;padding:4px 8px;border:0.5px solid var(--accent-light);width:180px;">
+      </div>
+
+      <div class="btns">
+        <button class="btn" id="btnStart" type="button" disabled>변환 시작</button>
+        <button class="btn line" id="btnAll" type="button" disabled>변환된 영상 모두 받기</button>
+        <button class="btn line" id="btnClear" type="button">목록 비우기</button>
+      </div>
+      <div class="notice" id="notice"></div>
+      <div class="summary" id="summary"></div>
+    </div>
+
+    <div class="panel">
+      <h2>변환 목록</h2>
+      <div class="list" id="list"><div class="empty">아직 고른 영상이 없어요.</div></div>
+    </div>
+
+    <div class="panel">
+      <h2>고객에게 보낼 때</h2>
+      <ol>
+        <li>변환된 영상을 구글 드라이브나 네이버 마이박스에 올려 링크로 보내세요. 카톡 직접 전송은 화질이 깨질 수 있어요.</li>
+        <li>아이폰 고객에게는 "링크에서 받은 뒤 '파일' 앱에 저장 → 영상 열기 → 공유 → '비디오 저장'" 순서로 안내하면 돼요.</li>
+        <li>촬영 날짜 정보는 지웠기 때문에 고객 사진 앱에서는 저장한 날짜 기준으로 맨 앞에 보여요.</li>
+      </ol>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ──────────────── 입장 ──────────────── */
+const PASS = '9933';   // ← 계약서·땡큐카드와 같은 비밀번호
+function checkPassword() {
+  const input = document.getElementById('pwInput');
+  if (input.value === PASS) {
+    document.getElementById('lockScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+  } else {
+    document.getElementById('lockError').textContent = '비밀번호가 올바르지 않습니다.';
+    input.value = '';
+    input.focus();
+  }
+}
+document.getElementById('pwInput').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') checkPassword();
+});
+
+/* 계약서 페이지(햄버거 메뉴) 안에서 열린 경우: 이미 로그인됐으므로 입장 화면 생략 */
+(function () {
+  try {
+    if (/[?&]embed=1/.test(location.search) && window.parent !== window && window.parent.LOTV_AUTHED === true) {
+      document.documentElement.classList.add('embedded');
+      window.addEventListener('DOMContentLoaded', function () {
+        document.getElementById('lockScreen').style.display = 'none';
+        document.getElementById('app').style.display = 'block';
+      });
+    }
+  } catch (e) {}
+})();
+</script>
+
+<script type="module">
+import {
+  Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS,
+  QUALITY_HIGH, QUALITY_VERY_HIGH, canEncodeVideo, canEncodeAudio
+} from './js/mediabunny.min.js';
+
+const $ = id => document.getElementById(id);
+const jobs = [];          // { file, el, status, blob, outName }
+let running = false;
+
+/* ─── 브라우저 지원 확인 ─── */
+const notice = $('notice');
+function showNotice(msg) { notice.textContent = msg; notice.style.display = 'block'; }
+if (typeof VideoEncoder === 'undefined' || typeof VideoDecoder === 'undefined') {
+  showNotice('이 브라우저는 영상 변환을 지원하지 않아요. 컴퓨터의 크롬 또는 엣지 최신 버전에서 열어 주세요.');
+}
+
+/* ─── 파일 고르기 ─── */
+const drop = $('drop');
+$('fileInput').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
+
+function fmtSize(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(b / 1024)) + 'KB'; }
+function baseName(n) { return n.replace(/\.[^.]+$/, ''); }
+
+function addFiles(list) {
+  const arr = Array.from(list || []).filter(f => /^video\//.test(f.type) || /\.(mp4|mov|avi|m4v)$/i.test(f.name));
+  if (!arr.length) return;
+  if (!jobs.length) $('list').innerHTML = '';
+  arr.sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }));
+  for (const file of arr) {
+    if (jobs.some(j => j.file.name === file.name && j.file.size === file.size)) continue;
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = `<div><div class="name"></div><div class="meta"></div></div><div class="state">대기</div><div class="bar"><i></i></div>`;
+    el.querySelector('.name').textContent = file.name;
+    el.querySelector('.meta').textContent = fmtSize(file.size);
+    $('list').appendChild(el);
+    jobs.push({ file, el, status: 'wait', blob: null, outName: '' });
+  }
+  refreshButtons();
+}
+
+function refreshButtons() {
+  $('btnStart').disabled = running || !jobs.some(j => j.status === 'wait' || j.status === 'fail');
+  $('btnAll').disabled = running || !jobs.some(j => j.status === 'done');
+  const done = jobs.filter(j => j.status === 'done').length;
+  const fail = jobs.filter(j => j.status === 'fail').length;
+  $('summary').textContent = jobs.length ? `전체 ${jobs.length}개 · 완료 ${done}개${fail ? ' · 실패 ' + fail + '개' : ''}` : '';
+}
+
+$('btnClear').addEventListener('click', () => {
+  if (running) return;
+  jobs.forEach(j => j.url && URL.revokeObjectURL(j.url));
+  jobs.length = 0;
+  $('list').innerHTML = '<div class="empty">아직 고른 영상이 없어요.</div>';
+  refreshButtons();
+});
+
+/* ─── 변환 ─── */
+function setState(job, text, cls) {
+  const s = job.el.querySelector('.state');
+  s.className = 'state' + (cls ? ' ' + cls : '');
+  s.textContent = text;
+}
+function setBar(job, p) { job.el.querySelector('.bar i').style.width = Math.round(p * 100) + '%'; }
+
+function outNameFor(job) {
+  const pre = $('optRename').checked ? ($('optPrefix').value || '').trim().replace(/[\\/:*?"<>|]/g, '') : '';
+  return (pre ? pre + '_' : '') + baseName(job.file.name) + '.mp4';
+}
+
+async function convertOne(job) {
+  const qSel = $('optQuality').value;
+  const quality = qSel === 'veryhigh' ? 18000000 : qSel === 'medium' ? QUALITY_HIGH : QUALITY_VERY_HIGH;   // 원본급은 원본과 같은 약 18Mbps
+  const fps = $('optFps').value === '30' ? 30 : undefined;
+
+  const input = new Input({ source: new BlobSource(job.file), formats: ALL_FORMATS });
+  const vTrack = await input.getPrimaryVideoTrack();
+  if (!vTrack) throw new Error('영상이 들어있지 않은 파일이에요.');
+  const w = vTrack.displayWidth, h = vTrack.displayHeight;
+
+  if (!(await canEncodeVideo('avc', { width: w, height: h }))) {
+    throw new Error('이 브라우저에서 영상 변환이 안 돼요. 크롬 또는 엣지로 열어 주세요.');
+  }
+  // 소리: 가능하면 AAC로 새로 만들고, 안 되면 원본 소리를 그대로 옮김
+  const aacOk = await canEncodeAudio('aac').catch(() => false);
+
+  const output = new Output({
+    format: new Mp4OutputFormat({ fastStart: 'in-memory' }),   // 링크로 받아도 바로 재생되게
+    target: new BufferTarget()
+  });
+
+  const conversion = await Conversion.init({
+    input, output,
+    tracks: 'primary',
+    video: { codec: 'avc', bitrate: quality, forceTranscode: true, frameRate: fps },
+    audio: aacOk ? { codec: 'aac', bitrate: 192000, forceTranscode: true } : {},
+    tags: {},                 // 카메라 날짜(2010-01-01 등)·기기 정보 지우기
+    showWarnings: false
+  });
+  if (!conversion.isValid) {
+    throw new Error('변환할 수 없는 파일이에요. (' + conversion.discardedTracks.map(d => d.reason).join(', ') + ')');
+  }
+  conversion.onProgress = p => { setBar(job, p); setState(job, '변환 중 ' + Math.round(p * 100) + '%'); };
+  await conversion.execute();
+
+  return new Blob([output.target.buffer], { type: 'video/mp4' });
+}
+
+$('btnStart').addEventListener('click', async () => {
+  if (running) return;
+  running = true; refreshButtons();
+  for (const job of jobs) {
+    if (job.status === 'done') continue;
+    job.status = 'run';
+    setState(job, '변환 중 0%'); setBar(job, 0);
+    try {
+      const blob = await convertOne(job);
+      job.blob = blob;
+      job.outName = outNameFor(job);
+      if (job.url) URL.revokeObjectURL(job.url);
+      job.url = URL.createObjectURL(blob);
+      job.status = 'done';
+      setBar(job, 1);
+      const s = job.el.querySelector('.state');
+      s.className = 'state ok';
+      s.innerHTML = '';
+      s.append('완료 · ' + fmtSize(blob.size));
+      const a = document.createElement('a');
+      a.className = 'dl'; a.href = job.url; a.download = job.outName; a.textContent = '받기';
+      s.appendChild(a);
+    } catch (err) {
+      console.error(err);
+      job.status = 'fail';
+      setState(job, '실패: ' + (err && err.message ? err.message : err), 'bad');
+    }
+    refreshButtons();
+  }
+  running = false; refreshButtons();
+});
+
+/* ─── 모두 받기 (차례대로 내려받기) ─── */
+$('btnAll').addEventListener('click', async () => {
+  const done = jobs.filter(j => j.status === 'done');
+  for (const j of done) {
+    const a = document.createElement('a');
+    a.href = j.url; a.download = j.outName;
+    document.body.appendChild(a); a.click(); a.remove();
+    await new Promise(r => setTimeout(r, 700));
+  }
+});
+
+window.addEventListener('beforeunload', e => { if (running) { e.preventDefault(); e.returnValue = ''; } });
+</script>
+</body>
+</html>

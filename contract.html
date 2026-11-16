@@ -1474,6 +1474,7 @@ body {
   <button type="button" class="drawer-item" data-view="archive" onclick="showView('archive')"><span class="num">02</span>계약서 보관함<span class="pa-cnt" id="payCnt" style="display:none;"></span></button>
   <button type="button" class="drawer-item" data-view="calendar" onclick="showView('calendar')"><span class="num">03</span>예식 달력</button>
   <button type="button" class="drawer-item" data-view="thanks" onclick="showView('thanks')"><span class="num">04</span>Thank you 카드</button>
+  <button type="button" class="drawer-item" data-view="vcam" onclick="showView('vcam')"><span class="num">05</span>빈티지캠 영상 변환</button>
   <div class="drawer-foot">
     <span>Staff Only</span>
     <button type="button" onclick="logout()">로그아웃</button>
@@ -1861,6 +1862,11 @@ body {
   <!-- ───── 4. 땡큐카드 ───── -->
   <div class="view" id="view-thanks">
     <iframe class="thanks-frame" id="thanksFrame" title="땡큐카드 만들기"></iframe>
+  </div>
+
+  <!-- ───── 5. 빈티지캠 영상 변환 ───── -->
+  <div class="view" id="view-vcam">
+    <iframe class="thanks-frame" id="vcamFrame" title="빈티지캠 영상 변환"></iframe>
   </div>
 
 </div>
@@ -2957,7 +2963,8 @@ const VIEWS = {
   write:    '촬영 계약서 작성',
   archive:  '계약서 보관함',
   calendar: '예식 달력',
-  thanks:   'Thank you 카드'
+  thanks:   'Thank you 카드',
+  vcam:     '빈티지캠 영상 변환'
 };
 let currentView = 'write';
 
@@ -2974,6 +2981,10 @@ function showView(name) {
     const fr = document.getElementById('thanksFrame');
     if (!fr.getAttribute('src')) fr.setAttribute('src', 'thankyou.html?embed=1');
   }
+  if (name === 'vcam') {
+    const fr = document.getElementById('vcamFrame');
+    if (!fr.getAttribute('src')) fr.setAttribute('src', 'vintagecam.html?embed=1');
+  }
   closeMenu();
   window.scrollTo(0, 0);
 }
@@ -2989,8 +3000,8 @@ function closeMenu() {
 
 // 땡큐카드 화면 높이 자동 맞춤
 setInterval(() => {
-  if (currentView !== 'thanks') return;
-  const fr = document.getElementById('thanksFrame');
+  if (currentView !== 'thanks' && currentView !== 'vcam') return;
+  const fr = document.getElementById(currentView === 'vcam' ? 'vcamFrame' : 'thanksFrame');
   try {
     const h = fr.contentWindow.document.documentElement.scrollHeight;
     if (h && Math.abs(fr.offsetHeight - h) > 4) fr.style.height = h + 'px';
