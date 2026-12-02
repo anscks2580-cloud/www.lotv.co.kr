@@ -169,12 +169,6 @@ html.embedded .wrap { padding-top: 8px; }
             <option value="medium">보통 (용량 작음)</option>
           </select>
         </label>
-        <label>초당 프레임
-          <select id="optFps">
-            <option value="keep" selected>원본 그대로</option>
-            <option value="30">30프레임 (용량 절약)</option>
-          </select>
-        </label>
         <label><input type="checkbox" id="optRename"> 파일명 앞에 붙이기</label>
         <input type="text" id="optPrefix" placeholder="예: 김철수_빈티지캠" style="font:inherit;font-size:13px;padding:4px 8px;border:0.5px solid var(--accent-light);width:180px;">
       </div>
@@ -240,7 +234,8 @@ document.getElementById('pwInput').addEventListener('keydown', function (e) {
 <script type="module">
 import {
   Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS,
-  QUALITY_HIGH, QUALITY_VERY_HIGH, canEncodeVideo, canEncodeAudio
+  QUALITY_HIGH, QUALITY_VERY_HIGH, canEncodeVideo, canEncodeAudio,
+  BufferSource, EncodedPacketSink, EncodedVideoPacketSource, EncodedAudioPacketSource
 } from './js/mediabunny.min.js';
 
 const $ = id => document.getElementById(id);
@@ -314,12 +309,16 @@ function outNameFor(job) {
 async function convertOne(job) {
   const qSel = $('optQuality').value;
   const quality = qSel === 'veryhigh' ? 18000000 : qSel === 'medium' ? QUALITY_HIGH : QUALITY_VERY_HIGH;   // 원본급은 원본과 같은 약 18Mbps
-  const fps = $('optFps').value === '30' ? 30 : undefined;
 
   const input = new Input({ source: new BlobSource(job.file), formats: ALL_FORMATS });
   const vTrack = await input.getPrimaryVideoTrack();
   if (!vTrack) throw new Error('영상이 들어있지 않은 파일이에요.');
   const w = vTrack.displayWidth, h = vTrack.displayHeight;
+  // 원본 영상 길이(나중에 속도 보정 기준)
+  const srcVDur = await vTrack.computeDuration().catch(() => 0);
+  const srcATrack = await input.getPrimaryAudioTrack().catch(() => null);
+  const srcADur = srcATrack ? await srcATrack.computeDuration().catch(() => 0) : 0;
+  const srcDur = Math.max(srcVDur || 0, srcADur || 0);
 
   if (!(await canEncodeVideo('avc', { width: w, height: h }))) {
     throw new Error('이 브라우저에서 영상 변환이 안 돼요. 크롬 또는 엣지로 열어 주세요.');
@@ -335,7 +334,7 @@ async function convertOne(job) {
   const conversion = await Conversion.init({
     input, output,
     tracks: 'primary',
-    video: { codec: 'avc', bitrate: quality, forceTranscode: true, frameRate: fps },
+    video: { codec: 'avc', bitrate: quality, forceTranscode: true },
     audio: aacOk ? { codec: 'aac', bitrate: 192000, forceTranscode: true } : {},
     tags: {},                 // 카메라 날짜(2010-01-01 등)·기기 정보 지우기
     showWarnings: false
@@ -346,7 +345,51 @@ async function convertOne(job) {
   conversion.onProgress = p => { setBar(job, p); setState(job, '변환 중 ' + Math.round(p * 100) + '%'); };
   await conversion.execute();
 
-  return new Blob([output.target.buffer], { type: 'video/mp4' });
+  // 산요 등 옛날 디카(1080/60i 인터레이스) 영상은 변환하면 2배속이 되고 길이가 반으로 잘림 → 원래 길이로 되돌림
+  setState(job, '속도 확인 중');
+  const fixed = await fixTiming(output.target.buffer, srcDur);
+  return new Blob([fixed || output.target.buffer], { type: 'video/mp4' });
+}
+
+/* ─── 속도 보정: 영상 길이가 원본보다 짧아졌으면(2배속) 다시 화질 손실 없이 시간만 늘려서 다시 담기 ─── */
+async function fixTiming(buf, refDur) {
+  const inp = new Input({ source: new BufferSource(buf), formats: ALL_FORMATS });
+  const vt = await inp.getPrimaryVideoTrack();
+  const at = await inp.getPrimaryAudioTrack();
+  if (!vt) return null;
+  const vDur = await vt.computeDuration();
+  let ref = refDur;
+  if (!(ref > 0) && at) ref = await at.computeDuration();
+  if (!(ref > 0) || !(vDur > 0)) return null;
+  let scale = ref / vDur;
+  if (scale < 1.2) return null;                       // 정상 영상은 그대로
+  if (Math.abs(scale - Math.round(scale)) < 0.08) scale = Math.round(scale);
+
+  const out = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() });
+  const vs = new EncodedVideoPacketSource(vt.codec);
+  out.addVideoTrack(vs, { rotation: vt.rotation });
+  let as = null;
+  if (at) { as = new EncodedAudioPacketSource(at.codec); out.addAudioTrack(as); }
+  await out.start();
+
+  const vcfg = await vt.getDecoderConfig();
+  let first = true;
+  for await (const p of new EncodedPacketSink(vt).packets()) {
+    await vs.add(p.clone({ timestamp: p.timestamp * scale, duration: p.duration * scale }), first ? { decoderConfig: vcfg } : undefined);
+    first = false;
+  }
+  vs.close();
+  if (as) {
+    const acfg = await at.getDecoderConfig();
+    first = true;
+    for await (const p of new EncodedPacketSink(at).packets()) {
+      await as.add(p, first ? { decoderConfig: acfg } : undefined);
+      first = false;
+    }
+    as.close();
+  }
+  await out.finalize();
+  return out.target.buffer;
 }
 
 $('btnStart').addEventListener('click', async () => {
