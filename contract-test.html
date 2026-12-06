@@ -1436,6 +1436,62 @@ body {
   .br-grid { grid-template-columns: repeat(2, 1fr); }
   .br-thumb { width: 54px; flex-basis: 54px; }
 }
+
+/* ──────────────── 휴대폰 최적화 ──────────────── */
+@media (max-width: 680px) {
+  #app { padding: 14px 0 40px; }
+  .app-header { margin-bottom: 18px; }
+  .app-logo { font-size: 18px; }
+  .app-logo-sub { font-size: 9px; }
+  .app-divider { margin: 12px auto; }
+  .app-page-title { font-size: 12px; }
+  .view > div[style*="max-width:600px"] { padding: 0 16px; margin-top: 4px !important; }
+
+  .form-wrap { padding: 26px 18px 18px; border-left: none; border-right: none; }
+  .form-section-label { margin-bottom: 18px; }
+  .form-sep { margin: 26px 0 !important; }
+  .form-row { margin-bottom: 20px; }
+  .form-row label { font-size: 11px; margin-bottom: 6px; }
+
+  /* 아이폰에서 칸 누를 때 화면이 확대되지 않도록 글자 16px */
+  .form-row input, .form-row textarea, .form-row select,
+  #f_date_picker, #f_time_picker, .quick-textarea, .search-input,
+  .c-field input, .c-field textarea, input[type="date"], input[type="time"] { font-size: 16px !important; }
+  .form-row input, .form-row select { padding: 10px 0; min-height: 44px; }
+  .form-row select { background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239B8E7A' fill='none' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 4px center; padding-right: 22px; }
+  .form-row textarea { line-height: 1.7; }
+
+  .quick-desc { font-size: 12px; line-height: 1.75; }
+  .quick-desc br { display: none; }
+  .quick-textarea { min-height: 110px; height: 110px; padding: 12px; }
+
+  /* 일시: 날짜 · 시간 한 줄, 넉넉하게 */
+  #f_date_picker, #f_time_picker { min-height: 44px; }
+  #f_time_picker { width: 120px !important; }
+
+  /* 식장 이름 + 네이버 지도 */
+  .venue-row { gap: 8px; }
+  .btn-naver { height: 40px; padding: 0 12px; flex-shrink: 0; }
+
+  /* 추가 옵션: 손가락으로 누르기 쉬운 카드 */
+  .addon-check-group { gap: 8px !important; }
+  .addon-check-item { border: 0.5px solid var(--border); background: #fff; padding: 13px 14px !important; font-size: 14px !important; line-height: 1.55; }
+  .form-row .addon-check-item { margin-bottom: 0 !important; align-items: center; }
+  .form-row input[type="checkbox"] { min-height: 0 !important; padding: 0 !important; border: none !important; }
+  .addon-check-item:has(input:checked) { border-color: var(--accent); background: var(--cream); }
+  .addon-check-item input[type="checkbox"] { width: 20px !important; height: 20px !important; flex-shrink: 0; margin: 1px 0 0 !important; }
+
+  /* 버튼 크게 */
+  .action-row { gap: 8px; margin-top: 18px; }
+  .btn-preview, .btn-download { min-height: 50px; font-size: 13px; }
+
+  /* 고객 동의 링크 만들기: 화면 아래에 붙어 따라다님 */
+  .link-row { position: sticky; bottom: 0; z-index: 50; margin: 14px -18px 0 !important; padding: 10px 18px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--warm-white) 78%, rgba(250,248,244,0)); }
+  .link-row .btn-download { min-height: 54px; font-size: 14px; }
+
+  /* 링크 안내창 · 확인창 */
+  #linkBox .lk-card, .cf-card { width: calc(100% - 24px) !important; max-width: none !important; }
+}
 </style>
 </head>
 <body>
@@ -1808,7 +1864,7 @@ body {
       <button class="btn-preview" onclick="openPreview()">미리보기</button>
       <button class="btn-download" id="downloadBtn" onclick="downloadImage()">이미지 다운로드</button>
     </div>
-    <div class="action-row" style="margin-top:12px;">
+    <div class="action-row link-row" style="margin-top:12px;">
       <button class="btn-download" id="linkBtn" onclick="createSignLink()" style="flex:1;">고객 동의 링크 만들기</button>
     </div>
     <div style="font-size:11px; color:var(--accent); margin-top:10px; letter-spacing:0.04em; line-height:1.8;">이미지 다운로드 시 계약서 보관함에 자동 저장됩니다<br>링크를 만들어 보내면 고객이 동의한 계약서가 보관함에 자동으로 들어옵니다</div>
