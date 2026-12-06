@@ -1,0 +1,4349 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOTV — 계약서 (테스트)</title>
+<!-- robots 차단: 검색엔진에 노출 안 되도록 -->
+<meta name="robots" content="noindex, nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@300;400&family=Noto+Sans+KR:wght@300;400&display=swap" rel="stylesheet">
+
+<!-- html2canvas (CDN) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<!-- 파이어베이스 (보관함 · 달력) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --cream: #F2EFE8;
+  --cream-dark: #E8E3D8;
+  --ink: #1C1A17;
+  --ink-soft: #5A5650;
+  --warm-white: #FAF8F4;
+  --accent: #9B8E7A;
+  --accent-light: #C4B8A8;
+  --border: rgba(155,142,122,0.25);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--cream);
+  color: var(--ink);
+  font-family: 'Jost', 'Noto Sans KR', sans-serif;
+  font-weight: 300;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ──────────────── LOCK SCREEN ──────────────── */
+#lockScreen {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+}
+
+.lock-logo {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px;
+  font-weight: 300;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+.lock-sub {
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 56px;
+}
+
+.lock-card {
+  background: var(--warm-white);
+  border: 0.5px solid var(--border);
+  padding: 48px 40px;
+  width: 100%;
+  max-width: 360px;
+  text-align: center;
+}
+
+.lock-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  margin-bottom: 6px;
+  color: var(--ink);
+}
+.lock-desc {
+  font-size: 11px;
+  color: var(--ink-soft);
+  letter-spacing: 0.06em;
+  margin-bottom: 32px;
+  line-height: 1.8;
+}
+
+.lock-input {
+  width: 100%;
+  border: none;
+  border-bottom: 0.5px solid var(--accent-light);
+  background: transparent;
+  padding: 10px 0;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px;
+  letter-spacing: 0.4em;
+  text-align: center;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.3s;
+  margin-bottom: 32px;
+}
+.lock-input:focus { border-color: var(--accent); }
+.lock-input::placeholder { color: var(--accent-light); font-size: 20px; letter-spacing: 0.3em; }
+
+.lock-btn {
+  width: 100%;
+  background: var(--ink);
+  color: var(--cream);
+  border: none;
+  padding: 14px;
+  font-family: 'Jost', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.lock-btn:hover { background: var(--ink-soft); }
+
+.lock-error {
+  font-size: 11px;
+  color: #a05050;
+  letter-spacing: 0.08em;
+  margin-top: 16px;
+  min-height: 18px;
+  transition: opacity 0.3s;
+}
+
+/* ──────────────── MAIN APP ──────────────── */
+#app {
+  display: none;
+  width: 100%;
+  min-height: 100vh;
+  flex-direction: column;
+  align-items: center;
+  padding: 60px 24px 80px;
+  background: var(--cream);
+}
+
+.app-header {
+  text-align: center;
+  margin-bottom: 52px;
+}
+.app-logo {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px;
+  font-weight: 300;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-decoration: none;
+  display: block;
+  margin-bottom: 4px;
+}
+.app-logo-sub {
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.app-divider {
+  width: 40px;
+  height: 0.5px;
+  background: var(--accent);
+  margin: 24px auto;
+  opacity: 0.5;
+}
+.app-page-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 13px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+/* ──────────────── FORM ──────────────── */
+.form-wrap {
+  width: 100%;
+  max-width: 640px;
+  background: var(--warm-white);
+  border: 0.5px solid var(--border);
+  padding: 48px 40px;
+}
+
+.form-section-label {
+  font-size: 9px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 28px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.form-section-label::after {
+  content: '';
+  flex: 1;
+  height: 0.5px;
+  background: var(--accent);
+  opacity: 0.4;
+}
+
+.form-row {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 24px;
+}
+.form-row label {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-bottom: 8px;
+}
+.form-row input,
+.form-row textarea,
+.form-row select {
+  background: transparent;
+  border: none;
+  border-bottom: 0.5px solid var(--accent-light);
+  padding: 8px 0;
+  font-family: 'Noto Sans KR', 'Jost', sans-serif;
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.25s, background 0.4s;
+  letter-spacing: 0.03em;
+  width: 100%;
+}
+.form-row input:focus,
+.form-row textarea:focus,
+.form-row select:focus {
+  border-color: var(--accent);
+}
+.form-row textarea {
+  resize: vertical;
+  min-height: 80px;
+  line-height: 1.8;
+}
+.form-row select {
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.form-row-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.form-sep {
+  height: 0.5px;
+  background: var(--border);
+  margin: 32px 0;
+}
+
+.price-hint {
+  font-size: 10px;
+  color: var(--accent);
+  letter-spacing: 0.06em;
+  margin-top: 6px;
+}
+
+.addon-check-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.addon-check-item {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px !important;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+  color: var(--ink) !important;
+  cursor: pointer;
+}
+.addon-sub-note { display: block; font-size: 11px; color: var(--ink-soft); margin-top: 3px; }
+.addon-check-item input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ──────────────── QUICK FILL (문의 붙여넣기) ──────────────── */
+.quick-desc {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  line-height: 1.8;
+  margin-bottom: 12px;
+  letter-spacing: 0.02em;
+}
+.quick-textarea {
+  width: 100%;
+  min-height: 150px;
+  resize: vertical;
+  background: var(--cream);
+  border: 0.5px dashed var(--accent-light);
+  padding: 14px;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 12.5px;
+  font-weight: 300;
+  line-height: 1.8;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.25s;
+}
+.quick-textarea:focus { border-color: var(--accent); border-style: solid; }
+.quick-textarea::placeholder { color: var(--accent-light); }
+
+.quick-result {
+  margin-top: 16px;
+  font-size: 12px;
+  font-family: 'Noto Sans KR', sans-serif;
+  display: none;
+}
+.quick-result.show { display: block; }
+.qr-row {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 0.5px solid var(--border);
+  align-items: baseline;
+}
+.qr-row:last-child { border-bottom: none; }
+.qr-label {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--ink-soft);
+}
+.qr-val { color: var(--ink); word-break: break-all; line-height: 1.6; }
+.qr-ok::before { content: '✓ '; color: var(--accent); }
+.qr-miss { color: #a05050; }
+.qr-miss::before { content: '! '; }
+.qr-note {
+  display: block;
+  font-size: 10.5px;
+  color: #a07a40;
+  margin-top: 2px;
+  letter-spacing: 0.02em;
+}
+.qr-mini-btn {
+  margin-left: 8px;
+  font-size: 10px;
+  padding: 2px 8px;
+  border: 0.5px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  font-family: 'Noto Sans KR', sans-serif;
+}
+.qr-mini-btn:hover { background: var(--accent); color: var(--cream); }
+
+.autofilled {
+  background: rgba(196,184,168,0.22) !important;
+}
+
+/* ──────────────── 장소 (네이버 지도 + 표기 학습) ──────────────── */
+.venue-row { display: flex; gap: 10px; align-items: flex-end; }
+.venue-row input { flex: 1; }
+.btn-naver {
+  flex-shrink: 0;
+  padding: 7px 12px;
+  background: transparent;
+  border: 0.5px solid #03C75A;
+  color: #03A34A;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.btn-naver:hover { background: #03C75A; color: #fff; }
+.learned-bar {
+  font-size: 10px;
+  color: var(--ink-soft);
+  margin-top: 4px;
+  letter-spacing: 0.02em;
+}
+.learned-bar button {
+  background: none;
+  border: none;
+  padding: 0;
+  margin-left: 6px;
+  font-size: 10px;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.learned-list {
+  display: none;
+  margin-top: 6px;
+  max-height: 200px;
+  overflow-y: auto;
+  border: 0.5px solid var(--border);
+  background: var(--cream);
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 11px;
+}
+.learned-list.show { display: block; }
+.ll-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 0.5px solid var(--border);
+}
+.ll-row:last-child { border-bottom: none; }
+.ll-key { color: var(--ink-soft); word-break: break-all; }
+.ll-val { color: var(--ink); word-break: break-all; }
+.ll-del {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  color: #a05050;
+  cursor: pointer;
+  font-size: 11px;
+}
+.ll-empty { padding: 8px 10px; color: var(--ink-soft); }
+.venue-hint {
+  font-size: 10px;
+  color: var(--accent);
+  letter-spacing: 0.04em;
+  margin-top: 6px;
+}
+
+/* ──────────────── BUTTONS ──────────────── */
+.action-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 40px;
+  flex-wrap: wrap;
+}
+
+.btn-preview {
+  flex: 1;
+  padding: 14px;
+  background: transparent;
+  border: 0.5px solid var(--accent);
+  color: var(--accent);
+  font-family: 'Jost', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+  min-width: 120px;
+}
+.btn-preview:hover {
+  background: var(--accent);
+  color: var(--cream);
+}
+
+.btn-download {
+  flex: 2;
+  padding: 14px;
+  background: var(--ink);
+  border: none;
+  color: var(--cream);
+  font-family: 'Jost', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s;
+  min-width: 160px;
+}
+.btn-download:hover { background: var(--ink-soft); }
+.btn-download:disabled { opacity: 0.5; cursor: wait; }
+
+/* ──────────────── PREVIEW MODAL ──────────────── */
+#previewModal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(28,26,23,0.75);
+  backdrop-filter: blur(6px);
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 20px;
+  overflow-y: auto;
+}
+#previewModal.open { display: flex; }
+
+.modal-inner {
+  position: relative;
+  max-width: 620px;
+  width: 100%;
+  margin: auto;
+}
+
+.modal-close {
+  position: absolute;
+  top: -36px;
+  right: 0;
+  background: none;
+  border: none;
+  color: var(--cream);
+  font-family: 'Jost', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0.8;
+}
+.modal-close:hover { opacity: 1; }
+
+/* ──────────────── CONTRACT PAPER ──────────────── */
+/* 실제 PDF로 찍히는 영역 */
+#contractPaper {
+  width: 595px;         /* A4 pt 기준 */
+  min-height: 842px;
+  background: #ffffff;
+  padding: 60px 56px;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 12px;
+  color: #1C1A17;
+  position: relative;
+}
+
+/* 미리보기에서는 축소해서 보여줌 */
+.preview-scale-wrap {
+  transform-origin: top center;
+  /* JS로 width에 맞게 scale 적용 */
+}
+
+.cp-badge {
+  position: absolute;
+  top: 60px;
+  right: 56px;
+  background: #6B5B4E;
+  color: #fff;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 5px 10px;
+}
+
+.cp-title {
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin-bottom: 36px;
+  color: #1C1A17;
+}
+
+/* 클라이언트 블록 */
+.cp-client-block {
+  border-left: 3px solid #9B8E7A;
+  padding-left: 16px;
+  margin-bottom: 28px;
+}
+.cp-field-row {
+  display: flex;
+  align-items: baseline;
+  padding: 9px 0;
+  border-bottom: 0.5px solid #E0DBD3;
+}
+.cp-field-row:last-child { border-bottom: none; }
+.cp-field-label {
+  width: 80px;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 400;
+  color: #5A5650;
+  letter-spacing: 0.03em;
+}
+.cp-field-value {
+  font-size: 12px;
+  font-weight: 300;
+  color: #1C1A17;
+  flex: 1;
+  word-break: break-all;
+}
+
+/* 예식 정보 블록 */
+.cp-event-block {
+  border-left: 3px solid #6B5B4E;
+  padding-left: 16px;
+  margin-bottom: 28px;
+}
+
+/* 특약사항 블록 */
+.cp-special-block {
+  border-left: 3px solid #9B8E7A;
+  padding-left: 16px;
+  margin-bottom: 40px;
+  min-height: 80px;
+}
+.cp-special-label {
+  font-size: 11px;
+  font-weight: 400;
+  color: #5A5650;
+  margin-bottom: 10px;
+  letter-spacing: 0.03em;
+}
+.cp-special-content {
+  font-size: 12px;
+  color: #1C1A17;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.cp-special-para {
+  margin-bottom: 8px;
+}
+.cp-special-para:last-child {
+  margin-bottom: 0;
+}
+
+/* 날짜 + 서명 영역 */
+.cp-date-row {
+  text-align: center;
+  font-size: 13px;
+  color: #1C1A17;
+  letter-spacing: 0.12em;
+  margin-bottom: 40px;
+}
+
+.cp-sig-row {
+  display: flex;
+  gap: 32px;
+}
+.cp-sig-box {
+  flex: 1;
+  border: 0.5px solid #E0DBD3;
+  padding: 20px;
+}
+.cp-sig-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin-bottom: 16px;
+  color: #1C1A17;
+}
+.cp-sig-line {
+  font-size: 11px;
+  color: #5A5650;
+  line-height: 2.2;
+  letter-spacing: 0.02em;
+}
+.cp-sig-line span {
+  display: inline;
+  color: #1C1A17;
+  font-weight: 400;
+}
+
+.cp-seal {
+  display: inline-block;
+  border: 0.5px solid #9B8E7A;
+  color: #9B8E7A;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+/* 동의 문구 · 서명 표시 */
+.cp-agree-line {
+  text-align: center;
+  font-size: 11px;
+  color: #5A5650;
+  letter-spacing: 0.02em;
+  margin: -16px 0 18px;
+}
+.cp-sig-mark {
+  text-align: right;
+  font-size: 11px;
+  color: #1C1A17;
+  margin-top: 10px;
+  letter-spacing: 0.04em;
+}
+
+/* PDF 생성 중 숨김 처리용 오버레이 */
+#loadingOverlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(242,239,232,0.92);
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 20px;
+}
+#loadingOverlay.show { display: flex; }
+.loading-text {
+  font-size: 11px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:0.4} 50%{opacity:1} }
+
+/* ──────────────── 반응형 ──────────────── */
+@media (max-width: 680px) {
+  .form-wrap { padding: 32px 20px; }
+  .form-row-2col { grid-template-columns: 1fr; gap: 0; }
+  #contractPaper { width: 100%; min-height: unset; }
+}
+
+/* ──────────────── 햄버거 · 메뉴 ──────────────── */
+.menu-btn {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 900;
+  width: 44px;
+  height: 44px;
+  border: 0.5px solid var(--border);
+  background: var(--warm-white);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.menu-btn span {
+  display: block;
+  width: 18px;
+  height: 1px;
+  background: var(--ink);
+}
+.menu-btn:hover { background: var(--cream-dark); }
+
+.drawer-dim {
+  position: fixed;
+  inset: 0;
+  background: rgba(28,26,23,0.35);
+  z-index: 950;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.drawer-dim.open { opacity: 1; pointer-events: auto; }
+
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: 300px;
+  max-width: 86vw;
+  background: var(--warm-white);
+  border-left: 0.5px solid var(--border);
+  z-index: 960;
+  transform: translateX(100%);
+  transition: transform 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 28px 24px;
+}
+.drawer.open { transform: translateX(0); }
+.drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 40px;
+}
+.drawer-logo {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 18px;
+  letter-spacing: 0.3em;
+  color: var(--ink);
+}
+.drawer-close {
+  border: none;
+  background: transparent;
+  font-size: 20px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  line-height: 1;
+}
+.drawer-item {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-bottom: 0.5px solid var(--border);
+  background: transparent;
+  padding: 18px 2px;
+  cursor: pointer;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  font-weight: 300;
+  color: var(--ink);
+  letter-spacing: 0.04em;
+}
+.drawer-item .num {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 13px;
+  color: var(--accent);
+  width: 18px;
+}
+.drawer-item.active { font-weight: 400; }
+.drawer-item.active::after {
+  content: '';
+  margin-left: auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  align-self: center;
+}
+.drawer-item:hover { background: var(--cream); }
+.drawer-foot {
+  margin-top: auto;
+  font-size: 11px;
+  color: var(--ink-soft);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.drawer-foot button {
+  border: 0.5px solid var(--border);
+  background: transparent;
+  padding: 6px 12px;
+  font-size: 11px;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.view { display: none; width: 100%; flex-direction: column; align-items: center; }
+.view.active { display: flex; }
+
+/* ──────────────── 공통 패널 ──────────────── */
+.panel-wrap {
+  width: 100%;
+  max-width: 760px;
+  background: var(--warm-white);
+  border: 0.5px solid var(--border);
+  padding: 36px 32px;
+}
+.notice-box {
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--ink-soft);
+  background: var(--cream);
+  border: 0.5px dashed var(--accent-light);
+  padding: 16px 18px;
+  margin-bottom: 20px;
+}
+.tool-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.chip-btn {
+  border: 0.5px solid var(--accent-light);
+  background: transparent;
+  padding: 7px 14px;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 12px;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.chip-btn.on { background: var(--ink); color: var(--cream); border-color: var(--ink); }
+.search-input {
+  flex: 1;
+  min-width: 140px;
+  border: none;
+  border-bottom: 0.5px solid var(--accent-light);
+  background: transparent;
+  padding: 7px 2px;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 13px;
+  color: var(--ink);
+  outline: none;
+}
+.count-line {
+  font-size: 11px;
+  color: var(--accent);
+  letter-spacing: 0.06em;
+  margin-bottom: 14px;
+}
+
+/* ──────────────── 보관함 ──────────────── */
+.month-group { margin-bottom: 10px; }
+.month-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  background: var(--cream);
+  padding: 12px 14px;
+  cursor: pointer;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink);
+  text-align: left;
+}
+.month-head .cnt { font-size: 11px; color: var(--accent); font-weight: 300; }
+.month-head .arrow { margin-left: auto; font-size: 10px; color: var(--accent); transition: transform 0.2s; }
+.month-group.open .month-head .arrow { transform: rotate(180deg); }
+.month-body { display: none; }
+.month-group.open .month-body { display: block; }
+
+.c-item { border-bottom: 0.5px solid var(--border); }
+.c-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 6px;
+}
+.c-title {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 0;
+  font-family: 'Noto Sans KR', sans-serif;
+  color: var(--ink);
+}
+.c-code {
+  font-family: 'Jost', sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+.c-name { font-size: 14px; font-weight: 400; white-space: nowrap; flex-shrink: 0; }
+.c-code { white-space: nowrap; flex-shrink: 0; }
+#view-archive .panel-wrap { max-width: 1120px; }
+/* 잔금 안내 알림 */
+.pay-alert {
+  border: 0.5px solid #b07d2b;
+  background: #fbf5ea;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  font-size: 12.5px;
+  line-height: 1.9;
+  color: var(--ink);
+}
+.pay-alert .pa-title { font-weight: 400; color: #8a5f1c; margin-bottom: 4px; }
+.pay-alert .pa-sub { color: var(--ink-soft); font-size: 11.5px; margin-top: 8px; }
+.pay-alert .pa-row { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drawer-item .pa-cnt { margin-left: 8px; font-size: 11px; color: #fff; background: #b07d2b; border-radius: 10px; padding: 1px 7px; }
+/* 잔금 받음 체크 */
+.pay-btn {
+  border: 1px solid #b07d2b;
+  background: transparent;
+  color: #b07d2b;
+  padding: 5px 9px;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 11px;
+  cursor: pointer;
+  border-radius: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.pay-btn.on { background: #b07d2b; color: #fff; }
+.c-sub {
+  font-size: 11px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-btns { display: flex; gap: 6px; flex-shrink: 0; }
+.st-btn {
+  border: 1px solid;
+  background: transparent;
+  padding: 6px 10px;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.st-btn.done { border-color: #2e8b57; color: #2e8b57; }
+.st-btn.fail { border-color: #c0392b; color: #c0392b; }
+.st-btn.done.on { background: #2e8b57; color: #fff; }
+.rv-btns { display: flex; gap: 4px; flex-shrink: 0; margin-right: 4px; }
+.rv-btn {
+  border: 1px solid var(--accent-light);
+  background: transparent;
+  padding: 5px 8px;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 11px;
+  color: var(--accent);
+  cursor: pointer;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.rv-btn.yes.on { background: #2b5ea7; border-color: #2b5ea7; color: #fff; }
+.rv-btn.no.on { background: #8a8580; border-color: #8a8580; color: #fff; }
+.c-memo-mark { font-size: 10px; color: var(--accent); flex-shrink: 0; }
+/* 고객 동의 표시 */
+.sign-mark {
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  border: 1px solid var(--accent-light);
+  color: var(--accent);
+}
+.sign-mark.ok { border-color: #2b5ea7; color: #2b5ea7; }
+.c-field textarea {
+  border: 0.5px solid var(--border);
+  background: transparent;
+  padding: 6px 8px;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink);
+  outline: none;
+  width: 100%;
+  min-height: 60px;
+  resize: vertical;
+}
+.c-field.memo { align-items: start; }
+.c-field.memo label { padding-top: 6px; }
+.month-head .sum { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-soft); font-weight: 300; }
+.month-head .sum b, #archiveCount b { font-weight: 500; }
+.left-due { color: #c0392b; }
+.left-ok { color: #2e7d32; }
+.st-btn.del { border-color: var(--accent-light); color: var(--ink-soft); }
+.st-btn.del:hover { border-color: #1C1A17; color: #1C1A17; }
+.st-btn.fail.on { background: #c0392b; color: #fff; }
+.c-item.is-done .c-code { color: #2e8b57; }
+.c-item.is-fail .c-code, .c-item.is-fail .c-name { color: #c0392b; text-decoration: line-through; }
+
+.c-detail {
+  display: none;
+  padding: 4px 6px 20px;
+  gap: 20px;
+}
+.c-item.open .c-detail { display: flex; }
+.c-thumb {
+  width: 130px;
+  flex-shrink: 0;
+  aspect-ratio: 595 / 842;
+  background: var(--cream);
+  border: 0.5px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--accent);
+  cursor: zoom-in;
+  overflow: hidden;
+}
+.c-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.c-fields { flex: 1; min-width: 0; }
+.c-field {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 10px;
+  align-items: center;
+  font-size: 12.5px;
+  padding: 4px 0;
+}
+.c-field label { font-size: 11px; color: var(--ink-soft); }
+.c-field input {
+  border: none;
+  border-bottom: 0.5px solid var(--border);
+  background: transparent;
+  padding: 4px 0;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 12.5px;
+  color: var(--ink);
+  outline: none;
+  width: 100%;
+}
+.c-field input:focus { border-color: var(--accent); }
+.c-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.c-actions button {
+  border: 0.5px solid var(--accent-light);
+  background: transparent;
+  padding: 6px 12px;
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.c-actions button.primary { background: var(--ink); color: var(--cream); border-color: var(--ink); }
+.c-actions button.danger { color: #c0392b; border-color: rgba(192,57,43,0.4); }
+.empty-line { text-align: center; padding: 40px 0; font-size: 12px; color: var(--accent); }
+
+/* 이미지 크게 보기 */
+#imgViewer {
+  position: fixed;
+  inset: 0;
+  background: rgba(20,18,16,0.9);
+  z-index: 1500;
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: auto;
+  padding: 50px 16px;
+}
+#imgViewer.open { display: flex; }
+#imgViewer img { max-width: 720px; width: 100%; background: #fff; }
+#imgViewer .iv-close {
+  position: fixed;
+  top: 14px;
+  right: 18px;
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+#imgViewer .iv-down {
+  position: fixed;
+  top: 14px;
+  left: 18px;
+  color: #fff;
+  font-size: 12px;
+  text-decoration: underline;
+}
+
+/* ──────────────── 달력 ──────────────── */
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.cal-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 24px;
+  letter-spacing: 0.08em;
+}
+.cal-nav { display: flex; gap: 6px; }
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 0.5px solid var(--border);
+  border-left: 0.5px solid var(--border);
+}
+.cal-dow {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-align: center;
+  padding: 8px 0;
+  color: var(--ink-soft);
+  border-right: 0.5px solid var(--border);
+  border-bottom: 0.5px solid var(--border);
+  background: var(--cream);
+}
+.cal-dow.sun { color: #c0392b; }
+.cal-dow.sat { color: #2b5ea7; }
+.cal-cell {
+  min-height: 92px;
+  border-right: 0.5px solid var(--border);
+  border-bottom: 0.5px solid var(--border);
+  padding: 6px 5px;
+  cursor: pointer;
+  position: relative;
+  min-width: 0;
+}
+.cal-cell:hover { background: var(--cream); }
+.cal-cell.other { background: rgba(232,227,216,0.35); }
+.cal-cell.other .cal-num { opacity: 0.4; }
+.cal-cell.today .cal-num {
+  background: var(--ink);
+  color: var(--cream);
+  border-radius: 50%;
+}
+.cal-cell.sel { outline: 1px solid var(--accent); outline-offset: -1px; }
+.cal-num {
+  font-size: 11px;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+.cal-cell.sun .cal-num { color: #c0392b; }
+.cal-cell.sat .cal-num { color: #2b5ea7; }
+.cal-cell.today .cal-num { color: var(--cream); }
+.cal-ev {
+  display: block;
+  font-size: 10.5px;
+  line-height: 1.4;
+  padding: 3px 4px;
+  margin-bottom: 3px;
+  background: rgba(46,139,87,0.12);
+  border-left: 2px solid #2e8b57;
+  color: var(--ink);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.cal-ev .ev-t { font-family: 'Jost', sans-serif; font-weight: 400; color: #2e8b57; }
+.cal-ev .ev-v { color: var(--ink-soft); }
+.cal-ev .ev-n { font-weight: 400; }
+.cal-cell.dup .cal-ev .ev-t { color: #c0392b; }
+.cal-cell.dup .cal-ev { background: rgba(192,57,43,0.1); border-left-color: #c0392b; }
+.dup-badge {
+  position: absolute;
+  top: 6px;
+  right: 5px;
+  font-size: 9px;
+  color: #fff;
+  background: #c0392b;
+  padding: 1px 5px;
+  border-radius: 8px;
+}
+.cal-day-list { margin-top: 22px; }
+.cal-day-title { font-size: 13px; font-weight: 400; margin-bottom: 10px; }
+.cal-day-ev {
+  display: flex;
+  gap: 14px;
+  font-size: 12.5px;
+  padding: 10px 4px;
+  border-bottom: 0.5px solid var(--border);
+}
+.cal-day-ev .t { font-family: 'Jost', sans-serif; width: 46px; color: #2e8b57; }
+.cal-legend { font-size: 11px; color: var(--ink-soft); margin-top: 12px; }
+
+/* 중복 경고 */
+.dup-warn {
+  display: none;
+  margin-top: 10px;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: #c0392b;
+  background: rgba(192,57,43,0.07);
+  border-left: 2px solid #c0392b;
+  padding: 8px 10px;
+}
+.dup-warn.show { display: block; }
+
+/* 확인 창 */
+#confirmBox {
+  position: fixed;
+  inset: 0;
+  z-index: 1800;
+  background: rgba(28,26,23,0.45);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+#confirmBox.open { display: flex; }
+.cf-card {
+  background: var(--warm-white);
+  width: 100%;
+  max-width: 380px;
+  padding: 28px 26px 22px;
+  border-top: 3px solid var(--ink);
+}
+.cf-card.green { border-top-color: #2e8b57; }
+.cf-card.red { border-top-color: #c0392b; }
+.cf-title { font-size: 15px; font-weight: 400; margin-bottom: 12px; display: flex; gap: 8px; align-items: center; }
+.cf-msg { font-size: 12.5px; line-height: 1.85; color: var(--ink-soft); white-space: pre-line; }
+.cf-msg .warn { display: block; margin-top: 12px; color: #c0392b; font-weight: 400; }
+.cf-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 22px; }
+.cf-btns button {
+  border: 0.5px solid var(--accent-light);
+  background: transparent;
+  padding: 9px 18px;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: 'Noto Sans KR', sans-serif;
+}
+.cf-btns .ok { background: var(--ink); color: var(--cream); border-color: var(--ink); }
+.cf-card.green .ok { background: #2e8b57; border-color: #2e8b57; }
+.cf-card.red .ok { background: #c0392b; border-color: #c0392b; }
+
+/* 고객 동의 링크 창 */
+#linkBox {
+  position: fixed;
+  inset: 0;
+  z-index: 1850;
+  background: rgba(28,26,23,0.45);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+#linkBox.open { display: flex; }
+#linkBox .cf-card { max-width: 420px; }
+.lk-url {
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: var(--cream);
+  font-size: 12px;
+  line-height: 1.6;
+  word-break: break-all;
+  user-select: all;
+}
+.lk-msg {
+  margin-top: 10px;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--ink-soft);
+  white-space: pre-line;
+}
+
+/* 저장 알림 */
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--ink);
+  color: var(--cream);
+  font-size: 12px;
+  padding: 10px 18px;
+  z-index: 2100;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.25s;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* 땡큐카드 */
+.thanks-frame {
+  width: 100%;
+  max-width: 1120px;
+  border: none;
+  min-height: 80vh;
+  background: transparent;
+}
+
+@media (max-width: 680px) {
+  .panel-wrap { padding: 24px 16px; }
+  .rv-btns { margin-right: auto; }
+  .c-row { flex-wrap: wrap; }
+  .c-title { flex-basis: 100%; flex-wrap: wrap; }
+  .st-btns { margin-left: auto; }
+  .c-detail { flex-direction: column; }
+  .c-thumb { width: 100%; max-width: 220px; }
+  .cal-cell { min-height: 64px; padding: 4px 2px; }
+  .cal-ev { font-size: 9px; padding: 2px; line-height: 1.3; }
+  .menu-btn { top: 12px; right: 12px; }
+}
+/* 계약서 사진 올리기 전 확인 창 */
+#bulkReview {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  background: rgba(28,26,23,0.45);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+#bulkReview.open { display: flex; }
+.br-card {
+  background: var(--warm-white);
+  width: 100%;
+  max-width: 760px;
+  max-height: calc(100vh - 40px);
+  display: flex;
+  flex-direction: column;
+  padding: 26px 24px 20px;
+  border-top: 3px solid var(--ink);
+}
+.br-sub { font-size: 12px; line-height: 1.7; color: var(--ink-soft); }
+.br-sum { font-size: 12px; color: var(--accent); margin: 8px 0 12px; }
+.br-list { overflow-y: auto; flex: 1; border-top: 0.5px solid var(--border); }
+.br-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 4px;
+  border-bottom: 0.5px solid var(--border);
+}
+.br-row.off { opacity: 0.45; }
+.br-chk { padding-top: 4px; }
+.br-chk input { width: 16px; height: 16px; accent-color: var(--ink); }
+.br-thumb {
+  width: 74px;
+  flex: 0 0 74px;
+  border: 0.5px solid var(--border);
+  background: #fff;
+  cursor: zoom-in;
+}
+.br-noimg { height: 100px; display: flex; align-items: center; justify-content: center; color: #c0392b; cursor: default; }
+.br-body { flex: 1; min-width: 0; }
+.br-file { font-size: 11px; color: var(--accent); margin-bottom: 8px; word-break: break-all; }
+.br-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 8px; }
+.br-f { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.br-f span { font-size: 10px; color: var(--ink-soft); letter-spacing: 0.05em; }
+.br-f input {
+  width: 100%;
+  min-width: 0;
+  border: 0.5px solid var(--accent-light);
+  background: #fff;
+  height: 32px;
+  box-sizing: border-box;
+  padding: 0 7px;
+  font-size: 12px;
+  font-family: 'Noto Sans KR', sans-serif;
+  color: var(--ink);
+}
+.br-f input:focus { outline: none; border-color: var(--ink); }
+.br-state { font-size: 11.5px; margin-top: 8px; color: #2e8b57; }
+.br-row.dup .br-state { color: var(--accent); }
+.br-row.bad .br-state { color: #c0392b; }
+@media (max-width: 680px) {
+  .br-card { padding: 22px 14px 16px; }
+  .br-grid { grid-template-columns: repeat(2, 1fr); }
+  .br-thumb { width: 54px; flex-basis: 54px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ───── LOCK SCREEN ───── -->
+<div id="lockScreen">
+  <div class="lock-logo">LOTV</div>
+  <div class="lock-sub">Lily of the Valley Snap</div>
+
+  <div class="lock-card">
+    <div class="lock-title">Staff Only</div>
+    <div class="lock-desc">계약서 작성 · 보관함 · 달력 페이지입니다.<br>비밀번호를 입력해 주세요.</div>
+    <input
+      type="password"
+      class="lock-input"
+      id="pwInput"
+      maxlength="8"
+      placeholder="· · · · · ·"
+      autocomplete="off"
+      inputmode="numeric"
+    >
+    <button class="lock-btn" onclick="checkPassword()">입장</button>
+    <div class="lock-error" id="lockError"></div>
+  </div>
+</div>
+
+<!-- ───── 햄버거 메뉴 ───── -->
+<button type="button" class="menu-btn" id="menuBtn" style="display:none;" onclick="openMenu()" aria-label="메뉴 열기"><span></span><span></span><span></span></button>
+<div class="drawer-dim" id="drawerDim" onclick="closeMenu()"></div>
+<nav class="drawer" id="drawer" aria-label="메뉴">
+  <div class="drawer-head">
+    <span class="drawer-logo">LOTV</span>
+    <button type="button" class="drawer-close" onclick="closeMenu()" aria-label="메뉴 닫기">✕</button>
+  </div>
+  <button type="button" class="drawer-item" data-view="write" onclick="showView('write')"><span class="num">01</span>계약서 작성</button>
+  <button type="button" class="drawer-item" data-view="archive" onclick="showView('archive')"><span class="num">02</span>계약서 보관함<span class="pa-cnt" id="payCnt" style="display:none;"></span></button>
+  <button type="button" class="drawer-item" data-view="calendar" onclick="showView('calendar')"><span class="num">03</span>예식 달력</button>
+  <button type="button" class="drawer-item" data-view="thanks" onclick="showView('thanks')"><span class="num">04</span>Thank you 카드</button>
+  <button type="button" class="drawer-item" data-view="vcam" onclick="showView('vcam')"><span class="num">05</span>빈티지캠 영상 변환</button>
+  <div class="drawer-foot">
+    <span>Staff Only</span>
+    <button type="button" onclick="logout()">로그아웃</button>
+  </div>
+</nav>
+
+<!-- ───── MAIN APP ───── -->
+<div id="app">
+
+  <div class="app-header">
+    <a class="app-logo" href="index.html">LOTV</a>
+    <div class="app-logo-sub">Lily of the Valley Snap</div>
+    <div class="app-divider"></div>
+    <div class="app-page-title" id="appPageTitle">촬영 계약서 작성</div>
+  </div>
+
+  <!-- ───── 1. 계약서 작성 ───── -->
+  <div class="view active" id="view-write">
+
+  <!-- 방문자 통계 -->
+  <div style="max-width:600px; margin:20px auto 0; font-size:12px; color:#5A5650;">
+
+    <!-- 기본: 메인 누적 수치만 -->
+    <div style="display:flex; align-items:center; justify-content:space-between; padding:6px 4px; border-bottom:1px solid rgba(0,0,0,0.12);">
+      <span>메인 누적 방문</span>
+      <span>
+        <strong id="mainTotal" style="font-size:14px;">…</strong>
+        <button type="button" id="statsToggle"
+          style="margin-left:12px; font-size:11px; padding:3px 10px; border:1px solid rgba(0,0,0,0.25); border-radius:4px; background:transparent; color:inherit; cursor:pointer;">상세 보기</button>
+      </span>
+    </div>
+
+    <!-- 상세 통계 (토글) -->
+    <div id="statsDetail" style="display:none; margin-top:10px;">
+
+    <!-- 날짜별 조회 -->
+    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+      <input type="date" id="statsDateFrom" style="font-size:12px; padding:4px 6px; border:1px solid rgba(0,0,0,0.2); border-radius:4px; color:inherit;">
+      <span>~</span>
+      <input type="date" id="statsDateTo" style="font-size:12px; padding:4px 6px; border:1px solid rgba(0,0,0,0.2); border-radius:4px; color:inherit;">
+      <button type="button" onclick="loadCustomDateStats()"
+        style="font-size:12px; padding:4px 12px; border:1px solid rgba(0,0,0,0.25); border-radius:4px; background:transparent; color:inherit; cursor:pointer;">조회</button>
+      <span id="customDateStatus" style="font-size:11px; opacity:0.6;"></span>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 60px 60px 60px; gap:0; padding:6px 4px; font-weight:600; border-bottom:2px solid rgba(0,0,0,0.15); text-align:center;">
+      <span style="text-align:left;">페이지</span>
+      <span>이번주</span>
+      <span>누적</span>
+      <span id="customDateColLabel">선택일</span>
+    </div>
+    <div id="visitorRows" style="min-height:40px;">
+      <div style="text-align:center; padding:12px; opacity:0.5;">로딩중…</div>
+    </div>
+    <div style="margin-top:8px; text-align:right;">
+      <a href="https://lotv.goatcounter.com" target="_blank" rel="noopener"
+         style="font-size:11px; color:inherit; opacity:0.45; text-decoration:underline;">대시보드 열기</a>
+    </div>
+
+    </div><!-- /statsDetail -->
+  </div>
+
+  <script>
+  (function() {
+    var pages = [
+      { label: '메인 (index)', path: '/' },
+      { label: '신라호텔',       path: '/gallery-shilla.html' },
+      { label: '락고재 서울',   path: '/gallery-rakgojai.html' },
+      { label: '라비두스',       path: '/gallery-ravidus.html' },
+      { label: '크레스트72',    path: '/gallery-crest72.html' },
+      { label: '더 채플앳 논현', path: '/gallery-thechapelnonhyeon.html' },
+      { label: '포어클락 용인', path: '/gallery-foreclock.html' },
+      { label: 'H스퀘어웨딩홀', path: '/gallery-hsquare.html' },
+      { label: '라마다 신도림', path: '/gallery-ramada-sindorim.html' },
+      { label: '웨딩여율리', path: '/gallery-yeoyulli.html' },
+      { label: '동부지방법원', path: '/gallery-dongbu.html' },
+      { label: 'Confidential', path: '/gallery-confidential-companion.html' },
+      { label: '웨스틴조선호텔 서울', path: '/gallery-westin-josun-seoul.html' },
+      { label: '남산 한남웨딩가든', path: '/gallery-hannam-wedding-garden.html' },
+      { label: '계약서',         path: '/contract.html' }
+    ];
+
+    // 날짜 계산 (로컬/한국 시간 기준 — toISOString()은 UTC라 새벽 시간대에 날짜가 하루 밀림)
+    function toDateStr(d) {
+      var y = d.getFullYear();
+      var m = String(d.getMonth() + 1).padStart(2, '0');
+      var day = String(d.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
+    }
+    var now   = new Date();
+    var today = toDateStr(now);
+    var weekStart = new Date(now);
+    weekStart.setDate(now.getDate() - now.getDay());
+    var weekStartStr = toDateStr(weekStart);
+
+    // 날짜별 조회 기본값: 오늘 ~ 오늘
+    var fromInput = document.getElementById('statsDateFrom');
+    var toInput   = document.getElementById('statsDateTo');
+    if (fromInput && !fromInput.value) fromInput.value = today;
+    if (toInput && !toInput.value)     toInput.value   = today;
+
+    var rowsEl = document.getElementById('visitorRows');
+    var lastCustomCounts = null; // 페이지별 선택일 카운트 캐시 (재렌더용)
+
+    function fetchCount(path, start, end) {
+      var encoded = path === '/' ? '//' : encodeURIComponent(path);
+      var url = 'https://lotv.goatcounter.com/counter/' + encoded + '.json';
+      if (start) url += '?start=' + start + '&end=' + end;
+      return fetch(url)
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+          return (d && d.count) ? d.count.replace(/&nbsp;/g, '').replace(/\s/g, '') : '0';
+        })
+        .catch(function() { return '—'; });
+    }
+
+    function renderRows(results) {
+      rowsEl.innerHTML = results.map(function(r, i) {
+        var isEven = i % 2 === 0;
+        var customVal = lastCustomCounts ? lastCustomCounts[i] : '-';
+        return '<div style="display:grid;grid-template-columns:1fr 60px 60px 60px;gap:0;padding:5px 4px;' +
+               'border-bottom:1px solid rgba(0,0,0,0.06);text-align:center;' +
+               (isEven ? '' : 'background:rgba(0,0,0,0.02);') + '">' +
+               '<span style="text-align:left;">' + pages[i].label + '</span>' +
+               '<span>' + r[0] + '</span>' +
+               '<strong>' + r[1] + '</strong>' +
+               '<span>' + customVal + '</span>' +
+               '</div>';
+      }).join('');
+    }
+
+    var lastResults = null;
+
+    // 처음 진입 시: 메인 누적 수치만 조회
+    var mainTotalEl = document.getElementById('mainTotal');
+    fetchCount('/').then(function(v) { mainTotalEl.textContent = v; });
+
+    // 상세 보기를 처음 열 때만 전체 페이지 통계 조회
+    var detailLoaded = false;
+    function loadDetail() {
+      if (detailLoaded) return;
+      detailLoaded = true;
+      Promise.all(pages.map(function(p) {
+        return Promise.all([
+          fetchCount(p.path, weekStartStr, today),
+          fetchCount(p.path)
+        ]);
+      })).then(function(results) {
+        lastResults = results;
+        renderRows(results);
+      }).catch(function() {
+        rowsEl.textContent = '불러오기 실패';
+      });
+    }
+
+    var detailEl = document.getElementById('statsDetail');
+    var toggleBtn = document.getElementById('statsToggle');
+    toggleBtn.addEventListener('click', function() {
+      var open = detailEl.style.display !== 'none';
+      detailEl.style.display = open ? 'none' : 'block';
+      toggleBtn.textContent = open ? '상세 보기' : '접기';
+      if (!open) loadDetail();
+    });
+
+    // 날짜별(기간) 조회
+    window.loadCustomDateStats = function() {
+      var startVal = document.getElementById('statsDateFrom').value;
+      var endVal   = document.getElementById('statsDateTo').value;
+      var statusEl = document.getElementById('customDateStatus');
+      var labelEl  = document.getElementById('customDateColLabel');
+
+      if (!startVal || !endVal) { statusEl.textContent = '날짜를 선택해주세요.'; return; }
+      if (startVal > endVal) { statusEl.textContent = '시작일이 종료일보다 늦습니다.'; return; }
+
+      labelEl.textContent = startVal === endVal ? startVal.slice(5) : (startVal.slice(5) + '~' + endVal.slice(5));
+      statusEl.textContent = '조회 중…';
+
+      Promise.all(pages.map(function(p) {
+        return fetchCount(p.path, startVal, endVal);
+      })).then(function(counts) {
+        lastCustomCounts = counts;
+        statusEl.textContent = '';
+        if (lastResults) renderRows(lastResults);
+      }).catch(function() {
+        statusEl.textContent = '조회 실패';
+      });
+    };
+  })();
+  </script>
+
+  <div class="form-wrap">
+
+    <!-- 문의 내용 붙여넣기 → 자동 입력 -->
+    <div class="form-section-label">Quick Fill</div>
+
+    <div class="quick-desc">
+      고객이 보낸 예약 문의(카톡·DM·문자)를 그대로 붙여넣고 <b>자동 입력</b>을 누르면<br>
+      일시 · 장소가 아래 폼에 채워집니다. (성함 · 연락처는 고객이 링크에서 직접 입력) 채워진 칸은 음영으로 표시되니 검수 후 수정하세요.
+    </div>
+
+    <textarea id="q_raw" class="quick-textarea" placeholder="예)&#10;1. 성함 김민예&#10;2. 연락처 010 5578 5319&#10;3. 예식 일시 27년 5월 15일 6시&#10;4. 예식 장소 (홀 포함) 강남 삼성역 그랜드힐컨벤션"></textarea>
+
+    <div class="action-row" style="margin-top:12px;">
+      <button class="btn-download" style="flex:2;" onclick="applyQuickFill()">자동 입력</button>
+      <button class="btn-preview" onclick="clearQuickFill()">지우기</button>
+    </div>
+
+    <div class="quick-result" id="quickResult"></div>
+
+    <div class="form-sep"></div>
+
+    <!-- 클라이언트 정보: 고객이 링크에서 직접 입력하므로 숨김 -->
+    <div style="display:none;">
+    <div class="form-row-2col">
+      <div class="form-row">
+        <label>성함</label>
+        <input type="text" id="f_name" placeholder="홍길동">
+      </div>
+      <div class="form-row">
+        <label>연락처</label>
+        <input type="tel" id="f_tel" placeholder="010-0000-0000" oninput="formatPhoneNumber(this)">
+      </div>
+    </div>
+    </div>
+
+    <!-- 예식 정보 -->
+    <div class="form-section-label">Event</div>
+
+    <div class="form-row-2col">
+      <div class="form-row">
+        <label>일시</label>
+        <div style="display:flex; gap:10px; align-items:flex-end;">
+          <input type="date" id="f_date_picker" style="flex:1; border:none; border-bottom:0.5px solid var(--accent-light); background:transparent; padding:8px 0; font-family:'Noto Sans KR',sans-serif; font-size:13px; color:var(--ink); outline:none; cursor:pointer;" onchange="updateDateTime()">
+          <input type="time" id="f_time_picker" style="width:100px; border:none; border-bottom:0.5px solid var(--accent-light); background:transparent; padding:8px 0; font-family:'Noto Sans KR',sans-serif; font-size:13px; color:var(--ink); outline:none; cursor:pointer;" onchange="updateDateTime()">
+        </div>
+        <input type="hidden" id="f_date">
+        <div class="dup-warn" id="dupWarn"></div>
+      </div>
+      <div class="form-row">
+        <label>식장 이름</label>
+        <div class="venue-row">
+          <input type="hidden" id="f_venue">
+          <input type="text" id="f_venue_main" placeholder="예: 더채플앳논현" autocomplete="off" oninput="joinVenue()">
+          <button type="button" class="btn-naver" onclick="openNaverMap()">네이버 지도</button>
+        </div>
+        <label style="margin-top:18px;">홀 이름</label>
+        <input type="text" id="f_venue_hall" placeholder="예: 라퓨젤홀 (없으면 비워두세요)" autocomplete="off" oninput="joinVenue()">
+        <div class="venue-hint" id="venueHint">네이버 지도에서 식장 이름 복사 → 붙여넣기</div>
+        <div class="learned-bar"><span id="learnedCount"></span><button type="button" onclick="toggleLearnedList()">목록</button></div>
+        <div class="learned-list" id="learnedList"></div>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label>상품명</label>
+      <select id="f_product">
+        <option value="">선택해주세요</option>
+        <option value="LOTV Signature Snap">LOTV Signature Snap</option>
+        <option value="LOTV Signature Snap with Ricoh">LOTV Signature Snap with Ricoh</option>
+        <option value="LOTV Signature Snap for Baby">LOTV Signature Snap for Baby</option>
+        <option value="Polaroid &amp; iPhone Memory Package (Promotion)">Polaroid &amp; iPhone Memory Package (Promotion)</option>
+        <option value="Digital Camera Only Package (Promotion)">Digital Camera Only Package (Promotion)</option>
+        <option value="직접입력">직접 입력</option>
+      </select>
+    </div>
+    <div class="form-row" id="productCustomWrap" style="display:none;">
+      <label>상품명 직접입력</label>
+      <input type="text" id="f_product_custom" placeholder="상품명을 입력하세요">
+    </div>
+
+    <div class="form-row">
+      <label>추가 옵션 선택</label>
+      <div class="addon-check-group">
+        <label class="addon-check-item">
+          <input type="checkbox" class="addon-check" data-label="Polaroid 추가 (5장 기준)" data-price="+30,000원" onchange="updateOptionField()">
+          <span>Polaroid 추가 (5장 기준) &nbsp;+30,000원</span>
+        </label>
+        <label class="addon-check-item">
+          <input type="checkbox" class="addon-check" data-label="호텔식 2부 추가(케이크 컷팅 및 샴페인 제의)" data-price="+50,000원" data-note="*연회장 인사는 동선상의 이유로 촬영이 불가능합니다." onchange="updateOptionField()">
+          <span>호텔식 2부 추가(케이크 컷팅 및 샴페인 제의) &nbsp;+50,000원<span class="addon-sub-note">*연회장 인사는 동선상의 이유로 촬영이 불가능합니다.</span></span>
+        </label>
+        <label class="addon-check-item">
+          <input type="checkbox" class="addon-check" data-label="첫예식 연출컷 (30분 기준)" data-price="+50,000원" onchange="updateOptionField()">
+          <span>첫예식 연출컷 (30분 기준) &nbsp;+50,000원</span>
+        </label>
+        <label class="addon-check-item">
+          <input type="checkbox" class="addon-check" data-label="30분 추가 촬영" data-price="+50,000원" onchange="updateOptionField()">
+          <span>30분 추가 촬영 &nbsp;+50,000원</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label>내용</label>
+      <textarea id="f_option" rows="4" placeholder="예: Polaroid 추가 5장&#10;호텔식 2부 추가 등"></textarea>
+    </div>
+
+
+
+    <div class="form-row-2col">
+      <div class="form-row">
+        <label>상품 금액</label>
+        <input type="text" id="f_price" placeholder="000,000원" oninput="formatPrice(this)">
+        <div class="price-hint">VAT 포함 금액으로 입력</div>
+      </div>
+      <div class="form-row" style="align-self:start">
+        <label>계약 일자</label>
+        <input type="text" id="f_contractDate" placeholder="예: 25년 06월 30일">
+      </div>
+    </div>
+
+    <div class="form-sep"></div>
+
+    <!-- 특약사항 -->
+    <div class="form-section-label">Special Terms</div>
+
+    <div class="form-row">
+      <label>특약사항</label>
+      <textarea id="f_special" rows="12" placeholder="계약 관련 특약 사항을 입력하세요.&#10;예: 예식 종료 후 30분 추가 촬영 포함 등"></textarea>
+    </div>
+
+    <!-- 임시저장 -->
+    <div class="action-row" style="margin-top:16px;">
+      <button class="btn-preview" onclick="saveDraft()">임시저장</button>
+      <button class="btn-preview" onclick="loadDraft()">불러오기</button>
+    </div>
+    <div id="draftStatus" style="font-size:11px; color:var(--accent); margin-top:8px; letter-spacing:0.05em;"></div>
+
+    <!-- 액션 버튼 -->
+    <div class="action-row">
+      <button class="btn-preview" onclick="openPreview()">미리보기</button>
+      <button class="btn-download" id="downloadBtn" onclick="downloadImage()">이미지 다운로드</button>
+    </div>
+    <div class="action-row" style="margin-top:12px;">
+      <button class="btn-download" id="linkBtn" onclick="createSignLink()" style="flex:1;">고객 동의 링크 만들기</button>
+    </div>
+    <div style="font-size:11px; color:var(--accent); margin-top:10px; letter-spacing:0.04em; line-height:1.8;">이미지 다운로드 시 계약서 보관함에 자동 저장됩니다<br>링크를 만들어 보내면 고객이 동의한 계약서가 보관함에 자동으로 들어옵니다</div>
+
+  </div>
+  </div><!-- /view-write -->
+
+  <!-- ───── 2. 계약서 보관함 ───── -->
+  <div class="view" id="view-archive">
+    <div class="panel-wrap">
+      <div class="form-section-label">Contracts</div>
+      <div class="notice-box" id="archiveNotice" style="display:none;"></div>
+      <div class="pay-alert" id="payAlert" style="display:none;"></div>
+
+      <div class="tool-row">
+        <button type="button" class="chip-btn on" data-filter="all">전체</button>
+        <button type="button" class="chip-btn" data-filter="pending">미확정</button>
+        <button type="button" class="chip-btn" data-filter="done">계약완</button>
+        <button type="button" class="chip-btn" data-filter="fail">계약불</button>
+        <button type="button" class="chip-btn" data-filter="signwait">동의 대기</button>
+        <button type="button" class="chip-btn" data-filter="signed">고객 동의</button>
+        <button type="button" class="chip-btn" data-filter="unpaid">잔금 미수</button>
+        <input type="text" class="search-input" id="archiveSearch" placeholder="이름 · 홀 검색">
+      </div>
+      <div class="tool-row">
+        <button type="button" class="chip-btn" id="pastToggle">지난 예식 보기</button>
+        <button type="button" class="chip-btn" onclick="document.getElementById('bulkInput').click()">계약서 사진 추가</button>
+        <input type="file" id="bulkInput" accept="image/*,.json" multiple style="display:none;">
+      </div>
+      <div class="count-line" id="archiveCount"></div>
+      <div id="archiveList"><div class="empty-line">불러오는 중…</div></div>
+    </div>
+  </div>
+
+  <!-- ───── 3. 예식 달력 ───── -->
+  <div class="view" id="view-calendar">
+    <div class="panel-wrap" style="max-width:900px;">
+      <div class="cal-head">
+        <div class="cal-title" id="calTitle"></div>
+        <div class="cal-nav">
+          <button type="button" class="chip-btn" onclick="calMove(-1)">‹ 이전</button>
+          <button type="button" class="chip-btn" onclick="calToday()">오늘</button>
+          <button type="button" class="chip-btn" onclick="calMove(1)">다음 ›</button>
+        </div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="cal-legend">계약완으로 체크된 예식만 표시됩니다 · 같은 날 2건 이상이면 빨간색으로 표시됩니다</div>
+      <div class="cal-day-list" id="calDayList"></div>
+    </div>
+  </div>
+
+  <!-- ───── 4. 땡큐카드 ───── -->
+  <div class="view" id="view-thanks">
+    <iframe class="thanks-frame" id="thanksFrame" title="땡큐카드 만들기"></iframe>
+  </div>
+
+  <!-- ───── 5. 빈티지캠 영상 변환 ───── -->
+  <div class="view" id="view-vcam">
+    <iframe class="thanks-frame" id="vcamFrame" title="빈티지캠 영상 변환"></iframe>
+  </div>
+
+</div>
+
+<!-- ───── 확인 창 ───── -->
+<div id="confirmBox">
+  <div class="cf-card">
+    <div class="cf-title"></div>
+    <div class="cf-msg"></div>
+    <div class="cf-btns"><button type="button" class="cancel">취소</button><button type="button" class="ok">확인</button></div>
+  </div>
+</div>
+
+<!-- ───── 고객 동의 링크 ───── -->
+<div id="linkBox" onclick="if(event.target===this)closeLinkBox()">
+  <div class="cf-card green">
+    <div class="cf-title">고객 동의 링크</div>
+    <div class="cf-msg" id="lkHead"></div>
+    <div class="lk-url" id="lkUrl"></div>
+    <div class="lk-msg" id="lkMsg"></div>
+    <div class="cf-btns">
+      <button type="button" onclick="closeLinkBox()">닫기</button>
+      <button type="button" onclick="copyLinkOnly()">링크만 복사</button>
+      <button type="button" class="ok" onclick="copyLinkMsg()">안내 문구 복사</button>
+    </div>
+  </div>
+</div>
+
+<!-- ───── 계약서 사진 올리기 전 확인 ───── -->
+<div id="bulkReview">
+  <div class="br-card">
+    <div class="cf-title">계약서 사진 확인</div>
+    <div class="br-sub">계약서 안의 글자를 읽어서 채웠습니다. 틀린 곳은 고친 뒤 올려주세요. 사진을 누르면 크게 볼 수 있습니다.</div>
+    <div class="br-sum" id="brSum"></div>
+    <div class="br-list" id="brList"></div>
+    <div class="cf-btns"><button type="button" class="cancel">취소</button><button type="button" class="ok">올리기</button></div>
+  </div>
+</div>
+
+<!-- ───── 계약서 크게 보기 ───── -->
+<div id="imgViewer" onclick="if(event.target===this)closeViewer()">
+  <a class="iv-down" href="#" download>이미지 저장</a>
+  <button type="button" class="iv-close" onclick="closeViewer()">✕ 닫기</button>
+  <img alt="계약서">
+</div>
+
+<div id="toast"></div>
+
+<!-- ───── PREVIEW MODAL ───── -->
+<div id="previewModal">
+  <div class="modal-inner">
+    <button class="modal-close" onclick="closePreview()">✕ &nbsp;닫기</button>
+    <div class="preview-scale-wrap" id="previewScaleWrap">
+      <!-- contractPaper가 여기로 복사됩니다 -->
+    </div>
+  </div>
+</div>
+
+<!-- ───── LOADING ───── -->
+<div id="loadingOverlay">
+  <div class="loading-text">이미지 생성 중…</div>
+</div>
+
+<!-- ───── 계약서 원본 (숨김) ───── -->
+<!-- PDF 찍을 때 사용하는 실제 DOM -->
+<div style="position:fixed; left:-9999px; top:0; z-index:-1;">
+  <div id="contractPaper">
+    <div class="cp-badge">Contract</div>
+    <div class="cp-title">LOTV 촬영 계약서</div>
+
+    <!-- 클라이언트 블록 -->
+    <div class="cp-client-block">
+      <div class="cp-field-row">
+        <div class="cp-field-label">성함</div>
+        <div class="cp-field-value" id="cp_name"></div>
+      </div>
+      <div class="cp-field-row">
+        <div class="cp-field-label">연락처</div>
+        <div class="cp-field-value" id="cp_tel"></div>
+      </div>
+    </div>
+
+    <!-- 예식 정보 블록 -->
+    <div class="cp-event-block">
+      <div class="cp-field-row">
+        <div class="cp-field-label">일시</div>
+        <div class="cp-field-value" id="cp_date"></div>
+      </div>
+      <div class="cp-field-row">
+        <div class="cp-field-label">장소</div>
+        <div class="cp-field-value" id="cp_venue"></div>
+      </div>
+      <div class="cp-field-row">
+        <div class="cp-field-label">상품명</div>
+        <div class="cp-field-value" id="cp_product"></div>
+      </div>
+      <div class="cp-field-row">
+        <div class="cp-field-label">내용</div>
+        <div class="cp-field-value" id="cp_option" style="white-space:pre-wrap;"></div>
+      </div>
+
+      <div class="cp-field-row">
+        <div class="cp-field-label">상품 금액</div>
+        <div class="cp-field-value" id="cp_price"></div>
+      </div>
+      <div class="cp-field-row">
+        <div class="cp-field-label">계약금 / 잔금</div>
+        <div class="cp-field-value" id="cp_pay"></div>
+      </div>
+      <div class="cp-field-row">
+        <div class="cp-field-label">입금 계좌</div>
+        <div class="cp-field-value" id="cp_account"></div>
+      </div>
+    </div>
+
+    <!-- 특약사항 -->
+    <div class="cp-special-block">
+      <div class="cp-special-label">특약사항</div>
+      <div class="cp-special-content" id="cp_special"></div>
+    </div>
+
+    <!-- 동의 문구 -->
+    <div class="cp-agree-line">위 계약 사항 및 LOTV SNAP 이용 규정을 확인하였으며 이에 동의합니다.</div>
+
+    <!-- 날짜 -->
+    <div class="cp-date-row" id="cp_contractDate"></div>
+
+    <!-- 서명란 -->
+    <div class="cp-sig-row">
+      <div class="cp-sig-box">
+        <div class="cp-sig-title">Photographer</div>
+        <div class="cp-sig-line">회사명 : <span>엘오티브이(LOTV)</span></div>
+        <div class="cp-sig-line">사업자등록번호 : <span>349-29-02113</span></div>
+        <div class="cp-sig-line">대표자 : <span>손승희</span></div>
+      </div>
+      <div class="cp-sig-box">
+        <div class="cp-sig-title">Client</div>
+        <div class="cp-sig-line">성명 : <span id="cp_sig_name" style="min-width:140px; border-bottom:0.5px solid #ccc; display:inline-block;">&nbsp;</span></div>
+        <div class="cp-sig-line" style="margin-top:8px;">연락처 : <span id="cp_sig_tel" style="min-width:140px; border-bottom:0.5px solid #ccc; display:inline-block;">&nbsp;</span></div>
+        <div class="cp-sig-mark">(인)</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<script>
+/* ─── 상품 금액 자동 콤마 + 원 포맷 ─── */
+function formatPrice(el) {
+  let v = el.value.replace(/[^0-9]/g, '');
+  if (!v) {
+    el.value = '';
+    return;
+  }
+  v = v.replace(/^0+(?=\d)/, '');
+  el.value = v.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '원';
+}
+
+/* ─── 연락처 자동 하이픈 포맷 ─── */
+function formatPhoneNumber(el) {
+  let v = el.value.replace(/[^0-9]/g, '').slice(0, 11);
+  if (v.length < 4) {
+    // as-is
+  } else if (v.length < 8) {
+    v = v.slice(0,3) + '-' + v.slice(3);
+  } else {
+    v = v.slice(0,3) + '-' + v.slice(3,7) + '-' + v.slice(7);
+  }
+  el.value = v;
+}
+
+/* ═══════════════════════════════════════════════
+   예약 문의 자동 파싱 (Quick Fill)
+   ═══════════════════════════════════════════════ */
+
+/* 장소 표기 고정 사전 (선택) — 직접 넣고 싶은 것만 추가하세요.
+   [검색 키워드(띄어쓰기 무시), 계약서에 들어갈 표기]
+   보통은 아래 '학습 사전'이 자동으로 채워지므로 비워둬도 됩니다. */
+const VENUE_ALIAS = [
+  // ['그랜드힐', '그랜드힐컨벤션'],
+];
+
+/* ─── 장소 표기 학습 사전 ───
+   계약서를 임시저장하거나 이미지로 다운로드할 때, 장소 칸의 최종 표기(네이버 지도 이름)를 기억합니다.
+   - 고객이 쓴 원문 → 최종 표기
+   - 최종 표기 → 최종 표기 (다음에 다른 식으로 써도 이름이 포함돼 있으면 매칭)
+   이 브라우저에만 저장됩니다. */
+const LEARN_KEY = 'lotv_venue_learned';
+let lastVenueRawMain = '';   // 마지막 자동 입력 때 고객이 쓴 장소 원문(홀 제외)
+
+function loadLearned() {
+  try { return JSON.parse(localStorage.getItem(LEARN_KEY) || '{}') || {}; }
+  catch (e) { return {}; }
+}
+function saveLearned(map) {
+  try { localStorage.setItem(LEARN_KEY, JSON.stringify(map)); } catch (e) {}
+}
+
+function lookupLearned(main) {
+  const map = loadLearned();
+  const c = compact(main);
+  if (!c) return null;
+  if (map[c]) return map[c];
+  let best = null, bestLen = 0;
+  for (const k in map) {
+    if (k.length < 3) continue;
+    const hit = c.includes(k) || (c.length >= 3 && k.includes(c));
+    if (hit && k.length > bestLen) { best = map[k]; bestLen = k.length; }
+  }
+  return best;
+}
+
+function learnVenue() {
+  const v = document.getElementById('f_venue').value.trim();
+  if (!v) return;
+  const finalMain = splitVenueInput(v).main;
+  if (!finalMain || finalMain.length < 2) return;
+  const map = loadLearned();
+  map[compact(finalMain)] = finalMain;
+  if (lastVenueRawMain && compact(lastVenueRawMain) !== compact(finalMain)) {
+    map[compact(lastVenueRawMain)] = finalMain;
+  }
+  saveLearned(map);
+  renderLearnedList();
+}
+
+function renderLearnedList() {
+  const map = loadLearned();
+  const keys = Object.keys(map).sort((a, b) => map[a].localeCompare(map[b], 'ko'));
+  const names = new Set(keys.map(k => map[k]));
+  const cnt = document.getElementById('learnedCount');
+  if (cnt) cnt.textContent = `학습된 장소 ${names.size}곳`;
+  const list = document.getElementById('learnedList');
+  if (!list) return;
+  if (!keys.length) {
+    list.innerHTML = '<div class="ll-empty">아직 없음 — 계약서를 임시저장하거나 다운로드하면 장소 표기가 저장됩니다</div>';
+    return;
+  }
+  list.innerHTML = keys.map(k =>
+    `<div class="ll-row"><span><span class="ll-key">${escHtml(k)}</span> → <span class="ll-val">${escHtml(map[k])}</span></span>` +
+    `<button type="button" class="ll-del" data-k="${escHtml(k)}">삭제</button></div>`
+  ).join('');
+}
+
+function toggleLearnedList() {
+  renderLearnedList();
+  document.getElementById('learnedList').classList.toggle('show');
+}
+
+function splitVenueInput(v) {
+  const m = (v || '').match(/^(.*?)\s*\(([^)]*)\)\s*$/);
+  return m ? { main: m[1].trim(), hall: m[2].trim() } : { main: (v || '').trim(), hall: '' };
+}
+
+/* 식장 이름 + 홀 이름 → 계약서 장소 "식장 (홀)" */
+function joinVenue() {
+  const m = document.getElementById('f_venue_main').value.trim();
+  const h = document.getElementById('f_venue_hall').value.trim().replace(/^\(|\)$/g, '');
+  document.getElementById('f_venue').value = m + (h ? ` (${h})` : '');
+}
+/* 자동 입력·불러오기로 f_venue가 채워지면 두 칸으로 나눠 보여줌 */
+function splitVenueToFields() {
+  const { main, hall } = splitVenueInput(document.getElementById('f_venue').value);
+  document.getElementById('f_venue_main').value = main;
+  document.getElementById('f_venue_hall').value = hall;
+}
+
+function openNaverMap() {
+  const { main } = splitVenueInput(document.getElementById('f_venue').value);
+  const q = main || lastVenueRawMain;
+  const url = q ? 'https://map.naver.com/p/search/' + encodeURIComponent(q) : 'https://map.naver.com/';
+  window.open(url, '_blank', 'noopener');
+}
+
+function compact(s) { return (s || '').replace(/\s+/g, '').toLowerCase(); }
+function pad2(n) { return String(n).padStart(2, '0'); }
+function escHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* 장소 문자열 정리: "베뉴 (홀)" 형태로 + 사전 표기 적용 */
+function normalizeVenue(v) {
+  let main = v.trim().replace(/\s+/g, ' ');
+  let hall = '';
+
+  // 쉼표/슬래시로 홀 구분된 경우
+  const sep = main.match(/^(.+?)\s*[,，/]\s*(.+)$/);
+  if (sep) {
+    main = sep[1].trim();
+    hall = sep[2].trim();
+  } else {
+    // 괄호 안에 홀
+    const paren = main.match(/^(.+?)\s*\((.+)\)\s*$/);
+    if (paren) {
+      main = paren[1].trim();
+      hall = paren[2].trim();
+    } else {
+      // 마지막 단어가 홀명인 경우 (단독홀, 그랜드볼룸, 3층, PRD2 room 등)
+      const toks = main.split(' ');
+      if (toks.length > 1 && /(홀|볼룸|룸|room|층|관|가든|테라스)$/i.test(toks[toks.length - 1])) {
+        // "PRD2 room" 처럼 room 앞 단어까지 홀명으로 묶기
+        let cut = toks.length - 1;
+        if (/^room$/i.test(toks[cut]) && toks.length > 2) cut--;
+        hall = toks.slice(cut).join(' ');
+        main = toks.slice(0, cut).join(' ');
+      }
+    }
+  }
+
+  const rawMain = main;
+  let aliased = '';
+  const learned = lookupLearned(main);
+  if (learned) {
+    main = learned;
+    aliased = 'learned';
+  } else {
+    const c = compact(main);
+    const sorted = VENUE_ALIAS.slice().sort((a, b) => b[0].length - a[0].length);
+    for (const [key, name] of sorted) {
+      if (c.includes(compact(key))) { main = name; aliased = 'fixed'; break; }
+    }
+  }
+
+  return { text: hall ? `${main} (${hall})` : main, main, rawMain, hall, aliased };
+}
+
+/* 시각 보정: 오전/오후 표기 없으면 1~8시는 오후로 간주 */
+function adjHour(h, ap) {
+  h = +h;
+  let guessed = false;
+  if (ap) {
+    if (/(오후|저녁|밤|pm)/i.test(ap) && h < 12) h += 12;
+    else if (/낮/.test(ap) && h <= 5) h += 12;
+    else if (/(오전|am)/i.test(ap) && h === 12) h = 0;
+  } else if (h >= 1 && h <= 8) {
+    h += 12;
+    guessed = true;
+  }
+  return { h, guessed };
+}
+
+function findTime(s) {
+  let m = s.match(/(오전|오후|낮|저녁|밤|am|pm)?\s*(\d{1,2}):(\d{2})(?:\s*[-~]\s*(\d{1,2}):(\d{2}))?/i);
+  if (m) {
+    const a = adjHour(m[2], m[1]);
+    if (a.h > 23 || +m[3] > 59) return null;
+    let end = '';
+    if (m[4]) {
+      let eh = +m[4];
+      if (eh < a.h && eh + 12 <= 23) eh += 12;
+      end = `${pad2(eh)}:${m[5]}`;
+    }
+    return { time: `${pad2(a.h)}:${m[3]}`, end, guessed: a.guessed, raw: m[0] };
+  }
+  m = s.match(/(오전|오후|낮|저녁|밤)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?/);
+  if (m) {
+    const a = adjHour(m[2], m[1]);
+    if (a.h > 23) return null;
+    const mi = m[3] === '반' ? 30 : (m[4] ? +m[4] : 0);
+    return { time: `${pad2(a.h)}:${pad2(mi)}`, end: '', guessed: a.guessed, raw: m[0] };
+  }
+  return null;
+}
+
+function findDate(s) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+
+  function mk(y, mo, d, raw) {
+    mo = +mo; d = +d;
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    let yearGuessed = false;
+    if (y == null) {
+      y = today.getFullYear();
+      if (new Date(y, mo - 1, d) < today) y++;
+      yearGuessed = true;
+    } else {
+      y = String(y).length === 2 ? 2000 + +y : +y;
+    }
+    const dt = new Date(y, mo - 1, d);
+    if (dt.getMonth() !== mo - 1) return null; // 2/30 같은 날짜 거르기
+    return { iso: `${y}-${pad2(mo)}-${pad2(d)}`, dt, yearGuessed, raw };
+  }
+
+  let m;
+  if ((m = s.match(/(20\d{2}|\d{2})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일?/)))
+    return mk(m[1], m[2], m[3], m[0]);
+  if ((m = s.match(/(20\d{2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})/)))
+    return mk(m[1], m[2], m[3], m[0]);
+  if ((m = s.match(/(?:^|\D)((\d{2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2}))(?!\d)/)))
+    return mk(m[2], m[3], m[4], m[1]);
+  if ((m = s.match(/(?:^|\D)((20\d{2})(\d{2})(\d{2}))(?!\d)/)))
+    return mk(m[2], m[3], m[4], m[1]);
+  if ((m = s.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일?/)))
+    return mk(null, m[1], m[2], m[0]);
+  if ((m = s.match(/(?:^|[^\d:])((\d{1,2})\s*[\/.]\s*(\d{1,2}))(?![\d:])/)))
+    return mk(null, m[2], m[3], m[1]);
+  return null;
+}
+
+function parseReservation(raw) {
+  const r = {
+    name: '', tel: '', date: null, time: null, venue: null,
+    consent: '', product: '', notes: [], warnings: {}
+  };
+
+  // 1) 줄 정리: 템플릿 안내문 제거 + 번호(1. 2.) 분리
+  const SKIP = /(reservation form|아래 내용|가능 일정|순차적으로|예약금|예약 확정|자동 취소|원활한 촬영|예약 규정|신중한 예약|^[﹡*✦※])/i;
+  const lines = [];
+  raw.replace(/\r/g, '').split('\n').forEach(l => {
+    let t = l.trim();
+    if (!t || SKIP.test(t)) return;
+    let num = null;
+    const m = t.match(/^(\d)\s*[.)]\s*/);
+    if (m) { num = +m[1]; t = t.slice(m[0].length).trim(); }
+    if (!t) return;
+    lines.push({ text: t, num, used: false, hasPhone: false, hasDate: false });
+  });
+
+  // 2) 연락처
+  const PHONE_RE = /(01[016789])[\s.\-]*(\d{3,4})[\s.\-]*(\d{4})(?!\d)/;
+  for (const ln of lines) {
+    const m = ln.text.match(PHONE_RE);
+    if (m) {
+      if (!r.tel) r.tel = `${m[1]}-${m[2]}-${m[3]}`;
+      ln.hasPhone = true;
+      ln.used = true;
+      ln.noPhone = ln.text.replace(m[0], ' ').trim();
+    } else {
+      ln.noPhone = ln.text;
+    }
+  }
+
+  // 3) 일시
+  let dateLine = null;
+  for (const ln of lines) {
+    if (/초상권|인원/.test(ln.noPhone)) continue;
+    const d = findDate(ln.noPhone);
+    if (d) { r.date = d; dateLine = ln; ln.hasDate = true; ln.used = true; break; }
+  }
+  if (dateLine) {
+    const rest = dateLine.noPhone.replace(r.date.raw, ' ');
+    r.time = findTime(rest);
+    // 요일 검증
+    const wd = dateLine.noPhone.match(/\(\s*([일월화수목금토])\s*(?:요일)?\s*\)/);
+    if (wd && DAY_KO[r.date.dt.getDay()] !== wd[1]) {
+      r.warnings.date = `요일 불일치: 문의엔 (${wd[1]}), 실제 ${r.date.iso}는 (${DAY_KO[r.date.dt.getDay()]})`;
+    }
+  }
+  if (!r.time) {
+    for (const ln of lines) {
+      if (ln.hasPhone && !ln.noPhone) continue;
+      if (/초상권|인원/.test(ln.noPhone)) continue;
+      const t = findTime(ln.noPhone);
+      if (t) { r.time = t; ln.used = true; break; }
+    }
+  }
+
+  // 4) 성함
+  const NAME_LABEL = /^(성함|이름|성명|예약자(?:\s*성함)?|신랑\s*[\/&]?\s*신부|신부|신랑|고객명)\s*[:：]?\s*/;
+  const NAME_ONLY  = /^[가-힣]{2,4}(\s*[\/,&·]\s*[가-힣]{2,4})?$/;
+  const NAME_STOP  = /^(안녕하세요|감사합니다|문의|문의드립니다|기본스냅|돌스냅|본식|예식|스냅|단독홀|미동의|동의)$/;
+  const cleanName  = s => s.replace(/(님|입니다|이에요|예요)$/, '').trim();
+
+  for (const ln of lines) {
+    const m = ln.noPhone.match(NAME_LABEL);
+    if (m) {
+      const v = cleanName(ln.noPhone.slice(m[0].length).split(/\s{2,}|,/)[0].trim());
+      if (v) { r.name = v; ln.used = true; break; }
+    }
+  }
+  if (!r.name) {
+    const cand = lines.find(ln => ln.num === 1 && NAME_ONLY.test(cleanName(ln.noPhone)) && !NAME_STOP.test(ln.noPhone))
+              || lines.find(ln => !ln.hasDate && NAME_ONLY.test(cleanName(ln.noPhone)) && !NAME_STOP.test(cleanName(ln.noPhone)) && !/홀$/.test(ln.noPhone));
+    if (cand) { r.name = cleanName(cand.noPhone); cand.used = true; }
+  }
+  if (!r.name) {
+    // "김민예 010-0000-0000" 처럼 전화번호 앞에 이름
+    const ph = lines.find(ln => ln.hasPhone && /([가-힣]{2,4})\s*$/.test(ln.noPhone));
+    if (ph) r.name = cleanName(ph.noPhone.match(/([가-힣]{2,4})\s*$/)[1]);
+  }
+
+  // 5) 장소
+  const VENUE_LABEL = /^(예식\s*|행사\s*)?(장소|베뉴|예식장|웨딩홀|홀)\s*(\(\s*홀\s*포함\s*\))?\s*[:：]?\s*/;
+  const VENUE_KW = /(홀|컨벤션|호텔|웨딩|채플|하우스|가든|메리어트|힐튼|하얏트|웨스틴|인터컨티넨탈|조선|신라|롯데|파크|타워|스퀘어|센터|캠퍼스|시어터|법원|레스토랑|한옥|교회|성당|클럽|볼룸|room|룸)/i;
+  const NOT_VENUE = /(문의|가능할|드립니다|예상|인원|초상권|여부|감사|안녕)/;
+  let venueRaw = '';
+
+  for (const ln of lines) {
+    const m = ln.noPhone.match(VENUE_LABEL);
+    if (m) {
+      const v = ln.noPhone.slice(m[0].length).trim();
+      if (v) { venueRaw = v; ln.used = true; break; }
+    }
+  }
+  if (!venueRaw) {
+    const cand = lines.find(ln => ln.num === 4 && !ln.hasPhone && !ln.hasDate && !NOT_VENUE.test(ln.noPhone))
+              || lines.find(ln => !ln.hasPhone && !ln.hasDate && !ln.used && VENUE_KW.test(ln.noPhone) && !NOT_VENUE.test(ln.noPhone) && ln.noPhone.length <= 50)
+              || lines.find(ln => !ln.hasPhone && !ln.hasDate && !ln.used && !NOT_VENUE.test(ln.noPhone) && lookupLearned(normalizeVenue(ln.noPhone).rawMain));
+    if (cand) { venueRaw = cand.noPhone; cand.used = true; }
+  }
+  if (!venueRaw) {
+    const GREET2 = /(안녕|문의|가능할|가능한지|드립니다|부탁|감사|예상|인원|초상권|여부|스냅|촬영)/;
+    const cand = lines.find(ln => !ln.hasPhone && !ln.hasDate && !ln.used && !GREET2.test(ln.noPhone)
+                                  && ln.noPhone.length >= 2 && ln.noPhone.length <= 40);
+    if (cand) { venueRaw = cand.noPhone; cand.used = true; r.venueGuessed = true; }
+  }
+  if (venueRaw) r.venue = { raw: venueRaw, ...normalizeVenue(venueRaw) };
+
+  // 6) 초상권 동의
+  const cLine = lines.find(ln => /초상권/.test(ln.text));
+  if (cLine) {
+    cLine.used = true;
+    const val = cLine.text.split(/여부|[:：]/).pop().trim();
+    if (val && !/초상권/.test(val)) {
+      if (/(미동의|비동의|거부|불가|안\s*함|^x$|^no$)/i.test(val)) r.consent = '미동의';
+      else if (/(동의|가능|^o$|^yes$|^네$|^ok$)/i.test(val)) r.consent = '동의';
+      else r.consent = val;
+    }
+  }
+
+  // 7) 상품 힌트
+  if (/(돌\s*스냅|돌잔치|돌\s*촬영|백일|baby|베이비)/i.test(raw)) r.product = 'LOTV Signature Snap for Baby';
+  else if (/(리코|ricoh)/i.test(raw)) r.product = 'LOTV Signature Snap with Ricoh';
+  else if (/(기본\s*스냅|시그니처|signature)/i.test(raw)) r.product = 'LOTV Signature Snap';
+
+  // 8) 나머지 참고 줄
+  const GREET = /(안녕하세요|문의\s*드|문의드|가능할지|가능한지|감사합니다|부탁드립니다)/;
+  lines.forEach(ln => {
+    if (!ln.used && !GREET.test(ln.text)) r.notes.push(ln.text);
+  });
+
+  return r;
+}
+
+function markFilled(id) {
+  const el = document.getElementById(id);
+  el.classList.add('autofilled');
+}
+
+let lastConsent = '';
+
+function applyQuickFill() {
+  const raw = document.getElementById('q_raw').value;
+  const box = document.getElementById('quickResult');
+  if (!raw.trim()) {
+    box.innerHTML = '<div class="qr-row"><span class="qr-label">안내</span><span class="qr-val qr-miss">문의 내용을 붙여넣어 주세요.</span></div>';
+    box.classList.add('show');
+    return;
+  }
+
+  document.querySelectorAll('.autofilled').forEach(el => el.classList.remove('autofilled'));
+  const r = parseReservation(raw);
+
+  // 이전 고객 값이 남지 않도록 자동 입력 대상 칸은 먼저 비움
+  ['f_name', 'f_tel', 'f_date_picker', 'f_time_picker', 'f_venue'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+
+  if (r.name)  { document.getElementById('f_name').value = r.name; markFilled('f_name'); }
+  if (r.tel)   { document.getElementById('f_tel').value = r.tel;   markFilled('f_tel'); }
+  if (r.date)  { document.getElementById('f_date_picker').value = r.date.iso; markFilled('f_date_picker'); }
+  if (r.time)  { document.getElementById('f_time_picker').value = r.time.time; markFilled('f_time_picker'); }
+  updateDateTime();
+  if (r.venue) { document.getElementById('f_venue').value = r.venue.text; markFilled('f_venue'); }
+  splitVenueToFields();
+  if (r.venue) { markFilled('f_venue_main'); if (document.getElementById('f_venue_hall').value) markFilled('f_venue_hall'); }
+
+  const productSel = document.getElementById('f_product');
+  let productApplied = false;
+  if (r.product && !productSel.value) {
+    productSel.value = r.product;
+    productSel.dispatchEvent(new Event('change'));
+    markFilled('f_product');
+    productApplied = true;
+  }
+
+  // 결과 표시
+  const rows = [];
+  const row = (label, val, notes) => {
+    const cls = val ? 'qr-ok' : 'qr-miss';
+    const txt = val ? escHtml(val) : '못 찾음 — 직접 입력';
+    const n = (notes || []).filter(Boolean).map(x => `<span class="qr-note">${escHtml(x)}</span>`).join('');
+    rows.push(`<div class="qr-row"><span class="qr-label">${label}</span><span class="qr-val"><span class="${cls}">${txt}</span>${n}</span></div>`);
+  };
+
+  row('성함', r.name);
+  row('연락처', r.tel);
+
+  let dateText = '';
+  const dateNotes = [];
+  if (r.date) {
+    dateText = document.getElementById('f_date').value;
+    if (r.time && r.time.end) dateText += ` ~ ${r.time.end}`;
+    if (r.date.yearGuessed) dateNotes.push(`연도 미기재 → ${r.date.dt.getFullYear()}년으로 추정`);
+    if (!r.time) dateNotes.push('시간 못 찾음 — 직접 입력');
+    else if (r.time.guessed) dateNotes.push(`오전/오후 미기재 → ${r.time.time}로 추정`);
+    if (r.warnings.date) dateNotes.push(r.warnings.date);
+  }
+  row('일시', dateText, dateNotes);
+
+  const venueNotes = [];
+  if (r.venue) {
+    if (r.venue.aliased === 'learned') venueNotes.push(`원문: ${r.venue.raw} → 학습된 표기 적용`);
+    else if (r.venue.aliased === 'fixed') venueNotes.push(`원문: ${r.venue.raw} → 고정 사전 적용`);
+    else venueNotes.push('처음 보는 장소 — 장소 칸 옆 [네이버 지도]로 이름 확인 후 수정');
+    if (r.venueGuessed) venueNotes.push('장소 표시가 없어 남은 줄로 추정 — 맞는지 확인');
+  }
+  row('장소', r.venue ? r.venue.text : '', venueNotes);
+
+  if (r.product) {
+    row('상품', r.product, [productApplied ? '문의 내용 기준 자동 선택' : '이미 선택된 상품이 있어 변경 안 함']);
+  }
+
+  lastConsent = r.consent;
+  if (r.consent) {
+    rows.push(`<div class="qr-row"><span class="qr-label">초상권</span><span class="qr-val"><span class="qr-ok">${escHtml(r.consent)}</span><button type="button" class="qr-mini-btn" onclick="addConsentToSpecial()">특약사항에 추가</button></span></div>`);
+  }
+
+  if (r.notes.length) {
+    rows.push(`<div class="qr-row"><span class="qr-label">기타</span><span class="qr-val" style="color:var(--ink-soft);">${r.notes.map(escHtml).join('<br>')}</span></div>`);
+  }
+
+  box.innerHTML = rows.join('');
+  box.classList.add('show');
+
+  lastVenueRawMain = r.venue ? r.venue.rawMain : '';
+}
+
+function addConsentToSpecial() {
+  if (!lastConsent) return;
+  const spec = document.getElementById('f_special');
+  const line = `※ 인스타그램 및 웹 업로드 초상권: ${lastConsent}`;
+  if (spec.value.includes(line)) return;
+  spec.value = spec.value.trim() ? `${spec.value.trim()}\n\n${line}` : line;
+  markFilled('f_special');
+}
+
+function clearQuickFill() {
+  document.getElementById('q_raw').value = '';
+  const box = document.getElementById('quickResult');
+  box.innerHTML = '';
+  box.classList.remove('show');
+  document.querySelectorAll('.autofilled').forEach(el => el.classList.remove('autofilled'));
+  lastConsent = '';
+}
+
+// 직접 수정하면 음영 해제
+document.addEventListener('input', e => {
+  if (e.target.classList && e.target.classList.contains('autofilled')) e.target.classList.remove('autofilled');
+});
+
+// 학습 목록: 삭제 버튼
+document.getElementById('learnedList').addEventListener('click', e => {
+  const b = e.target.closest('.ll-del');
+  if (!b) return;
+  const map = loadLearned();
+  delete map[b.dataset.k];
+  saveLearned(map);
+  renderLearnedList();
+});
+renderLearnedList();
+
+/* ─── 임시저장 / 불러오기 ─── */
+const DRAFT_KEY = 'lotv_contract_draft';
+
+function saveDraft() {
+  const data = {
+    f_name: document.getElementById('f_name').value,
+    f_tel: document.getElementById('f_tel').value,
+    f_date_picker: document.getElementById('f_date_picker').value,
+    f_time_picker: document.getElementById('f_time_picker').value,
+    f_venue: document.getElementById('f_venue').value,
+    f_product: document.getElementById('f_product').value,
+    f_product_custom: document.getElementById('f_product_custom').value,
+    f_option: document.getElementById('f_option').value,
+    f_price: document.getElementById('f_price').value,
+    f_contractDate: document.getElementById('f_contractDate').value,
+    f_special: document.getElementById('f_special').value,
+    addonChecks: Array.from(document.querySelectorAll('.addon-check')).map(c => c.checked)
+  };
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+  learnVenue();
+  const status = document.getElementById('draftStatus');
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mi = String(now.getMinutes()).padStart(2,'0');
+  status.textContent = `임시저장됨 (${hh}:${mi})`;
+}
+
+function loadDraft() {
+  const raw = localStorage.getItem(DRAFT_KEY);
+  const status = document.getElementById('draftStatus');
+  if (!raw) {
+    status.textContent = '저장된 임시저장 내용이 없습니다.';
+    return;
+  }
+  const data = JSON.parse(raw);
+  document.getElementById('f_name').value = data.f_name || '';
+  document.getElementById('f_tel').value = data.f_tel || '';
+  document.getElementById('f_date_picker').value = data.f_date_picker || '';
+  document.getElementById('f_time_picker').value = data.f_time_picker || '';
+  document.getElementById('f_venue').value = data.f_venue || '';
+  splitVenueToFields();
+  document.getElementById('f_product').value = data.f_product || '';
+  document.getElementById('f_product_custom').value = data.f_product_custom || '';
+  document.getElementById('f_price').value = data.f_price || '';
+  document.getElementById('f_contractDate').value = data.f_contractDate || '';
+  document.getElementById('f_special').value = data.f_special || '';
+
+  // 날짜/시간 갱신
+  updateDateTime();
+
+  // 상품명 선택에 따른 표시/자동 텍스트 갱신 (change 이벤트 트리거)
+  document.getElementById('f_product').dispatchEvent(new Event('change'));
+
+  // 체크박스 복원 (change 이벤트로 baseOptionText가 갱신된 뒤 적용)
+  const checks = document.querySelectorAll('.addon-check');
+  if (data.addonChecks) {
+    checks.forEach((c, i) => { c.checked = !!data.addonChecks[i]; });
+  }
+  updateOptionField();
+
+  // 옵션 내용이 직접 수정되어 있었을 경우를 위해 최종적으로 저장된 f_option으로 덮어씀
+  if (data.f_option !== undefined) {
+    document.getElementById('f_option').value = data.f_option;
+  }
+
+  // 특약사항도 저장된 내용으로 최종 덮어씀 (change 이벤트가 기본 문구로 바꾸는 것 방지)
+  if (data.f_special !== undefined) {
+    document.getElementById('f_special').value = data.f_special;
+  }
+
+  status.textContent = '임시저장 내용을 불러왔습니다.';
+}
+
+/* ─── 날짜/시간 → 포맷 변환 ─── */
+const DAY_KO = ['일','월','화','수','목','금','토'];
+function updateDateTime() {
+  const dateVal = document.getElementById('f_date_picker').value; // "2026-06-29"
+  const timeVal = document.getElementById('f_time_picker').value; // "13:20"
+  let result = '';
+  if (dateVal) {
+    const d = new Date(dateVal + 'T00:00:00');
+    const yy = d.getFullYear();
+    const mm = String(d.getMonth()+1).padStart(2,'0');
+    const dd = String(d.getDate()).padStart(2,'0');
+    const day = DAY_KO[d.getDay()];
+    result = `${yy}.${mm}.${dd} (${day})`;
+    if (timeVal) result += ` ${timeVal}`;
+  }
+  document.getElementById('f_date').value = result;
+}
+
+// 상품명 직접입력 토글
+let baseOptionText = '';
+
+function updateOptionField() {
+  const checks = document.querySelectorAll('.addon-check:checked');
+  const addonLines = Array.from(checks).map(c => `- ${c.dataset.label} ${c.dataset.price}` + (c.dataset.note ? `\n  ${c.dataset.note}` : ''));
+  const opt = document.getElementById('f_option');
+  let combined = baseOptionText;
+  if (addonLines.length) {
+    combined += (combined ? '\n' : '') + addonLines.join('\n');
+  }
+  opt.value = combined;
+}
+
+/* 기본 특약 — 홈페이지 이용 규정(policy.html) 내용을 그대로 옮김 */
+const STANDARD_SPECIAL = `1. 계약은 계약금 10만 원 입금 후 확정되며, 잔금은 촬영 진행 전주 금요일에 정산하며, 해당일에 별도 안내합니다. 잔금 결제 이후 현금영수증 발행이 가능합니다.
+
+2. 계약금은 계약일로부터 7일이 지나면 환불되지 않으며, 잔금은 잔금 결제일로부터 7일이 지나면 환불되지 않습니다.
+
+3. LOTV SNAP의 일방적인 취소 또는 노쇼 발생 시 지불 금액의 2배를 보상하며, LOTV SNAP의 귀책으로 원본이 손상되거나 전달이 불가능한 경우 전액 환불합니다.
+
+4. 촬영본은 전달일 기준 7일 후 별도 안내 없이 삭제되며, 기간 내 다운로드하지 못해 발생하는 문제는 책임지지 않습니다.
+
+5. 메인 스냅 업체 측의 사전 동의는 필수이며, 사전 협의가 어려운 경우 촬영 진행이 불가합니다.
+
+6. 아이폰 촬영 특성상 약간의 노이즈, 흔들림, 빛 번짐 등이 발생할 수 있습니다. 단순 변심, 결과물에 대한 주관적인 만족도, 예식장 환경 및 현장 상황으로 인한 사항은 환불 및 보상 대상에 포함되지 않습니다.
+
+7. 촬영본의 저작권은 LOTV SNAP에 있으며, 얼굴 식별이 어렵거나 뒷모습 위주의 일부 사진은 포트폴리오 및 마케팅 용도로 사용될 수 있습니다.`;
+
+document.getElementById('f_product').addEventListener('change', function() {
+  document.getElementById('productCustomWrap').style.display =
+    this.value === '직접입력' ? 'flex' : 'none';
+
+  const spec = document.getElementById('f_special');
+
+  if (this.value === 'LOTV Signature Snap') {
+    baseOptionText = `- Polaroid Snap 폴라로이드 필름 5장/ 예식 주요 장면 중심 촬영
+- iPhone 및 Ricoh Camera 촬영/ 촬영 후 48시간 이내 원본 전체 전달/ 베스트컷 10장 보정 제공`;
+    spec.value = STANDARD_SPECIAL;
+  } else if (this.value === 'LOTV Signature Snap with Ricoh') {
+    baseOptionText = `- Ricoh High-end Camera 메인 촬영 / 예식 주요 장면 중심 촬영
+- Polaroid Snap 폴라로이드 필름 5장
+- iPhone 서브 촬영
+- 촬영 후 48시간 이내 원본 전체 전달 및 베스트컷 10장 보정 제공`;
+    spec.value = STANDARD_SPECIAL;
+  } else if (this.value === 'LOTV Signature Snap for Baby') {
+    baseOptionText = `- Polaroid Snap 폴라로이드 필름 10장/ 행사 주요 장면 중심 촬영
+- iPhone 및 Ricoh Camera 촬영/ 촬영 후 48시간 이내 원본 전체 전달/ 베스트컷 10장 보정 제공`;
+    spec.value = STANDARD_SPECIAL;
+  } else if (this.value === 'Polaroid & iPhone Memory Package (Promotion)') {
+    baseOptionText = `- Polaroid Snap 폴라로이드 필름 3장/ 예식 주요 장면 중심 촬영
+- iPhone Snap Service 아이폰 기록 촬영/ 촬영 후 48시간 이내 원본 전체 전달/ 베스트컷 10장 보정 제공`;
+    spec.value = `본 계약 건은 별도의 촬영 비용 없이 진행되는 협찬 조건으로,
+금액은 무료로 제공됩니다.
+대신 촬영된 사진 및 결과물은
+LOTV SNAP의 인스타그램, 블로그 및 기타 홍보 채널에
+업로드 및 활용될 수 있으며,
+이에 대해 계약자는 초상권 사용에 동의한 것으로 간주됩니다.
+단, 사용 범위는 LOTV SNAP의 포트폴리오 및 홍보 목적에 한정됩니다.`;
+  } else if (this.value === 'Digital Camera Only Package (Promotion)') {
+    baseOptionText = `- 디지털카메라기반 기록 촬영/ 촬영 후 48시간 이내 원본 전체 전달/ 베스트컷 10장 보정 제공`;
+    spec.value = `본 계약 건은 별도의 촬영 비용 없이 진행되는 협찬 조건으로,
+금액은 무료로 제공됩니다.
+대신 촬영된 사진 및 결과물은
+LOTV SNAP의 인스타그램, 블로그 및 기타 홍보 채널에
+업로드 및 활용될 수 있으며,
+이에 대해 계약자는 초상권 사용에 동의한 것으로 간주됩니다.
+단, 사용 범위는 LOTV SNAP의 포트폴리오 및 홍보 목적에 한정됩니다.`;
+  } else {
+    baseOptionText = '';
+    spec.value = '';
+  }
+
+  updateOptionField();
+});
+
+/* ─── 폼 → 계약서 DOM 채우기 ─── */
+const BANK_ACCOUNT = '국민은행 756002-00-146621 (예금주 손승희)';
+
+/* 계약금 / 잔금 문구 (계약금 기준은 보관함과 같음) */
+function payTextOf(priceStr) {
+  if (!String(priceStr || '').trim()) return '';
+  const price = priceNum(priceStr);
+  if (!price) return '없음';
+  const dep = depositOf({ price: priceStr });
+  const bal = Math.max(price - dep, 0);
+  if (!bal) return `계약금 ${won(dep)} (전액)`;
+  return `계약금 ${won(dep)} / 잔금 ${won(bal)} (잔금은 진행 전주 금요일 정산)`;
+}
+
+/* 폼 → 계약서에 들어갈 글자들 (고객 동의 링크에도 그대로 넘어감) */
+function contractView() {
+  const g = id => document.getElementById(id).value.trim();
+  const productSel = document.getElementById('f_product').value;
+  const productVal = productSel === '직접입력'
+    ? document.getElementById('f_product_custom').value.trim()
+    : productSel;
+  const cd = g('f_contractDate');
+  return {
+    name: g('f_name'),
+    tel: g('f_tel'),
+    dateText: g('f_date'),
+    venue: g('f_venue'),
+    product: productVal,
+    option: g('f_option'),
+    price: g('f_price'),
+    pay: payTextOf(g('f_price')),
+    account: BANK_ACCOUNT,
+    special: g('f_special'),
+    contractDateText: cd ? `20${cd}` : ''
+  };
+}
+
+function fillContract() {
+  const v = contractView();
+  const set = (id, val) => { document.getElementById(id).textContent = val || '—'; };
+
+  // 계약서 필드 채우기
+  set('cp_name', v.name);
+  set('cp_tel', v.tel);
+  set('cp_date', v.dateText);
+  set('cp_venue', v.venue);
+  set('cp_product', v.product);
+  set('cp_option', v.option);
+  set('cp_price', v.price);
+  set('cp_pay', v.pay);
+  set('cp_account', v.account);
+
+  const specEl = document.getElementById('cp_special');
+  specEl.innerHTML = '';
+  (v.special || '').split(/\n\s*\n/).forEach(function(par) {
+    const t = par.trim();
+    if (!t) return;
+    const d = document.createElement('div');
+    d.className = 'cp-special-para';
+    d.textContent = t;
+    specEl.appendChild(d);
+  });
+
+  // 날짜
+  document.getElementById('cp_contractDate').textContent = v.contractDateText || `20   년      월      일`;
+
+  // 서명란
+  document.getElementById('cp_sig_name').textContent = v.name || '';
+  document.getElementById('cp_sig_tel').textContent  = v.tel  || '';
+}
+
+/* ─── 미리보기 모달 ─── */
+function openPreview() {
+  fillContract();
+  const paper = document.getElementById('contractPaper');
+  const clone  = paper.cloneNode(true);
+  clone.style.position = 'static';
+  clone.style.left = 'auto';
+
+  const wrap = document.getElementById('previewScaleWrap');
+  wrap.innerHTML = '';
+  wrap.appendChild(clone);
+
+  // 모달 너비에 맞게 축소
+  const modalW = Math.min(window.innerWidth - 40, 620);
+  const scale  = modalW / 595;
+  wrap.style.transform = `scale(${scale})`;
+  wrap.style.transformOrigin = 'top left';
+  wrap.style.width  = '595px';
+  wrap.style.height = (paper.offsetHeight * scale) + 'px';
+  wrap.parentElement.style.height = (paper.offsetHeight * scale + 60) + 'px';
+
+  document.getElementById('previewModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+
+  // 실제 높이 반영
+  setTimeout(() => {
+    const h = clone.offsetHeight * scale;
+    wrap.style.height = h + 'px';
+    wrap.parentElement.style.height = (h + 60) + 'px';
+  }, 200);
+}
+
+function closePreview() {
+  document.getElementById('previewModal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.getElementById('previewModal').addEventListener('click', function(e) {
+  if (e.target === this) closePreview();
+});
+
+/* ─── 이미지 다운로드 ─── */
+async function downloadImage() {
+  const nameVal = document.getElementById('f_name').value.trim();
+  if (!nameVal) {
+    alert('성함을 입력해주세요.');
+    document.getElementById('f_name').focus();
+    return;
+  }
+
+  const dDate = document.getElementById('f_date_picker').value;
+  const dDup = (typeof doneOnDate === 'function') ? doneOnDate(dDate) : [];
+  if (dDup.length) {
+    const go = await askConfirm({ title: '예식 중복 확인', tone: 'red', msg: `${prettyDate(dDate)}\n\n${dupLines(dDup)}`, warn: DUP_MSG, ok: '확인 후 계속', cancel: '취소' });
+    if (!go) return;
+  }
+
+  fillContract();
+  learnVenue();
+
+  const overlay = document.getElementById('loadingOverlay');
+  const btn     = document.getElementById('downloadBtn');
+  overlay.classList.add('show');
+  btn.disabled = true;
+
+  const paper = document.getElementById('contractPaper');
+
+  // 화면 밖에 배치해서 캡처
+  paper.style.position = 'fixed';
+  paper.style.left = '-9999px';
+  paper.style.top  = '0';
+  paper.style.zIndex = '-1';
+  document.body.appendChild(paper);
+
+  await new Promise(r => setTimeout(r, 300));
+
+  try {
+    const canvas = await html2canvas(paper, {
+      scale: 3,           // 고해상도 (원본 사진처럼 선명하게)
+      useCORS: true,
+      backgroundColor: '#ffffff',
+      width: 595,
+      windowWidth: 595
+    });
+
+    // JPG로 변환 후 다운로드
+    const imgData = canvas.toDataURL('image/jpeg', 0.97);
+
+    const today = new Date();
+    const dateStr = today.getFullYear()
+      + String(today.getMonth()+1).padStart(2,'0')
+      + String(today.getDate()).padStart(2,'0');
+    const venueVal = document.getElementById('f_venue').value.trim().replace(/[\\/:*?"<>|]/g, '');
+    const fileName = venueVal
+      ? `LOTV_계약서_${nameVal}_${venueVal}_${dateStr}.jpg`
+      : `LOTV_계약서_${nameVal}_${dateStr}.jpg`;
+
+    const link = document.createElement('a');
+    link.href = imgData;
+    link.download = fileName;
+    link.click();
+
+    // 보관함 자동 저장
+    await saveFromForm(canvas);
+
+  } catch(err) {
+    alert('이미지 생성 중 오류가 발생했습니다. 다시 시도해주세요.');
+    console.error(err);
+  } finally {
+    // paper 복구 (숨김 영역으로)
+    const hiddenWrap = document.querySelector('div[style*="position:fixed"][style*="-9999px"]');
+    if (hiddenWrap) hiddenWrap.appendChild(paper);
+    paper.style.position = '';
+    paper.style.left = '';
+    paper.style.top  = '';
+    paper.style.zIndex = '';
+
+    overlay.classList.remove('show');
+    btn.disabled = false;
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   파이어베이스 설정 — 콘솔에서 받은 값
+   ═══════════════════════════════════════════════ */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCP5wakGnA9ToM_NvYE9w2NCTVN3nNXzLc",
+  authDomain: "lotv-d8904.firebaseapp.com",
+  projectId: "lotv-d8904",
+  storageBucket: "lotv-d8904.firebasestorage.app",
+  messagingSenderId: "66688085295",
+  appId: "1:66688085295:web:6850ed5009deedc41585da"
+};
+const STAFF_EMAIL = 'staff@lotv.co.kr';
+const LOCAL_PASS_HASH = 'b81ff1b6eb594a0beddd22c4160912a2f1e37c5a8ab96c5819ff48c35111d182';   // 파이어베이스 설정 전 임시 입장용(비밀번호 해시)
+
+const FB_READY = !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId && window.firebase);
+let fbAuth = null, db = null;
+if (FB_READY) {
+  firebase.initializeApp(FIREBASE_CONFIG);
+  fbAuth = firebase.auth();
+  db = firebase.firestore();
+}
+
+/* ─── 입장 ─── */
+let appEntered = false;
+
+function checkPassword() {
+  const input = document.getElementById('pwInput');
+  const err = document.getElementById('lockError');
+  const val = input.value.trim();
+  if (!val) return;
+  if (!FB_READY) {
+    crypto.subtle.digest('SHA-256', new TextEncoder().encode(val)).then(buf => {
+      const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      if (hex === LOCAL_PASS_HASH) enterApp();
+      else { err.textContent = '비밀번호가 올바르지 않습니다.'; input.value = ''; input.focus(); }
+    });
+    return;
+  }
+  err.textContent = '확인 중…';
+  fbAuth.signInWithEmailAndPassword(STAFF_EMAIL, val)
+    .then(() => { err.textContent = ''; })
+    .catch(e => {
+      console.error(e);
+      err.textContent = (e.code === 'auth/too-many-requests')
+        ? '시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.'
+        : '비밀번호가 올바르지 않습니다.';
+      input.value = '';
+      input.focus();
+    });
+}
+
+document.getElementById('pwInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') checkPassword();
+  else document.getElementById('lockError').textContent = '';
+});
+
+if (FB_READY) {
+  fbAuth.onAuthStateChanged(user => {
+    if (user) enterApp();
+    else if (appEntered) location.reload();
+  });
+}
+
+function enterApp() {
+  if (appEntered) return;
+  appEntered = true;
+  window.LOTV_AUTHED = true;
+  document.getElementById('lockScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  document.getElementById('menuBtn').style.display = 'flex';
+  // 오늘 날짜 자동 입력
+  const t = new Date();
+  document.getElementById('f_contractDate').value =
+    `${String(t.getFullYear()).slice(2)}년 ${pad2(t.getMonth()+1)}월 ${pad2(t.getDate())}일`;
+  startContractsListener();
+  const h = (location.hash || '').replace('#', '');
+  showView(VIEWS[h] ? h : 'write');
+}
+
+function logout() {
+  if (FB_READY) fbAuth.signOut();
+  else location.reload();
+}
+
+/* ─── 화면 전환 · 햄버거 ─── */
+const VIEWS = {
+  write:    '촬영 계약서 작성',
+  archive:  '계약서 보관함',
+  calendar: '예식 달력',
+  thanks:   'Thank you 카드',
+  vcam:     '빈티지캠 영상 변환'
+};
+let currentView = 'write';
+
+function showView(name) {
+  if (!VIEWS[name]) name = 'write';
+  currentView = name;
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+  document.querySelectorAll('.drawer-item').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  document.getElementById('appPageTitle').textContent = VIEWS[name];
+  if (history.replaceState) history.replaceState(null, '', name === 'write' ? location.pathname : '#' + name);
+  if (name === 'archive') renderArchive();
+  if (name === 'calendar') renderCalendar();
+  if (name === 'thanks') {
+    const fr = document.getElementById('thanksFrame');
+    if (!fr.getAttribute('src')) fr.setAttribute('src', 'thankyou.html?embed=1');
+  }
+  if (name === 'vcam') {
+    const fr = document.getElementById('vcamFrame');
+    if (!fr.getAttribute('src')) fr.setAttribute('src', 'vintagecam.html?embed=1');
+  }
+  closeMenu();
+  window.scrollTo(0, 0);
+}
+
+function openMenu() {
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('drawerDim').classList.add('open');
+}
+function closeMenu() {
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('drawerDim').classList.remove('open');
+}
+
+// 땡큐카드 화면 높이 자동 맞춤
+setInterval(() => {
+  if (currentView !== 'thanks' && currentView !== 'vcam') return;
+  const fr = document.getElementById(currentView === 'vcam' ? 'vcamFrame' : 'thanksFrame');
+  try {
+    const h = fr.contentWindow.document.documentElement.scrollHeight;
+    if (h && Math.abs(fr.offsetHeight - h) > 4) fr.style.height = h + 'px';
+  } catch (e) {}
+}, 700);
+
+/* ─── 공용 도구 ─── */
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function askConfirm(opt) {
+  return new Promise(resolve => {
+    const box = document.getElementById('confirmBox');
+    const card = box.querySelector('.cf-card');
+    card.className = 'cf-card ' + (opt.tone || '');
+    box.querySelector('.cf-title').innerHTML = '⚠️ ' + escHtml(opt.title || '확인');
+    const msgEl = box.querySelector('.cf-msg');
+    msgEl.textContent = opt.msg || '';
+    if (opt.warn) {
+      const w = document.createElement('span');
+      w.className = 'warn';
+      w.textContent = opt.warn;
+      msgEl.appendChild(w);
+    }
+    box.querySelector('.ok').textContent = opt.ok || '확인';
+    box.querySelector('.cancel').textContent = opt.cancel || '취소';
+    box.classList.add('open');
+    const done = v => {
+      box.classList.remove('open');
+      box.querySelector('.ok').onclick = null;
+      box.querySelector('.cancel').onclick = null;
+      resolve(v);
+    };
+    box.querySelector('.ok').onclick = () => done(true);
+    box.querySelector('.cancel').onclick = () => done(false);
+  });
+}
+
+function codeOf(date) { return date ? date.slice(2).replace(/-/g, '') : '------'; }
+function dowOf(date) { return date ? DAY_KO[new Date(date + 'T00:00:00').getDay()] : ''; }
+function prettyDate(date) {
+  if (!date) return '날짜 미입력';
+  const [y, m, d] = date.split('-');
+  return `${y}.${m}.${d} (${dowOf(date)})`;
+}
+function todayStr() {
+  const t = new Date();
+  return `${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`;
+}
+function priceNum(v) { const n = String(v || '').replace(/[^\d]/g, ''); return n ? Number(n) : 0; }
+function won(n) { return n.toLocaleString('ko-KR') + '원'; }
+function sumPrice(list) { return list.filter(c => c.status !== 'fail').reduce((s, c) => s + priceNum(c.price), 0); }
+/* 계약금 기준: 25만원 이상은 10만원 / 0원은 없음 / 그 사이 금액은 전부 계약금
+   (보관함에서 계약금을 직접 적은 건은 그 금액을 우선 사용) */
+function depositOf(c) {
+  const price = priceNum(c.price);
+  if (c.deposit !== undefined && c.deposit !== null && String(c.deposit).trim() !== '') return Math.min(priceNum(c.deposit), price);
+  if (price >= 250000) return 100000;
+  return price;
+}
+function balanceOf(c) { return Math.max(priceNum(c.price) - depositOf(c), 0); }
+function sumDeposit(list) { return list.filter(c => c.status !== 'fail').reduce((s, c) => s + depositOf(c), 0); }
+function sumBalance(list) { return list.filter(c => c.status !== 'fail').reduce((s, c) => s + balanceOf(c), 0); }
+/* 잔금 정산일: 예식이 속한 주(월~일)의 전주 금요일 (토요일 예식이면 8일 전, 일요일 예식이면 9일 전) */
+function noticeDateOf(date) {
+  if (!date) return '';
+  const d = new Date(date + 'T00:00:00');
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 3);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+function shortDate(date) { return date ? `${date.slice(5, 7)}.${date.slice(8, 10)}(${dowOf(date)})` : ''; }
+/* 지금 잔금 안내·확인할 예식: 계약완 + 잔금 남음 + 안 받음 + 안내일이 지났고 예식 전 (예식 지났는데 못 받은 것도 포함) */
+function payDueList() {
+  const today = todayStr();
+  // 예식이 30일 넘게 지난 건은 알림에서 뺌 (보관함 '잔금 미수'에서는 계속 보임)
+  const old = new Date(); old.setDate(old.getDate() - 30);
+  const oldStr = `${old.getFullYear()}-${pad2(old.getMonth() + 1)}-${pad2(old.getDate())}`;
+  return contracts.filter(c => c.status === 'done' && balanceOf(c) > 0 && !c.balancePaid && c.date && noticeDateOf(c.date) <= today && c.date >= oldStr)
+    .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+}
+/* 다음 7일 안에 안내일이 오는 예식 */
+function paySoonList() {
+  const today = todayStr();
+  const t = new Date(); t.setDate(t.getDate() + 7);
+  const lim = `${t.getFullYear()}-${pad2(t.getMonth() + 1)}-${pad2(t.getDate())}`;
+  return contracts.filter(c => c.status === 'done' && balanceOf(c) > 0 && !c.balancePaid && c.date && noticeDateOf(c.date) > today && noticeDateOf(c.date) <= lim)
+    .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+}
+function payLine(c) {
+  const late = c.date < todayStr() ? ' · 예식 지남' : '';
+  return `${shortDate(c.date)} ${c.time || ''}  ${c.name || ''}  ·  잔금 ${won(balanceOf(c))}  ·  안내일 ${shortDate(noticeDateOf(c.date))}${late}`;
+}
+function renderPayAlert() {
+  const due = payDueList(), soon = paySoonList();
+  const cnt = document.getElementById('payCnt');
+  if (cnt) { cnt.style.display = due.length ? 'inline' : 'none'; cnt.textContent = '잔금 ' + due.length; }
+  const box = document.getElementById('payAlert');
+  if (!box) return;
+  if (!due.length && !soon.length) { box.style.display = 'none'; return; }
+  let html = '';
+  if (due.length) {
+    html += `<div class="pa-title">💰 잔금 안내·확인할 예식 ${due.length}건 · ${won(due.reduce((s, c) => s + balanceOf(c), 0))}</div>`;
+    html += due.map(c => `<div class="pa-row">${escHtml(payLine(c))}</div>`).join('');
+  }
+  if (soon.length) {
+    html += `<div class="pa-sub">다음 7일 안에 안내할 예식: ` + soon.map(c => escHtml(`${shortDate(c.date)} ${c.name || ''}`)).join(', ') + `</div>`;
+  }
+  html += `<div class="pa-sub">잔금을 받으면 해당 예식의 [잔금 미수] 버튼을 눌러 '잔금 받음'으로 바꿔 주세요.</div>`;
+  box.innerHTML = html;
+  box.style.display = 'block';
+}
+/* 들어올 때 하루 한 번 알림 창 */
+let payPopupChecked = false;
+function maybePayPopup() {
+  if (payPopupChecked) return;
+  payPopupChecked = true;
+  const due = payDueList();
+  if (!due.length) return;
+  const key = 'lotv_pay_popup_day';
+  let shown = '';
+  try { shown = localStorage.getItem(key) || ''; } catch (e) {}
+  if (shown === todayStr()) return;
+  try { localStorage.setItem(key, todayStr()); } catch (e) {}
+  askConfirm({
+    title: `잔금 안내할 예식 ${due.length}건`, tone: '', ok: '보관함에서 보기', cancel: '닫기',
+    msg: due.map(payLine).join('\n') + `\n\n합계 ${won(due.reduce((s, c) => s + balanceOf(c), 0))}`
+  }).then(go => { if (go) showView('archive'); });
+}
+
+/* 잔금 미수: 계약불이 아니고 잔금이 남았는데 받음 체크가 안 된 건 */
+function isUnpaid(c) { return c.status !== 'fail' && balanceOf(c) > 0 && !c.balancePaid; }
+function sumPaid(list) { return list.filter(c => c.status !== 'fail' && c.balancePaid).reduce((s, c) => s + balanceOf(c), 0); }
+function sumUnpaid(list) { return list.filter(isUnpaid).reduce((s, c) => s + balanceOf(c), 0); }
+/* 월 아코디언·상단 요약 금액 줄: '잔금 받음'을 누르면 남은 잔금이 바로 줄어듦 */
+function moneyLine(list) {
+  const left = sumUnpaid(list);
+  return `합계 ${won(sumPrice(list))} · 계약금 ${won(sumDeposit(list))} · 잔금 ${won(sumBalance(list))} (받음 ${won(sumPaid(list))} · <b class="${left > 0 ? 'left-due' : 'left-ok'}">남은 잔금 ${won(left)}</b>)`;
+}
+const STATUS_TEXT = { pending: '미확정', done: '계약완', fail: '계약불' };
+
+/* ─── 데이터 ─── */
+let contracts = [];
+let contractsLoaded = false;
+
+function startContractsListener() {
+  if (!FB_READY) {
+    contractsLoaded = true;
+    renderArchive();
+    renderCalendar();
+    return;
+  }
+  startSignListener();
+  db.collection('contracts').onSnapshot(snap => {
+    contracts = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+    contracts.sort((a, b) => ((a.date || '9') + (a.time || '')).localeCompare((b.date || '9') + (b.time || '')));
+    contractsLoaded = true;
+    if (currentView === 'archive') renderArchive();
+    if (currentView === 'calendar') renderCalendar();
+    updateDupWarn();
+    renderPayAlert();
+    maybePayPopup();
+  }, err => {
+    console.error(err);
+    const n = document.getElementById('archiveNotice');
+    n.style.display = 'block';
+    n.textContent = '보관함을 불러오지 못했습니다. 보안 규칙 또는 로그인 상태를 확인해 주세요. (' + err.code + ')';
+  });
+}
+
+function doneOnDate(date, exceptId) {
+  if (!date) return [];
+  return contracts.filter(c => c.status === 'done' && c.date === date && c.id !== exceptId);
+}
+function dupLines(list) {
+  return list.map(c => `· ${c.time || '시간 미입력'}  ${c.name || ''}${c.venue ? '  ' + c.venue : ''}`).join('\n');
+}
+const DUP_MSG = '해당 날짜에 예식이 이미 존재합니다. 시간을 확인하여야 합니다.';
+
+/* 작성 화면: 날짜 고르면 바로 중복 확인 */
+let lastWarnedDate = '';
+function updateDupWarn(fromPicker) {
+  const el = document.getElementById('dupWarn');
+  if (!el) return;
+  const date = document.getElementById('f_date_picker').value;
+  const list = doneOnDate(date);
+  if (list.length) {
+    el.innerHTML = '';
+    el.appendChild(document.createTextNode(DUP_MSG));
+    list.forEach(c => {
+      const d = document.createElement('div');
+      d.textContent = `· ${c.time || '시간 미입력'}  ${c.name || ''}${c.venue ? '  ' + c.venue : ''}`;
+      el.appendChild(d);
+    });
+    el.classList.add('show');
+    if (fromPicker && lastWarnedDate !== date) {
+      lastWarnedDate = date;
+      askConfirm({ title: '예식 중복 확인', tone: 'red', msg: `${prettyDate(date)}\n\n${dupLines(list)}`, warn: DUP_MSG, ok: '확인했습니다', cancel: '닫기' });
+    }
+  } else {
+    el.classList.remove('show');
+    el.innerHTML = '';
+  }
+}
+document.getElementById('f_date_picker').addEventListener('change', () => updateDupWarn(true));
+
+/* ─── 이미지 압축 (데이터베이스 한 칸 1MB 제한 맞춤) ─── */
+function compressCanvas(srcCanvas, maxW) {
+  const w = Math.min(maxW || 1240, srcCanvas.width);
+  const h = Math.round(srcCanvas.height * w / srcCanvas.width);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(srcCanvas, 0, 0, w, h);
+  let q = 0.85, data = c.toDataURL('image/jpeg', q);
+  while (data.length > 880000 && q > 0.4) { q -= 0.08; data = c.toDataURL('image/jpeg', q); }
+  if (data.length > 880000) return compressCanvas(c, Math.round(w * 0.8));
+  return data;
+}
+function fileToCanvas(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth; c.height = img.naturalHeight;
+      c.getContext('2d').drawImage(img, 0, 0);
+      URL.revokeObjectURL(url);
+      resolve(c);
+    };
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+
+async function saveContractDoc(fields, imageData, existingId) {
+  const ts = firebase.firestore.FieldValue.serverTimestamp();
+  const ref = existingId ? db.collection('contracts').doc(existingId) : db.collection('contracts').doc();
+  const data = Object.assign({}, fields, { updatedAt: ts, hasImage: !!imageData || !!fields.hasImage });
+  if (!existingId) { data.createdAt = ts; if (!data.status) data.status = 'pending'; }
+  await ref.set(data, { merge: true });
+  if (imageData) await db.collection('contractImages').doc(ref.id).set({ data: imageData, updatedAt: ts });
+  return ref.id;
+}
+
+/* 계약서 이미지 다운로드할 때 보관함에 자동 저장 */
+async function saveFromForm(canvas) {
+  if (!FB_READY) return;
+  const g = id => document.getElementById(id).value.trim();
+  const productSel = g('f_product');
+  const fields = {
+    name: g('f_name'),
+    tel: g('f_tel'),
+    date: g('f_date_picker'),
+    time: g('f_time_picker'),
+    venue: g('f_venue'),
+    product: productSel === '직접입력' ? g('f_product_custom') : productSel,
+    price: g('f_price'),
+    contractDate: g('f_contractDate'),
+    source: 'form'
+  };
+  const same = findSameContract(fields);
+  try {
+    const img = compressCanvas(canvas, 1240);
+    await saveContractDoc(fields, img, same ? same.id : null);
+    toast(same ? '보관함의 같은 계약서를 새 내용으로 바꿨습니다' : '보관함에 저장했습니다');
+  } catch (e) {
+    console.error(e);
+    alert('이미지는 저장됐지만 보관함 저장에 실패했습니다.\n' + (e.message || e));
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   고객 동의 링크
+   1) 작성 화면에서 [고객 동의 링크 만들기] → 보관함에 '동의 대기'로 저장 + 링크 생성
+   2) 고객이 sign.html에서 동의·서명 → signRequests에 계약서 이미지와 함께 저장
+   3) 이 화면이 열려 있으면(또는 다음에 열 때) 자동으로 보관함에 옮김
+      → '고객 동의' 표시, 상태는 미확정 그대로 (계약금 확인 후 계약완을 직접 누름)
+   4) 같은 계약(성함+예식 날짜, 또는 연락처+예식 날짜)으로 링크를 다시 만들면
+      새로 만들지 않고 덮어씀 — 보관함 계약서·이미지가 새 내용으로 바뀌고,
+      고객 링크 주소는 그대로인 채 내용만 새 계약서로 바뀜 (고객은 다시 동의·서명)
+   ═══════════════════════════════════════════════ */
+function makeToken() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  const arr = new Uint32Array(32);
+  crypto.getRandomValues(arr);
+  return Array.from(arr, n => chars[n % chars.length]).join('');
+}
+function signUrlOf(token) {
+  const base = /(^|\.)lotv\.co\.kr$/.test(location.hostname) ? location.origin : 'https://www.lotv.co.kr';
+  return `${base}/sign-test.html?k=${token}`;
+}
+function signMsgOf(name, url) {
+  return `[LOTV 촬영 계약서]\n${name ? name + '님, ' : ''}안녕하세요. LOTV SNAP입니다.\n아래 링크에서 계약 내용을 확인하신 뒤 동의 및 서명을 진행해 주세요.\n\n${url}\n\n계약은 계약금 입금 후 확정됩니다.\n${BANK_ACCOUNT}`;
+}
+
+let linkBoxData = { url: '', msg: '' };
+function openLinkBox(name, url, isNew, isOverwrite) {
+  linkBoxData = { url, msg: signMsgOf(name, url) };
+  document.getElementById('lkHead').textContent = isOverwrite
+    ? `${name ? name + '님 ' : ''}기존 계약서를 새 내용으로 덮어썼습니다. ('동의 대기')\n링크 주소는 전에 보낸 것과 같고, 내용만 새 계약서로 바뀌었습니다.\n고객에게 다시 동의·서명해 달라고 안내해 주세요.`
+    : isNew
+    ? `${name ? name + '님 ' : ''}계약서가 보관함에 '동의 대기'로 저장됐습니다.\n아래 안내 문구를 복사해 카카오톡으로 보내 주세요.`
+    : `${name ? name + '님에게' : '고객에게'} 보낸 동의 링크입니다.`;
+  document.getElementById('lkUrl').textContent = url;
+  document.getElementById('lkMsg').textContent = linkBoxData.msg;
+  document.getElementById('linkBox').classList.add('open');
+}
+function closeLinkBox() { document.getElementById('linkBox').classList.remove('open'); }
+async function copyText(t) {
+  try {
+    await navigator.clipboard.writeText(t);
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = t;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+}
+async function copyLinkOnly() { await copyText(linkBoxData.url); toast('링크를 복사했습니다'); }
+async function copyLinkMsg() { await copyText(linkBoxData.msg); toast('안내 문구를 복사했습니다'); }
+
+/* 작성 화면의 계약서를 이미지로 (보관함 저장용) */
+async function captureFormContract() {
+  fillContract();
+  const paper = document.getElementById('contractPaper');
+  const home = paper.parentNode, next = paper.nextSibling;
+  paper.style.position = 'fixed';
+  paper.style.left = '-9999px';
+  paper.style.top  = '0';
+  paper.style.zIndex = '-1';
+  document.body.appendChild(paper);
+  try {
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    await new Promise(r => setTimeout(r, 300));
+    const canvas = await html2canvas(paper, {
+      scale: 2.5,
+      useCORS: true,
+      backgroundColor: '#ffffff',
+      width: 595,
+      windowWidth: 595
+    });
+    return compressCanvas(canvas, 1240);
+  } finally {
+    if (home) home.insertBefore(paper, next);
+    paper.style.position = '';
+    paper.style.left = '';
+    paper.style.top  = '';
+    paper.style.zIndex = '';
+  }
+}
+
+/* 같은 계약 찾기: 성함+예식 날짜 → 없으면 연락처+예식 날짜 (계약불 제외) */
+function findSameContract(f) {
+  const live = contracts.filter(c => c.status !== 'fail' && c.date === f.date);
+  const norm = t => String(t || '').replace(/[^0-9]/g, '');
+  if (!f.name) return live.find(c => compact(c.venue) === compact(f.venue)) || null;
+  return live.find(c => (c.name || '').trim() === f.name)
+    || (norm(f.tel) ? live.find(c => norm(c.tel) === norm(f.tel)) : null)
+    || null;
+}
+
+async function createSignLink() {
+  if (!FB_READY) { alert('파이어베이스 설정 후 사용할 수 있습니다.'); return; }
+  const g = id => document.getElementById(id).value.trim();
+  if (!g('f_date_picker')) { alert('예식 날짜를 입력해주세요.'); return; }
+  if (!g('f_venue')) { alert('식장 이름을 입력해주세요.'); document.getElementById('f_venue_main').focus(); return; }
+  if (!g('f_product')) { alert('상품을 선택해주세요.'); return; }
+  if (!g('f_price')) { alert('상품 금액을 입력해주세요.'); document.getElementById('f_price').focus(); return; }
+
+  const dDate = g('f_date_picker');
+  const dDup = doneOnDate(dDate);
+  if (dDup.length) {
+    const go = await askConfirm({ title: '예식 중복 확인', tone: 'red', msg: `${prettyDate(dDate)}\n\n${dupLines(dDup)}`, warn: DUP_MSG, ok: '확인 후 계속', cancel: '취소' });
+    if (!go) return;
+  }
+
+  const v = contractView();
+  const productSel = g('f_product');
+  const fields = {
+    name: v.name,
+    tel: v.tel,
+    date: g('f_date_picker'),
+    time: g('f_time_picker'),
+    venue: v.venue,
+    product: productSel === '직접입력' ? g('f_product_custom') : productSel,
+    price: v.price,
+    contractDate: g('f_contractDate'),
+    source: 'link'
+  };
+  const same = findSameContract(fields);
+
+  if (same) {
+    const ok = await askConfirm({
+      title: same.signState === 'agreed' ? '이미 고객 동의가 끝난 계약서입니다' : '보관함에 같은 계약서가 있습니다',
+      tone: 'red', ok: '덮어쓰기', cancel: '취소',
+      msg: `${prettyDate(same.date)} ${same.time || ''}\n${same.name || ''}${same.venue ? ' · ' + same.venue : ''}${same.price ? '\n기존 금액 ' + same.price : ''}\n→ 새 금액 ${fields.price}`,
+      warn: '보관함의 기존 계약서를 지금 내용으로 덮어씁니다. 고객 링크 주소는 그대로이고, 링크를 열면 새 계약서가 보여 다시 동의·서명을 받게 됩니다.'
+    });
+    if (!ok) return;
+  }
+
+  const btn = document.getElementById('linkBtn');
+  const overlay = document.getElementById('loadingOverlay');
+  btn.disabled = true;
+  if (overlay) overlay.classList.add('show');
+  try {
+    learnVenue();
+    // 같은 계약이면 기존 링크 주소를 그대로 써서 덮어씀 (예전 내용이 남는 링크가 없도록)
+    const isOverwrite = !!(same && same.signToken);
+    const token = isOverwrite ? same.signToken : makeToken();
+    const ts = firebase.firestore.FieldValue.serverTimestamp();
+    const del = firebase.firestore.FieldValue.delete();
+    const ref = same ? db.collection('contracts').doc(same.id) : db.collection('contracts').doc();
+    const data = Object.assign({}, fields, { signToken: token, signState: 'waiting', updatedAt: ts });
+    if (!same) { data.createdAt = ts; data.status = 'pending'; data.hasImage = false; }
+    else { data.agreedAt = del; data.agreeName = del; }
+
+    // 보관함 계약서 이미지도 새 내용으로 바로 교체
+    let img = '';
+    try { img = await captureFormContract(); } catch (e) { console.warn('계약서 이미지 만들기 실패', e); }
+
+    // 예식 후 30일이 지나면 고객이 링크를 열 수 없음 (예식 다음날부터 30일째 되는 날 자정까지)
+    const exp = new Date(fields.date + 'T00:00:00+09:00');
+    exp.setDate(exp.getDate() + 31);
+    // set()은 문서를 통째로 바꿈 → 예전 동의·서명·이미지가 모두 지워지고 새 계약서로 덮어써짐
+    await db.collection('signRequests').doc(token).set({
+      contractId: ref.id,
+      view: v,
+      agreed: false,
+      createdAt: ts,
+      expireAt: firebase.firestore.Timestamp.fromDate(exp)
+    });
+    if (img) {
+      await db.collection('contractImages').doc(ref.id).set({ data: img, updatedAt: ts });
+      data.hasImage = true;
+      delete thumbCache[ref.id];
+    }
+    await ref.set(data, { merge: true });
+
+    if (overlay) overlay.classList.remove('show');
+    openLinkBox(v.name, signUrlOf(token), true, isOverwrite);
+    if (same && !isOverwrite) toast('보관함의 같은 계약서를 새 내용으로 바꿨습니다');
+  } catch (e) {
+    console.error(e);
+    alert('링크 만들기에 실패했습니다.\n' + (e.message || e) + '\n\n파이어베이스 보안 규칙이 새로 올라갔는지 확인해 주세요.');
+  } finally {
+    if (overlay) overlay.classList.remove('show');
+    btn.disabled = false;
+  }
+}
+
+/* 고객이 동의한 계약서를 보관함으로 옮기기 */
+const syncing = new Set();
+function startSignListener() {
+  if (!FB_READY) return;
+  db.collection('signRequests').where('agreed', '==', true).onSnapshot(snap => {
+    snap.docs.forEach(d => {
+      const r = d.data();
+      const cust = r.checks && !Array.isArray(r.checks) && r.checks.bride ? r.checks : null;
+      // 이미 옮겼어도 고객이 적은 성함·연락처가 아직 안 들어갔으면 한 번 더 옮김
+      if (r.syncSkipped || (r.synced && (r.namesApplied || !cust)) || syncing.has(d.id)) return;
+      syncing.add(d.id);
+      syncSigned(d.id, r).finally(() => syncing.delete(d.id));
+    });
+  }, err => console.error('동의 확인 실패', err));
+}
+
+async function syncSigned(token, r) {
+  try {
+    const ts = firebase.firestore.FieldValue.serverTimestamp();
+    const ref = db.collection('contracts').doc(r.contractId || '_none_');
+    const snap = await ref.get();
+    // 보관함에서 지웠거나, 그 사이 새 링크로 바뀐 경우엔 옮기지 않음
+    if (!snap.exists || snap.data().signToken !== token) {
+      await db.collection('signRequests').doc(token).set({ synced: true, syncSkipped: true }, { merge: true });
+      return;
+    }
+    if (r.image) {
+      await db.collection('contractImages').doc(ref.id).set({ data: r.image, updatedAt: ts });
+      delete thumbCache[ref.id];
+    }
+    const cust = r.checks && !Array.isArray(r.checks) && r.checks.bride ? r.checks : null;
+    const upd = {
+      signState: 'agreed',
+      agreedAt: r.agreedAt || ts,
+      agreeName: r.agreeName || '',
+      hasImage: !!r.image || !!snap.data().hasImage,
+      updatedAt: ts
+    };
+    if (cust) {
+      const b = cust.bride || {}, g = cust.groom || {};
+      upd.name = [b.name, g.name].filter(Boolean).join(' · ');
+      upd.tel = b.tel || g.tel || '';
+      upd.bride = { name: b.name || '', tel: b.tel || '' };
+      upd.groom = { name: g.name || '', tel: g.tel || '' };
+    }
+    await ref.set(upd, { merge: true });
+    await db.collection('signRequests').doc(token).set({ synced: true, namesApplied: !!cust }, { merge: true });
+    toast(`${r.agreeName || snap.data().name || '고객'}님 계약서 동의가 도착해 보관함에 저장했습니다`);
+  } catch (e) {
+    console.error('동의 계약서 옮기기 실패', e);
+  }
+}
+
+function agreedText(c) {
+  const t = c.agreedAt && c.agreedAt.toDate ? c.agreedAt.toDate() : null;
+  return t ? `고객 동의 ${pad2(t.getMonth() + 1)}.${pad2(t.getDate())}` : '고객 동의';
+}
+
+/* ─── 보관함 화면 ─── */
+let archiveFilter = 'all';
+let showPast = false;
+const openMonths = new Set();
+const openItems = new Set();
+
+document.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => {
+  archiveFilter = b.dataset.filter;
+  document.querySelectorAll('[data-filter]').forEach(x => x.classList.toggle('on', x === b));
+  renderArchive();
+}));
+document.getElementById('archiveSearch').addEventListener('input', () => renderArchive());
+document.getElementById('pastToggle').addEventListener('click', function () {
+  showPast = !showPast;
+  this.classList.toggle('on', showPast);
+  this.textContent = showPast ? '지난 예식 숨기기' : '지난 예식 보기';
+  renderArchive();
+});
+
+function renderArchive() {
+  const box = document.getElementById('archiveList');
+  const notice = document.getElementById('archiveNotice');
+  if (!FB_READY) {
+    notice.style.display = 'block';
+    notice.textContent = '파이어베이스 설정 전이라 보관함을 쓸 수 없습니다. 설정값을 넣으면 바로 사용할 수 있어요.';
+    box.innerHTML = '';
+    document.getElementById('archiveCount').textContent = '';
+    return;
+  }
+  if (!contractsLoaded) return;
+
+  const q = compact(document.getElementById('archiveSearch').value);
+  const today = todayStr();
+  let list = contracts.filter(c => {
+    if (archiveFilter === 'signwait') { if (c.signState !== 'waiting') return false; }
+    else if (archiveFilter === 'signed') { if (c.signState !== 'agreed') return false; }
+    else if (archiveFilter === 'unpaid') { if (!isUnpaid(c)) return false; }
+    else if (archiveFilter !== 'all' && (c.status || 'pending') !== archiveFilter) return false;
+    if (!showPast && c.date && c.date < today && !q) return false;
+    if (q && !compact((c.name || '') + (c.venue || '') + codeOf(c.date)).includes(q)) return false;
+    return true;
+  });
+
+  const cnt = { pending: 0, done: 0, fail: 0 };
+  contracts.forEach(c => cnt[c.status || 'pending']++);
+  const rvYes = contracts.filter(c => c.review === 'yes').length;
+  const unpaid = contracts.filter(isUnpaid);
+  const unpaidSum = unpaid.reduce((s, c) => s + balanceOf(c), 0);
+  document.getElementById('archiveCount').innerHTML =
+    `전체 ${contracts.length}건 · ${moneyLine(contracts)} (계약불 제외)  |  계약완 ${cnt.done} · 계약불 ${cnt.fail} · 미확정 ${cnt.pending}  |  잔금 미수 ${unpaid.length}건 ${won(unpaidSum)}  |  리뷰 참 ${rvYes}` +
+    (list.length !== contracts.length ? `  —  표시 ${list.length}건 · ${moneyLine(list)}` : '');
+
+  if (!list.length) {
+    box.innerHTML = `<div class="empty-line">${contracts.length ? '조건에 맞는 계약서가 없습니다' : '아직 저장된 계약서가 없습니다'}</div>`;
+    return;
+  }
+
+  // 월별로 묶기
+  const groups = {};
+  list.forEach(c => {
+    const k = c.date ? c.date.slice(0, 7) : '미정';
+    (groups[k] = groups[k] || []).push(c);
+  });
+  const thisMonth = today.slice(0, 7);
+  let html = '';
+  Object.keys(groups).sort().forEach(k => {
+    const items = groups[k];
+    const label = k === '미정' ? '날짜 미입력' : `${k.slice(0, 4)}년 ${Number(k.slice(5))}월`;
+    if (!openMonths.has('_init_' + k)) {
+      openMonths.add('_init_' + k);
+      if (k === '미정' || k >= thisMonth) openMonths.add(k);
+    }
+    const isOpen = openMonths.has(k) || !!q;
+    html += `<div class="month-group${isOpen ? ' open' : ''}" data-month="${k}">
+      <button type="button" class="month-head" data-act="month">${label} <span class="cnt">${items.length}건</span><span class="sum">${moneyLine(items)}</span><span class="arrow">▼</span></button>
+      <div class="month-body">${items.map(itemHtml).join('')}</div>
+    </div>`;
+  });
+  box.innerHTML = html;
+  // 펼쳐져 있던 항목 이미지 다시 그리기
+  box.querySelectorAll('.c-item.open').forEach(el => loadThumb(el.dataset.id));
+}
+
+function itemHtml(c) {
+  const st = c.status || 'pending';
+  const sub = [c.time, c.venue].filter(Boolean).join(' · ');
+  const open = openItems.has(c.id);
+  const f = (key, label, type, val) =>
+    `<div class="c-field"><label>${label}</label><input type="${type}" data-k="${key}" value="${escHtml(val != null ? val : (c[key] || ''))}"></div>`;
+  return `<div class="c-item is-${st}${open ? ' open' : ''}" data-id="${c.id}">
+    <div class="c-row">
+      <button type="button" class="c-title" data-act="toggle">
+        <span class="c-code">${codeOf(c.date)}</span>
+        <span class="c-name">${escHtml(c.name || (c.signState === 'waiting' ? '(고객 작성 대기)' : '(이름 없음)'))}</span>
+        <span class="c-sub">${escHtml(sub)}</span>
+      </button>
+      ${c.signState === 'waiting' ? '<span class="sign-mark">동의 대기</span>' : c.signState === 'agreed' ? '<span class="sign-mark ok">' + agreedText(c) + '</span>' : ''}
+      ${c.memo ? '<span class="c-memo-mark" title="' + escHtml(c.memo) + '">메모</span>' : ''}
+      ${balanceOf(c) > 0 ? `<button type="button" class="pay-btn${c.balancePaid ? ' on' : ''}" data-act="paid">${c.balancePaid ? '잔금 받음' : '잔금 미수'}</button>` : ''}
+      <div class="rv-btns">
+        <button type="button" class="rv-btn yes${c.review === 'yes' ? ' on' : ''}" data-act="rvyes">리뷰 참</button>
+        <button type="button" class="rv-btn no${c.review === 'no' ? ' on' : ''}" data-act="rvno">리뷰 불</button>
+      </div>
+      <div class="st-btns">
+        <button type="button" class="st-btn done${st === 'done' ? ' on' : ''}" data-act="done">계약완</button>
+        <button type="button" class="st-btn fail${st === 'fail' ? ' on' : ''}" data-act="fail">계약불</button>
+        <button type="button" class="st-btn del" data-act="delete">삭제</button>
+      </div>
+    </div>
+    <div class="c-detail">
+      <div class="c-thumb" data-act="view">${c.hasImage ? '불러오는 중…' : '이미지 없음'}</div>
+      <div class="c-fields">
+        ${f('name', '성함', 'text')}
+        ${f('date', '예식일', 'date')}
+        ${f('time', '시간', 'time')}
+        ${f('venue', '장소', 'text')}
+        ${f('product', '상품', 'text')}
+        ${f('price', '금액', 'text')}
+        <div class="c-field"><label>계약금</label><input type="text" data-k="deposit" value="${escHtml(c.deposit != null && String(c.deposit) !== '' ? c.deposit : '')}" placeholder="${escHtml(won(depositOf(c)))} (기준 자동)"></div>
+        <div class="c-field"><label>잔금</label><input type="text" value="${escHtml(won(balanceOf(c)) + (balanceOf(c) > 0 ? (c.balancePaid ? ' (받음)' : ' (미수) · 안내일 ' + shortDate(noticeDateOf(c.date))) : ''))}" disabled style="color:var(--ink-soft)"></div>
+        ${f('tel', '연락처', 'text')}
+        ${f('contractDate', '작성일', 'text')}
+        <div class="c-field memo"><label>메모</label><textarea data-k="memo" placeholder="간단한 메모">${escHtml(c.memo || '')}</textarea></div>
+        <div class="c-actions">
+          <button type="button" class="primary" data-act="save">수정 저장</button>
+          ${c.signToken && c.signState === 'waiting' ? '<button type="button" data-act="copyLink">동의 링크 보기</button>' : ''}
+          ${c.signToken && c.signState === 'agreed' ? '<button type="button" data-act="pushLinkImg">고객 링크에 반영</button><button type="button" data-act="copyLink">고객 링크 보기</button>' : ''}
+          <button type="button" data-act="replaceImg">이미지 교체</button>
+          <button type="button" class="danger" data-act="delete">삭제</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+const thumbCache = {};
+async function loadThumb(id) {
+  const el = document.querySelector(`.c-item[data-id="${id}"] .c-thumb`);
+  const c = contracts.find(x => x.id === id);
+  if (!el || !c || !c.hasImage) return;
+  try {
+    if (!thumbCache[id]) {
+      const snap = await db.collection('contractImages').doc(id).get();
+      thumbCache[id] = snap.exists ? snap.data().data : '';
+    }
+    if (thumbCache[id]) el.innerHTML = `<img src="${thumbCache[id]}" alt="계약서">`;
+    else el.textContent = '이미지 없음';
+  } catch (e) {
+    el.textContent = '불러오기 실패';
+  }
+}
+
+document.getElementById('archiveList').addEventListener('click', async e => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === 'month') {
+    const g = btn.closest('.month-group');
+    const k = g.dataset.month;
+    if (openMonths.has(k)) openMonths.delete(k); else openMonths.add(k);
+    g.classList.toggle('open');
+    return;
+  }
+  const item = btn.closest('.c-item');
+  if (!item) return;
+  const id = item.dataset.id;
+  const c = contracts.find(x => x.id === id);
+  if (!c) return;
+
+  if (act === 'toggle') {
+    if (openItems.has(id)) openItems.delete(id); else openItems.add(id);
+    item.classList.toggle('open');
+    if (item.classList.contains('open')) loadThumb(id);
+  } else if (act === 'done' || act === 'fail') {
+    changeStatus(c, act);
+  } else if (act === 'rvyes' || act === 'rvno') {
+    const v = act === 'rvyes' ? 'yes' : 'no';
+    const next = c.review === v ? '' : v;
+    try {
+      await db.collection('contracts').doc(id).set({ review: next }, { merge: true });
+      toast(next === 'yes' ? '리뷰 이벤트 참여로 표시했습니다' : next === 'no' ? '리뷰 이벤트 불참으로 표시했습니다' : '리뷰 표시를 해제했습니다');
+    } catch (err) { alert('저장 실패: ' + err.message); }
+  } else if (act === 'view') {
+    if (thumbCache[id]) openViewer(thumbCache[id], `${codeOf(c.date)} ${c.name || ''}.jpg`);
+  } else if (act === 'save') {
+    const data = {};
+    item.querySelectorAll('.c-field input[data-k], .c-field textarea[data-k]').forEach(inp => data[inp.dataset.k] = inp.value.trim());
+    if (c.status === 'done' && data.date && data.date !== c.date) {
+      const dup = doneOnDate(data.date, c.id);
+      if (dup.length) {
+        const ok = await askConfirm({ title: '예식 중복 확인', tone: 'red', msg: `${prettyDate(data.date)}\n\n${dupLines(dup)}`, warn: DUP_MSG, ok: '그래도 저장', cancel: '취소' });
+        if (!ok) return;
+      }
+    }
+    try {
+      await db.collection('contracts').doc(id).set(Object.assign(data, { updatedAt: firebase.firestore.FieldValue.serverTimestamp() }), { merge: true });
+      toast('수정했습니다');
+    } catch (err) { alert('저장 실패: ' + err.message); }
+  } else if (act === 'delete') {
+    const ok = await askConfirm({
+      title: '계약서를 삭제할까요?', tone: 'red', ok: '삭제', cancel: '취소',
+      msg: `${prettyDate(c.date)} ${c.time || ''}\n${c.name || ''}${c.venue ? ' · ' + c.venue : ''}\n현재 상태: ${STATUS_TEXT[c.status || 'pending']}`,
+      warn: '삭제하면 계약서 이미지와 정보가 보관함' + (c.status === 'done' ? '과 달력에서' : '에서') + ' 완전히 지워지며 되돌릴 수 없습니다.'
+    });
+    if (!ok) return;
+    try {
+      if (c.signToken) { try { await db.collection('signRequests').doc(c.signToken).delete(); } catch (e2) { console.warn(e2); } }
+      await db.collection('contractImages').doc(id).delete();
+      await db.collection('contracts').doc(id).delete();
+      openItems.delete(id);
+      toast('삭제했습니다');
+    } catch (err) { alert('삭제 실패: ' + err.message); }
+  } else if (act === 'paid') {
+    const next = !c.balancePaid;
+    const ok = await askConfirm({
+      title: next ? '잔금 받음으로 바꿀까요?' : '잔금 미수로 되돌릴까요?',
+      tone: next ? 'green' : '',
+      ok: next ? '잔금 받음' : '되돌리기',
+      msg: `${prettyDate(c.date)} ${c.time || ''}\n${c.name || ''}${c.venue ? ' · ' + c.venue : ''}\n잔금 ${won(balanceOf(c))}`
+    });
+    if (!ok) return;
+    try {
+      await db.collection('contracts').doc(id).set({
+        balancePaid: next,
+        balancePaidAt: next ? firebase.firestore.FieldValue.serverTimestamp() : null
+      }, { merge: true });
+      toast(next ? '잔금 받음으로 표시했습니다' : '잔금 미수로 되돌렸습니다');
+    } catch (err) { alert('저장 실패: ' + err.message); }
+  } else if (act === 'pushLinkImg') {
+    const ok = await askConfirm({
+      title: '고객 링크의 계약서를 바꿀까요?', tone: '', ok: '반영', cancel: '취소',
+      msg: `${prettyDate(c.date)} ${c.time || ''}\n${c.name || ''}\n\n지금 보관함에 있는 계약서 이미지로 고객 링크 화면의 계약서를 바꿉니다.`
+    });
+    if (!ok) return;
+    try {
+      const snap = await db.collection('contractImages').doc(id).get();
+      const img = snap.exists ? snap.data().data : '';
+      if (!img) { alert('보관함에 계약서 이미지가 없습니다.'); return; }
+      await db.collection('signRequests').doc(c.signToken).set({ image: img }, { merge: true });
+      toast('고객 링크의 계약서를 바꿨습니다');
+    } catch (err) { alert('반영 실패: ' + err.message); }
+  } else if (act === 'copyLink') {
+    openLinkBox(c.name || '', signUrlOf(c.signToken), false);
+  } else if (act === 'replaceImg') {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*';
+    inp.onchange = async () => {
+      const file = inp.files[0];
+      if (!file) return;
+      try {
+        const cv = await fileToCanvas(file);
+        const img = compressCanvas(cv, 1240);
+        await saveContractDoc({ hasImage: true }, img, id);
+        // 고객 동의 링크가 있으면 고객 화면의 계약서 이미지도 같이 바꿈
+        if (c.signToken && c.signState === 'agreed') {
+          try { await db.collection('signRequests').doc(c.signToken).set({ image: img }, { merge: true }); }
+          catch (e2) { console.warn(e2); alert('보관함 이미지는 바꿨지만 고객 링크 이미지는 못 바꿨습니다.\n[고객 링크에 반영]을 눌러 다시 시도해 주세요.\n' + (e2.message || e2)); }
+        }
+        thumbCache[id] = img;
+        loadThumb(id);
+        toast('이미지를 바꿨습니다');
+      } catch (err) { alert('이미지 교체 실패: ' + err.message); }
+    };
+    inp.click();
+  }
+});
+
+async function changeStatus(c, target) {
+  const cur = c.status || 'pending';
+  const next = cur === target ? 'pending' : target;
+  const head = `${prettyDate(c.date)} ${c.time || ''}\n${c.name || ''}${c.venue ? ' · ' + c.venue : ''}`;
+  let opt;
+  if (next === 'done') {
+    const dup = doneOnDate(c.date, c.id);
+    opt = {
+      title: '계약완으로 바꿀까요?', tone: 'green', ok: '계약완 처리',
+      msg: `${head}\n\n계약완으로 바꾸면 이 예식이 달력에 바로 표시됩니다.` + (dup.length ? `\n\n같은 날 이미 확정된 예식\n${dupLines(dup)}` : ''),
+      warn: dup.length ? DUP_MSG : ''
+    };
+  } else if (next === 'fail') {
+    opt = {
+      title: '계약불로 바꿀까요?', tone: 'red', ok: '계약불 처리',
+      msg: `${head}\n\n계약불로 바꾸면` + (cur === 'done' ? ' 달력에서 이 예식이 빠지고,' : '') + ' 계약이 성사되지 않은 건으로 표시됩니다.'
+    };
+  } else {
+    opt = {
+      title: '미확정으로 되돌릴까요?', tone: '', ok: '되돌리기',
+      msg: `${head}\n\n${STATUS_TEXT[cur]} 체크를 해제합니다.` + (cur === 'done' ? '\n달력에서 이 예식이 빠집니다.' : '')
+    };
+  }
+  const ok = await askConfirm(opt);
+  if (!ok) return;
+  try {
+    await db.collection('contracts').doc(c.id).set({
+      status: next,
+      statusAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+    toast(next === 'done' ? '계약완 — 달력에 표시했습니다' : next === 'fail' ? '계약불로 표시했습니다' : '미확정으로 되돌렸습니다');
+  } catch (e) { alert('변경 실패: ' + e.message); }
+}
+
+/* 이미지 크게 보기 */
+function openViewer(src, name) {
+  const v = document.getElementById('imgViewer');
+  v.querySelector('img').src = src;
+  const a = v.querySelector('.iv-down');
+  a.href = src;
+  a.download = name || '계약서.jpg';
+  v.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeViewer() {
+  document.getElementById('imgViewer').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+/* ─── 계약서 사진 여러 장 추가 ───
+   파일 이름은 상관없음. 계약서 안의 글자를 읽어서(글자 인식)
+   이름·예식일·시간·장소·연락처·상품·금액을 찾고, 올리기 전에 확인 창에서 고칠 수 있게 함.
+   파일 이름이 "271102 송문찬.jpg" 형식이면 그 날짜·이름을 우선 사용 */
+const OCR_SRC = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+let ocrMain = null, ocrKor = null, ocrFailed = false;
+
+function loadOcrScript() {
+  return new Promise((resolve, reject) => {
+    if (window.Tesseract) return resolve();
+    const s = document.createElement('script');
+    s.src = OCR_SRC;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error('글자 인식 도구를 불러오지 못했습니다'));
+    document.head.appendChild(s);
+  });
+}
+async function getOcr() {
+  if (ocrFailed) return null;
+  try {
+    if (!ocrMain) {
+      await loadOcrScript();
+      ocrMain = await Tesseract.createWorker('kor+eng', 1);
+      ocrKor = await Tesseract.createWorker('kor', 1);
+      await ocrKor.setParameters({ tessedit_pageseg_mode: '7' }); // 한 줄 읽기
+    }
+    return { main: ocrMain, kor: ocrKor };
+  } catch (e) {
+    console.error(e);
+    ocrFailed = true;
+    return null;
+  }
+}
+
+/* 글자 인식용으로 크기 맞춤 (너무 작으면 키우고, 너무 크면 줄임) */
+function ocrCanvasOf(cv) {
+  const target = cv.width < 1600 ? 1800 : (cv.width > 2600 ? 2400 : cv.width);
+  if (target === cv.width) return cv;
+  const c = document.createElement('canvas');
+  c.width = target;
+  c.height = Math.round(cv.height * target / cv.width);
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff';
+  x.fillRect(0, 0, c.width, c.height);
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(cv, 0, 0, c.width, c.height);
+  return c;
+}
+function cropCanvas(cv, b, pad) {
+  const x0 = Math.max(0, b.x0 - pad), y0 = Math.max(0, b.y0 - pad);
+  const x1 = Math.min(cv.width, b.x1 + pad), y1 = Math.min(cv.height, b.y1 + pad);
+  const c = document.createElement('canvas');
+  c.width = x1 - x0; c.height = y1 - y0;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff';
+  x.fillRect(0, 0, c.width, c.height);
+  x.drawImage(cv, x0, y0, c.width, c.height, 0, 0, c.width, c.height);
+  return c;
+}
+
+const EMPTY_MARK = /^[\s—–\-_.·]*$/;
+function cleanVal(v) { v = (v || '').trim(); return EMPTY_MARK.test(v) ? '' : v; }
+function cleanName(v) {
+  v = cleanVal(v).replace(/[^가-힣a-zA-Z\s&,·]/g, ' ').replace(/\s+/g, ' ').trim();
+  // 한글 사이 띄어쓰기(송 문 찬)는 붙임
+  return v.replace(/([가-힣])\s+(?=[가-힣])/g, '$1');
+}
+function validIso(y, m, d) {
+  y = +y; m = +m; d = +d;
+  if (m < 1 || m > 12 || d < 1 || d > 31) return '';
+  const dt = new Date(y, m - 1, d);
+  if (dt.getMonth() !== m - 1) return '';
+  return `${y}-${pad2(m)}-${pad2(d)}`;
+}
+
+/* 계약서 글자 → 항목 */
+function parseContractText(lines) {
+  const r = { name: '', tel: '', date: '', time: '', venue: '', product: '', price: '', contractDate: '' };
+  const val = re => {
+    for (const l of lines) {
+      const m = l.match(re);
+      if (m) return l.slice(m.index + m[0].length).replace(/^[\s:：|]+/, '').trim();
+    }
+    return '';
+  };
+  const all = lines.join('\n');
+
+  r.name = cleanName(val(/^성\s*함/)) || cleanName(val(/성\s*명\s*[:：]/));
+
+  const tm = all.match(/01[016789]\s*[-.]?\s*\d{3,4}\s*[-.]?\s*\d{4}/);
+  if (tm) {
+    const d = tm[0].replace(/\D/g, '');
+    r.tel = d.length === 11 ? `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}` : `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
+  }
+
+  // 예식 일시: "2027.03.14 (일) 13:20"
+  const DRE = /(20\d{2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})/;
+  let dl = val(/^일\s*시/);
+  let dm = dl.match(DRE);
+  if (!dm) {
+    const ln = lines.find(l => DRE.test(l) && !/년/.test(l));
+    if (ln) { dl = ln; dm = ln.match(DRE); }
+  }
+  if (dm) {
+    r.date = validIso(dm[1], dm[2], dm[3]);
+    const rest = dl.slice(dm.index + dm[0].length);
+    const t = rest.match(/(\d{1,2})\s*[:：.]\s*(\d{2})/);
+    if (t && +t[1] < 24 && +t[2] < 60) r.time = `${pad2(t[1])}:${t[2]}`;
+  }
+
+  r.venue = cleanVal(val(/^장\s*소/));
+
+  const pv = cleanVal(val(/^상\s*품\s*명/));
+  if (pv) {
+    const opts = Array.from(document.querySelectorAll('#f_product option'))
+      .map(o => o.value).filter(v => v && v !== '직접입력');
+    const c = compact(pv);
+    let hit = opts.find(o => compact(o) === c);
+    if (!hit) {
+      const has = w => c.includes(w);
+      if (has('digital')) hit = opts.find(o => /digital/i.test(o));
+      else if (has('polaroid') || has('memory')) hit = opts.find(o => /polaroid/i.test(o));
+      else if (has('signature') || has('snap')) {
+        hit = has('ricoh') ? opts.find(o => /ricoh/i.test(o))
+          : has('baby') ? opts.find(o => /signature.*baby/i.test(o))
+          : opts.find(o => o === 'LOTV Signature Snap');
+      }
+    }
+    r.product = hit || pv;
+  }
+
+  const pr = val(/금\s*액/).replace(/[oO]/g, '0').replace(/[^\d]/g, '');
+  if (pr) r.price = Number(pr).toLocaleString('ko-KR') + '원';
+
+  const cm = all.match(/(20\d{2})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
+  if (cm && validIso(cm[1], cm[2], cm[3])) r.contractDate = `${cm[1].slice(2)}년 ${pad2(cm[2])}월 ${pad2(cm[3])}일`;
+
+  return r;
+}
+
+/* 장소: 보관함·학습 사전에 있는 이름과 비슷하면 그 표기로 맞춤 */
+function bigrams(s) { const a = []; for (let i = 0; i < s.length - 1; i++) a.push(s.slice(i, i + 2)); return a; }
+function similar(a, b) {
+  const A = bigrams(a), B = bigrams(b);
+  if (!A.length || !B.length) return 0;
+  const pool = B.slice();
+  let hit = 0;
+  A.forEach(x => { const i = pool.indexOf(x); if (i >= 0) { hit++; pool.splice(i, 1); } });
+  return 2 * hit / (A.length + B.length);
+}
+function matchKnownVenue(v) {
+  if (!v) return v;
+  const known = new Set();
+  contracts.forEach(c => { if (c.venue) known.add(c.venue); });
+  Object.values(loadLearned()).forEach(x => x && known.add(x));
+  const c = compact(v);
+  let best = '', score = 0;
+  known.forEach(k => {
+    const s = similar(c, compact(k));
+    if (s > score) { score = s; best = k; }
+  });
+  return score >= 0.6 ? best : v;
+}
+
+/* 이미지 한 장 읽기 */
+async function readContract(cv) {
+  const ocr = await getOcr();
+  if (!ocr) return null;
+  const src = ocrCanvasOf(cv);
+  const { data } = await ocr.main.recognize(src);
+  const lines = (data.lines || []).map(l => ({ text: (l.text || '').trim(), words: l.words || [] })).filter(l => l.text);
+  const r = parseContractText(lines.map(l => l.text));
+
+  // 한글 칸(성함·장소)은 한글 전용으로 한 줄만 다시 읽어서 정확도 보완
+  async function reread(labelRe) {
+    const ln = lines.find(l => l.words.length > 1 && labelRe.test(compact(l.words[0].text)));
+    if (!ln) return '';
+    const vw = ln.words.slice(1);
+    const b = vw.reduce((a, w) => ({
+      x0: Math.min(a.x0, w.bbox.x0), y0: Math.min(a.y0, w.bbox.y0),
+      x1: Math.max(a.x1, w.bbox.x1), y1: Math.max(a.y1, w.bbox.y1)
+    }), { x0: 1e9, y0: 1e9, x1: 0, y1: 0 });
+    const res = await ocr.kor.recognize(cropCanvas(src, b, 14));
+    return (res.data.text || '').trim();
+  }
+  if (!/^[가-힣]{2,5}$/.test(r.name)) {
+    const k = cleanName(await reread(/^성함$/));
+    if (/^[가-힣]{2,6}$/.test(k)) r.name = k;
+  }
+  // 한글 장소에 영어 대문자 조각(AH, EH 등)이 섞여 읽히면 한글 전용 결과로 바꿈
+  if (/[가-힣]/.test(r.venue) && /(^|\s)[A-Z]{1,3}(\s|$)/.test(r.venue)) {
+    const k = cleanVal(await reread(/^장소$/));
+    if (k) r.venue = k;
+  }
+  r.venue = matchKnownVenue(r.venue);
+  return r;
+}
+
+/* 파일 이름에서 찾을 수 있는 정보 */
+function infoFromFileName(fn) {
+  const base = fn.replace(/\.[^.]+$/, '').trim();
+  let m = base.match(/^(\d{2})(\d{2})(\d{2})\s+(.+)$/) || base.match(/^(\d{2})(\d{2})(\d{2})([가-힣].*)$/);
+  if (m) {
+    const iso = validIso('20' + m[1], m[2], m[3]);
+    if (iso) return { date: iso, name: m[4].trim(), sure: true };
+  }
+  m = base.match(/^LOTV_계약서_([^_]+)(?:_(.+))?_\d{8}$/);
+  if (m) return { name: m[1].trim(), venue: (m[2] || '').trim() };
+  return {};
+}
+
+document.getElementById('bulkInput').addEventListener('change', async function () {
+  const files = Array.from(this.files || []);
+  this.value = '';
+  if (!files.length || !FB_READY) return;
+
+  // 함께 고른 .json 파일이 있으면 시간·장소 등을 같이 채움
+  let extra = {};
+  for (const f of files.filter(f => /\.json$/i.test(f.name))) {
+    try { Object.assign(extra, JSON.parse(await f.text())); } catch (e) { alert(f.name + ' 파일을 읽지 못했습니다.'); }
+  }
+  const imgs = files.filter(f => /\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(f.name) || /^image\//.test(f.type));
+
+  // 등록용 파일만 고른 경우: 이미 올라간 계약서의 빈칸(연락처 등)만 채움
+  if (!imgs.length && Object.keys(extra).length) {
+    await applyExtraOnly(extra);
+    return;
+  }
+  if (!imgs.length) return;
+
+  const overlay = document.getElementById('loadingOverlay');
+  const txt = overlay.querySelector('.loading-text');
+  overlay.classList.add('show');
+
+  const rows = [];
+  let n = 0;
+  for (const f of imgs) {
+    n++;
+    const row = { file: f, base: f.name.replace(/\.[^.]+$/, '').trim(), img: '', err: '', v: {} };
+    rows.push(row);
+    try {
+      txt.textContent = (!ocrMain && !ocrFailed) ? '글자 인식 준비 중… (처음 한 번만 조금 걸립니다)' : `계약서 읽는 중… ${n} / ${imgs.length}`;
+      const cv = await fileToCanvas(f);
+      row.img = compressCanvas(cv, 1240);
+      txt.textContent = `계약서 읽는 중… ${n} / ${imgs.length}`;
+      let read = null;
+      try { read = await readContract(cv); } catch (e) { console.error(f.name, e); }
+      const fromName = infoFromFileName(f.name);
+      const ex = extra[row.base] || {};
+      const v = Object.assign({}, read || {});
+      // 파일 이름 정보: "271102 송문찬" 형식은 우선, 그 외에는 빈칸만 채움
+      ['name', 'date', 'venue'].forEach(k => {
+        if (fromName[k] && (fromName.sure || !v[k] || k === 'name' || k === 'venue')) v[k] = fromName[k];
+      });
+      Object.keys(ex).forEach(k => { if (ex[k]) v[k] = ex[k]; });
+      row.v = v;
+      if (!read) row.err = ocrFailed ? '글자 인식 도구를 못 불러왔습니다 — 직접 입력해 주세요' : '글자를 읽지 못했습니다 — 직접 입력해 주세요';
+    } catch (e) {
+      console.error(f.name, e);
+      row.err = '사진을 열 수 없습니다 (아이폰 HEIC는 JPG로 바꿔서 올려주세요)';
+    }
+  }
+  overlay.classList.remove('show');
+  txt.textContent = '이미지 생성 중…';
+
+  const picked = await openBulkReview(rows);
+  if (!picked) return;
+
+  overlay.classList.add('show');
+  let done = 0, fail = 0;
+  for (const p of picked) {
+    done++;
+    txt.textContent = `계약서 올리는 중… ${done} / ${picked.length}`;
+    try {
+      const fields = { source: 'upload', fileName: p.file.name };
+      Object.keys(p.v).forEach(k => { if (p.v[k]) fields[k] = p.v[k]; });
+      const same = contracts.find(c => c.date === fields.date && c.name === fields.name);
+      if (same) {
+        await saveContractDoc(Object.assign(fillEmpty(same, fields), { hasImage: true, fileName: p.file.name }), p.img, same.id);
+        delete thumbCache[same.id];
+      } else {
+        await saveContractDoc(fields, p.img, null);
+      }
+    } catch (e) {
+      console.error(p.file.name, e);
+      fail++;
+    }
+  }
+  overlay.classList.remove('show');
+  txt.textContent = '이미지 생성 중…';
+  alert(`완료: ${picked.length - fail}장 올림` + (fail ? ` / 실패 ${fail}장` : ''));
+});
+
+/* 올리기 전 확인 창 — 읽은 내용을 보여주고 고칠 수 있게 함 */
+const BR_FIELDS = [
+  ['name', '이름', 'text'], ['date', '예식일', 'date'], ['time', '시간', 'time'], ['venue', '장소', 'text'],
+  ['tel', '연락처', 'tel'], ['product', '상품', 'text'], ['price', '금액', 'text']
+];
+function openBulkReview(rows) {
+  return new Promise(resolve => {
+    const box = document.getElementById('bulkReview');
+    const list = document.getElementById('brList');
+    list.innerHTML = '';
+
+    rows.forEach((r, i) => {
+      const el = document.createElement('div');
+      el.className = 'br-row';
+      el.innerHTML =
+        `<label class="br-chk"><input type="checkbox" ${r.img ? 'checked' : 'disabled'}></label>` +
+        (r.img ? `<img class="br-thumb" src="${r.img}" alt="">` : '<div class="br-thumb br-noimg">✕</div>') +
+        `<div class="br-body">
+          <div class="br-file">${escHtml(r.file.name)}</div>
+          <div class="br-grid">${BR_FIELDS.map(([k, label, type]) =>
+            `<label class="br-f"><span>${label}</span><input type="${type}" data-k="${k}" value="${escHtml(r.v[k] || '')}" ${r.img ? '' : 'disabled'}></label>`).join('')}
+          </div>
+          <div class="br-state"></div>
+        </div>`;
+      list.appendChild(el);
+      r.el = el;
+      const thumb = el.querySelector('img.br-thumb');
+      if (thumb) thumb.addEventListener('click', () => openViewer(r.img, r.file.name));
+      const refresh = () => {
+        el.querySelectorAll('input[data-k]').forEach(inp => { r.v[inp.dataset.k] = inp.value.trim(); });
+        const st = el.querySelector('.br-state');
+        const on = el.querySelector('.br-chk input').checked;
+        el.classList.toggle('off', !on);
+        el.classList.remove('bad', 'dup');
+        if (!r.img) { st.textContent = r.err; el.classList.add('bad'); return; }
+        const miss = [!r.v.name && '이름', !r.v.date && '예식일'].filter(Boolean);
+        if (miss.length) {
+          st.textContent = (r.err ? r.err + ' · ' : '') + miss.join('·') + '을(를) 못 찾았습니다 — 직접 입력해 주세요';
+          el.classList.add('bad');
+        } else if (contracts.some(c => c.date === r.v.date && c.name === r.v.name)) {
+          st.textContent = '보관함에 이미 있는 계약서 — 이미지만 바꾸고 빈칸만 채웁니다';
+          el.classList.add('dup');
+        } else {
+          st.textContent = `${prettyDate(r.v.date)} ${r.v.time || ''} · 새로 올림 (미확정)`;
+        }
+      };
+      el.addEventListener('input', refresh);
+      el.addEventListener('change', refresh);
+      refresh();
+    });
+
+    const sum = document.getElementById('brSum');
+    const bad = rows.filter(r => r.el.classList.contains('bad')).length;
+    sum.textContent = `${rows.length}장 중 ${rows.length - bad}장 자동 인식` + (bad ? ` · ${bad}장은 직접 확인이 필요합니다` : '');
+
+    box.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    const close = v => {
+      box.classList.remove('open');
+      document.body.style.overflow = '';
+      box.querySelector('.ok').onclick = null;
+      box.querySelector('.cancel').onclick = null;
+      resolve(v);
+    };
+    box.querySelector('.cancel').onclick = () => close(null);
+    box.querySelector('.ok').onclick = () => {
+      const on = rows.filter(r => r.img && r.el.querySelector('.br-chk input').checked);
+      if (!on.length) { alert('올릴 계약서를 하나 이상 체크해 주세요.'); return; }
+      const lack = on.filter(r => !r.v.name || !r.v.date);
+      if (lack.length) {
+        alert(`이름·예식일이 비어 있는 사진이 ${lack.length}장 있습니다.\n직접 입력하거나 체크를 해제해 주세요.\n\n${lack.map(r => r.file.name).slice(0, 6).join('\n')}`);
+        lack[0].el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      close(on);
+    };
+  });
+}
+
+/* 기존 계약서에 비어 있는 칸만 골라냄 (이미 적힌 값은 건드리지 않음) */
+function fillEmpty(cur, ex) {
+  const out = {};
+  ['name', 'tel', 'date', 'time', 'venue', 'product', 'price', 'contractDate', 'memo'].forEach(k => {
+    if (ex[k] && !cur[k]) out[k] = ex[k];
+  });
+  return out;
+}
+
+async function applyExtraOnly(extra) {
+  const plan = [];
+  Object.keys(extra).forEach(key => {
+    const ex = extra[key];
+    const m = key.match(/^(\d{2})(\d{2})(\d{2})\s*(.+)$/);
+    const name = ex.name || (m ? m[4].trim() : '');
+    const dates = [ex.date, m ? `20${m[1]}-${m[2]}-${m[3]}` : ''].filter(Boolean);
+    const cur = contracts.find(c => c.name === name && dates.includes(c.date));
+    if (!cur) return;
+    const add = fillEmpty(cur, ex);
+    if (Object.keys(add).length) plan.push({ cur, add });
+  });
+  if (!plan.length) { alert('채울 빈칸이 없습니다.'); return; }
+  const ok = await askConfirm({
+    title: '빈칸 채우기',
+    msg: `${plan.length}건의 비어 있는 칸(연락처 등)을 채웁니다.\n이미 적혀 있는 내용은 바꾸지 않습니다.`,
+    ok: '채우기'
+  });
+  if (!ok) return;
+  let fail = 0;
+  for (const p of plan) {
+    try {
+      await db.collection('contracts').doc(p.cur.id).set(Object.assign(p.add, { updatedAt: firebase.firestore.FieldValue.serverTimestamp() }), { merge: true });
+    } catch (e) { console.error(e); fail++; }
+  }
+  alert(`완료: ${plan.length - fail}건 채움` + (fail ? ` / 실패 ${fail}건` : ''));
+}
+
+/* ─── 달력 ─── */
+let calYear, calMonth, calSel = '';
+(function () { const t = new Date(); calYear = t.getFullYear(); calMonth = t.getMonth(); })();
+
+function calMove(d) {
+  calMonth += d;
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  renderCalendar();
+}
+function calToday() {
+  const t = new Date();
+  calYear = t.getFullYear(); calMonth = t.getMonth(); calSel = todayStr();
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const grid = document.getElementById('calGrid');
+  document.getElementById('calTitle').textContent = `${calYear}. ${pad2(calMonth + 1)}`;
+  const byDate = {};
+  contracts.filter(c => c.status === 'done' && c.date).forEach(c => (byDate[c.date] = byDate[c.date] || []).push(c));
+
+  const first = new Date(calYear, calMonth, 1);
+  const start = new Date(calYear, calMonth, 1 - first.getDay());
+  const today = todayStr();
+  let html = ['일', '월', '화', '수', '목', '금', '토']
+    .map((d, i) => `<div class="cal-dow${i === 0 ? ' sun' : i === 6 ? ' sat' : ''}">${d}</div>`).join('');
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    if (i === 35 && d.getMonth() !== calMonth) break;
+    const ds = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    const evs = byDate[ds] || [];
+    const cls = ['cal-cell'];
+    if (d.getMonth() !== calMonth) cls.push('other');
+    if (ds === today) cls.push('today');
+    if (ds === calSel) cls.push('sel');
+    if (d.getDay() === 0) cls.push('sun');
+    if (d.getDay() === 6) cls.push('sat');
+    if (evs.length > 1) cls.push('dup');
+    html += `<div class="${cls.join(' ')}" data-date="${ds}">
+      <span class="cal-num">${d.getDate()}</span>
+      ${evs.length > 1 ? `<span class="dup-badge">${evs.length}건</span>` : ''}
+      ${evs.map(c => `<span class="cal-ev" title="${escHtml([c.time, c.venue, c.name].filter(Boolean).join(' '))}"><span class="ev-t">${escHtml(c.time || '')}</span> <span class="ev-v">${escHtml(shortVenue(c.venue))}</span> <span class="ev-n">${escHtml(c.name || '')}</span></span>`).join('')}
+    </div>`;
+  }
+  grid.innerHTML = html;
+  renderCalDay(byDate);
+}
+
+/* 달력 칸용 홀 이름: 주소(| 뒤)는 빼고 표시 */
+function shortVenue(v) {
+  return (v || '').split(/\s*[|ㅣ]\s*/)[0].trim();
+}
+
+function renderCalDay(byDate) {
+  const box = document.getElementById('calDayList');
+  if (!FB_READY) { box.innerHTML = '<div class="empty-line">파이어베이스 설정 후 사용할 수 있습니다</div>'; return; }
+  if (!calSel) {
+    const n = Object.keys(byDate).filter(k => k.startsWith(`${calYear}-${pad2(calMonth + 1)}`)).reduce((s, k) => s + byDate[k].length, 0);
+    box.innerHTML = `<div class="cal-legend">이번 달 확정 예식 ${n}건 · 날짜를 누르면 자세히 볼 수 있습니다</div>`;
+    return;
+  }
+  const evs = byDate[calSel] || [];
+  let html = `<div class="cal-day-title">${prettyDate(calSel)}</div>`;
+  if (evs.length > 1) html += `<div class="dup-warn show">${DUP_MSG}</div>`;
+  html += evs.length
+    ? evs.map(c => `<div class="cal-day-ev"><span class="t">${escHtml(c.time || '--:--')}</span><span style="color:var(--ink-soft)">${escHtml(c.venue || '')}</span><span>${escHtml(c.name || '')}</span></div>`).join('')
+    : '<div class="cal-legend">확정된 예식이 없습니다</div>';
+  box.innerHTML = html;
+}
+
+document.getElementById('calGrid').addEventListener('click', e => {
+  const cell = e.target.closest('.cal-cell');
+  if (!cell) return;
+  calSel = cell.dataset.date;
+  const d = new Date(calSel + 'T00:00:00');
+  if (d.getMonth() !== calMonth) { calYear = d.getFullYear(); calMonth = d.getMonth(); }
+  renderCalendar();
+});
+</script>
+</body>
+</html>
