@@ -1776,6 +1776,8 @@ body {
           <input type="text" id="f_venue_main" placeholder="예: 더채플앳논현" autocomplete="off" oninput="joinVenue()">
           <button type="button" class="btn-naver" onclick="openNaverMap()">네이버 지도</button>
         </div>
+        <label style="margin-top:18px;">상세 주소</label>
+        <input type="text" id="f_venue_addr" placeholder="예: 서울 강남구 학동로 ○○○" autocomplete="off">
         <label style="margin-top:18px;">홀 이름</label>
         <input type="text" id="f_venue_hall" placeholder="예: 라퓨젤홀 (없으면 비워두세요)" autocomplete="off" oninput="joinVenue()">
         <div class="venue-hint" id="venueHint">네이버 지도에서 식장 이름 복사 → 붙여넣기</div>
@@ -2597,6 +2599,7 @@ function saveDraft() {
     f_date_picker: document.getElementById('f_date_picker').value,
     f_time_picker: document.getElementById('f_time_picker').value,
     f_venue: document.getElementById('f_venue').value,
+    f_venue_addr: document.getElementById('f_venue_addr').value,
     f_product: document.getElementById('f_product').value,
     f_product_custom: document.getElementById('f_product_custom').value,
     f_option: document.getElementById('f_option').value,
@@ -2627,6 +2630,7 @@ function loadDraft() {
   document.getElementById('f_date_picker').value = data.f_date_picker || '';
   document.getElementById('f_time_picker').value = data.f_time_picker || '';
   document.getElementById('f_venue').value = data.f_venue || '';
+  document.getElementById('f_venue_addr').value = data.f_venue_addr || '';
   splitVenueToFields();
   document.getElementById('f_product').value = data.f_product || '';
   document.getElementById('f_product_custom').value = data.f_product_custom || '';
@@ -2781,6 +2785,7 @@ function contractView() {
     tel: g('f_tel'),
     dateText: g('f_date'),
     venue: g('f_venue'),
+    address: g('f_venue_addr'),
     product: productVal,
     option: g('f_option'),
     price: g('f_price'),
@@ -3470,6 +3475,7 @@ async function createSignLink() {
     date: g('f_date_picker'),
     time: g('f_time_picker'),
     venue: v.venue,
+    address: v.address,
     product: productSel === '직접입력' ? g('f_product_custom') : productSel,
     price: v.price,
     contractDate: g('f_contractDate'),
