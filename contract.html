@@ -1436,6 +1436,62 @@ body {
   .br-grid { grid-template-columns: repeat(2, 1fr); }
   .br-thumb { width: 54px; flex-basis: 54px; }
 }
+
+/* ──────────────── 휴대폰 최적화 ──────────────── */
+@media (max-width: 680px) {
+  #app { padding: 14px 0 40px; }
+  .app-header { margin-bottom: 18px; }
+  .app-logo { font-size: 18px; }
+  .app-logo-sub { font-size: 9px; }
+  .app-divider { margin: 12px auto; }
+  .app-page-title { font-size: 12px; }
+  .view > div[style*="max-width:600px"] { padding: 0 16px; margin-top: 4px !important; }
+
+  .form-wrap { padding: 26px 18px 18px; border-left: none; border-right: none; }
+  .form-section-label { margin-bottom: 18px; }
+  .form-sep { margin: 26px 0 !important; }
+  .form-row { margin-bottom: 20px; }
+  .form-row label { font-size: 11px; margin-bottom: 6px; }
+
+  /* 아이폰에서 칸 누를 때 화면이 확대되지 않도록 글자 16px */
+  .form-row input, .form-row textarea, .form-row select,
+  #f_date_picker, #f_time_picker, .quick-textarea, .search-input,
+  .c-field input, .c-field textarea, input[type="date"], input[type="time"] { font-size: 16px !important; }
+  .form-row input, .form-row select { padding: 10px 0; min-height: 44px; }
+  .form-row select { background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239B8E7A' fill='none' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 4px center; padding-right: 22px; }
+  .form-row textarea { line-height: 1.7; }
+
+  .quick-desc { font-size: 12px; line-height: 1.75; }
+  .quick-desc br { display: none; }
+  .quick-textarea { min-height: 110px; height: 110px; padding: 12px; }
+
+  /* 일시: 날짜 · 시간 한 줄, 넉넉하게 */
+  #f_date_picker, #f_time_picker { min-height: 44px; }
+  #f_time_picker { width: 120px !important; }
+
+  /* 식장 이름 + 네이버 지도 */
+  .venue-row { gap: 8px; }
+  .btn-naver { height: 40px; padding: 0 12px; flex-shrink: 0; }
+
+  /* 추가 옵션: 손가락으로 누르기 쉬운 카드 */
+  .addon-check-group { gap: 8px !important; }
+  .addon-check-item { border: 0.5px solid var(--border); background: #fff; padding: 13px 14px !important; font-size: 14px !important; line-height: 1.55; }
+  .form-row .addon-check-item { margin-bottom: 0 !important; align-items: center; }
+  .form-row input[type="checkbox"] { min-height: 0 !important; padding: 0 !important; border: none !important; }
+  .addon-check-item:has(input:checked) { border-color: var(--accent); background: var(--cream); }
+  .addon-check-item input[type="checkbox"] { width: 20px !important; height: 20px !important; flex-shrink: 0; margin: 1px 0 0 !important; }
+
+  /* 버튼 크게 */
+  .action-row { gap: 8px; margin-top: 18px; }
+  .btn-preview, .btn-download { min-height: 50px; font-size: 13px; }
+
+  /* 고객 동의 링크 만들기: 화면 아래에 붙어 따라다님 */
+  .link-row { position: sticky; bottom: 0; z-index: 50; margin: 14px -18px 0 !important; padding: 10px 18px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--warm-white) 78%, rgba(250,248,244,0)); }
+  .link-row .btn-download { min-height: 54px; font-size: 14px; }
+
+  /* 링크 안내창 · 확인창 */
+  #linkBox .lk-card, .cf-card { width: calc(100% - 24px) !important; max-width: none !important; }
+}
 </style>
 </head>
 <body>
@@ -1672,7 +1728,7 @@ body {
 
     <div class="quick-desc">
       고객이 보낸 예약 문의(카톡·DM·문자)를 그대로 붙여넣고 <b>자동 입력</b>을 누르면<br>
-      성함 · 연락처 · 일시 · 장소가 아래 폼에 채워집니다. 채워진 칸은 음영으로 표시되니 검수 후 수정하세요.
+      일시 · 장소가 아래 폼에 채워집니다. (성함 · 연락처는 고객이 링크에서 직접 입력) 채워진 칸은 음영으로 표시되니 검수 후 수정하세요.
     </div>
 
     <textarea id="q_raw" class="quick-textarea" placeholder="예)&#10;1. 성함 김민예&#10;2. 연락처 010 5578 5319&#10;3. 예식 일시 27년 5월 15일 6시&#10;4. 예식 장소 (홀 포함) 강남 삼성역 그랜드힐컨벤션"></textarea>
@@ -1686,9 +1742,8 @@ body {
 
     <div class="form-sep"></div>
 
-    <!-- 클라이언트 정보 -->
-    <div class="form-section-label">Client</div>
-
+    <!-- 클라이언트 정보: 고객이 링크에서 직접 입력하므로 숨김 -->
+    <div style="display:none;">
     <div class="form-row-2col">
       <div class="form-row">
         <label>성함</label>
@@ -1699,8 +1754,7 @@ body {
         <input type="tel" id="f_tel" placeholder="010-0000-0000" oninput="formatPhoneNumber(this)">
       </div>
     </div>
-
-    <div class="form-sep"></div>
+    </div>
 
     <!-- 예식 정보 -->
     <div class="form-section-label">Event</div>
@@ -1716,12 +1770,17 @@ body {
         <div class="dup-warn" id="dupWarn"></div>
       </div>
       <div class="form-row">
-        <label>장소</label>
+        <label>식장 이름</label>
         <div class="venue-row">
-          <input type="text" id="f_venue" placeholder="베뉴명 (홀명)" autocomplete="off">
+          <input type="hidden" id="f_venue">
+          <input type="text" id="f_venue_main" placeholder="예: 더채플앳논현" autocomplete="off" oninput="joinVenue()">
           <button type="button" class="btn-naver" onclick="openNaverMap()">네이버 지도</button>
         </div>
-        <div class="venue-hint" id="venueHint">네이버 지도에서 이름 복사 → 붙여넣기 · 홀명은 "베뉴 (홀명)"처럼 괄호로</div>
+        <label style="margin-top:18px;">상세 주소</label>
+        <input type="text" id="f_venue_addr" placeholder="예: 서울 강남구 학동로 ○○○" autocomplete="off">
+        <label style="margin-top:18px;">홀 이름</label>
+        <input type="text" id="f_venue_hall" placeholder="예: 라퓨젤홀 (없으면 비워두세요)" autocomplete="off" oninput="joinVenue()">
+        <div class="venue-hint" id="venueHint">네이버 지도에서 식장 이름 복사 → 붙여넣기</div>
         <div class="learned-bar"><span id="learnedCount"></span><button type="button" onclick="toggleLearnedList()">목록</button></div>
         <div class="learned-list" id="learnedList"></div>
       </div>
@@ -1807,7 +1866,7 @@ body {
       <button class="btn-preview" onclick="openPreview()">미리보기</button>
       <button class="btn-download" id="downloadBtn" onclick="downloadImage()">이미지 다운로드</button>
     </div>
-    <div class="action-row" style="margin-top:12px;">
+    <div class="action-row link-row" style="margin-top:12px;">
       <button class="btn-download" id="linkBtn" onclick="createSignLink()" style="flex:1;">고객 동의 링크 만들기</button>
     </div>
     <div style="font-size:11px; color:var(--accent); margin-top:10px; letter-spacing:0.04em; line-height:1.8;">이미지 다운로드 시 계약서 보관함에 자동 저장됩니다<br>링크를 만들어 보내면 고객이 동의한 계약서가 보관함에 자동으로 들어옵니다</div>
@@ -2122,6 +2181,19 @@ function splitVenueInput(v) {
   return m ? { main: m[1].trim(), hall: m[2].trim() } : { main: (v || '').trim(), hall: '' };
 }
 
+/* 식장 이름 + 홀 이름 → 계약서 장소 "식장 (홀)" */
+function joinVenue() {
+  const m = document.getElementById('f_venue_main').value.trim();
+  const h = document.getElementById('f_venue_hall').value.trim().replace(/^\(|\)$/g, '');
+  document.getElementById('f_venue').value = m + (h ? ` (${h})` : '');
+}
+/* 자동 입력·불러오기로 f_venue가 채워지면 두 칸으로 나눠 보여줌 */
+function splitVenueToFields() {
+  const { main, hall } = splitVenueInput(document.getElementById('f_venue').value);
+  document.getElementById('f_venue_main').value = main;
+  document.getElementById('f_venue_hall').value = hall;
+}
+
 function openNaverMap() {
   const { main } = splitVenueInput(document.getElementById('f_venue').value);
   const q = main || lastVenueRawMain;
@@ -2419,6 +2491,8 @@ function applyQuickFill() {
   if (r.time)  { document.getElementById('f_time_picker').value = r.time.time; markFilled('f_time_picker'); }
   updateDateTime();
   if (r.venue) { document.getElementById('f_venue').value = r.venue.text; markFilled('f_venue'); }
+  splitVenueToFields();
+  if (r.venue) { markFilled('f_venue_main'); if (document.getElementById('f_venue_hall').value) markFilled('f_venue_hall'); }
 
   const productSel = document.getElementById('f_product');
   let productApplied = false;
@@ -2525,6 +2599,7 @@ function saveDraft() {
     f_date_picker: document.getElementById('f_date_picker').value,
     f_time_picker: document.getElementById('f_time_picker').value,
     f_venue: document.getElementById('f_venue').value,
+    f_venue_addr: document.getElementById('f_venue_addr').value,
     f_product: document.getElementById('f_product').value,
     f_product_custom: document.getElementById('f_product_custom').value,
     f_option: document.getElementById('f_option').value,
@@ -2555,6 +2630,8 @@ function loadDraft() {
   document.getElementById('f_date_picker').value = data.f_date_picker || '';
   document.getElementById('f_time_picker').value = data.f_time_picker || '';
   document.getElementById('f_venue').value = data.f_venue || '';
+  document.getElementById('f_venue_addr').value = data.f_venue_addr || '';
+  splitVenueToFields();
   document.getElementById('f_product').value = data.f_product || '';
   document.getElementById('f_product_custom').value = data.f_product_custom || '';
   document.getElementById('f_price').value = data.f_price || '';
@@ -2708,6 +2785,7 @@ function contractView() {
     tel: g('f_tel'),
     dateText: g('f_date'),
     venue: g('f_venue'),
+    address: g('f_venue_addr'),
     product: productVal,
     option: g('f_option'),
     price: g('f_price'),
@@ -3308,10 +3386,10 @@ let linkBoxData = { url: '', msg: '' };
 function openLinkBox(name, url, isNew, isOverwrite) {
   linkBoxData = { url, msg: signMsgOf(name, url) };
   document.getElementById('lkHead').textContent = isOverwrite
-    ? `${name}님 기존 계약서를 새 내용으로 덮어썼습니다. ('동의 대기')\n링크 주소는 전에 보낸 것과 같고, 내용만 새 계약서로 바뀌었습니다.\n고객에게 다시 동의·서명해 달라고 안내해 주세요.`
+    ? `${name ? name + '님 ' : ''}기존 계약서를 새 내용으로 덮어썼습니다. ('동의 대기')\n링크 주소는 전에 보낸 것과 같고, 내용만 새 계약서로 바뀌었습니다.\n고객에게 다시 동의·서명해 달라고 안내해 주세요.`
     : isNew
-    ? `${name}님 계약서가 보관함에 '동의 대기'로 저장됐습니다.\n아래 안내 문구를 복사해 카카오톡으로 보내 주세요.`
-    : `${name}님에게 보낸 동의 링크입니다.`;
+    ? `${name ? name + '님 ' : ''}계약서가 보관함에 '동의 대기'로 저장됐습니다.\n아래 안내 문구를 복사해 카카오톡으로 보내 주세요.`
+    : `${name ? name + '님에게' : '고객에게'} 보낸 동의 링크입니다.`;
   document.getElementById('lkUrl').textContent = url;
   document.getElementById('lkMsg').textContent = linkBoxData.msg;
   document.getElementById('linkBox').classList.add('open');
@@ -3368,6 +3446,7 @@ async function captureFormContract() {
 function findSameContract(f) {
   const live = contracts.filter(c => c.status !== 'fail' && c.date === f.date);
   const norm = t => String(t || '').replace(/[^0-9]/g, '');
+  if (!f.name) return live.find(c => compact(c.venue) === compact(f.venue)) || null;
   return live.find(c => (c.name || '').trim() === f.name)
     || (norm(f.tel) ? live.find(c => norm(c.tel) === norm(f.tel)) : null)
     || null;
@@ -3376,8 +3455,9 @@ function findSameContract(f) {
 async function createSignLink() {
   if (!FB_READY) { alert('파이어베이스 설정 후 사용할 수 있습니다.'); return; }
   const g = id => document.getElementById(id).value.trim();
-  if (!g('f_name')) { alert('성함을 입력해주세요.'); document.getElementById('f_name').focus(); return; }
   if (!g('f_date_picker')) { alert('예식 날짜를 입력해주세요.'); return; }
+  if (!g('f_venue')) { alert('식장 이름을 입력해주세요.'); document.getElementById('f_venue_main').focus(); return; }
+  if (!g('f_product')) { alert('상품을 선택해주세요.'); return; }
   if (!g('f_price')) { alert('상품 금액을 입력해주세요.'); document.getElementById('f_price').focus(); return; }
 
   const dDate = g('f_date_picker');
@@ -3395,6 +3475,7 @@ async function createSignLink() {
     date: g('f_date_picker'),
     time: g('f_time_picker'),
     venue: v.venue,
+    address: v.address,
     product: productSel === '직접입력' ? g('f_product_custom') : productSel,
     price: v.price,
     contractDate: g('f_contractDate'),
@@ -3469,7 +3550,9 @@ function startSignListener() {
   db.collection('signRequests').where('agreed', '==', true).onSnapshot(snap => {
     snap.docs.forEach(d => {
       const r = d.data();
-      if (r.synced || syncing.has(d.id)) return;
+      const cust = r.checks && !Array.isArray(r.checks) && r.checks.bride ? r.checks : null;
+      // 이미 옮겼어도 고객이 적은 성함·연락처가 아직 안 들어갔으면 한 번 더 옮김
+      if (r.syncSkipped || (r.synced && (r.namesApplied || !cust)) || syncing.has(d.id)) return;
       syncing.add(d.id);
       syncSigned(d.id, r).finally(() => syncing.delete(d.id));
     });
@@ -3490,14 +3573,23 @@ async function syncSigned(token, r) {
       await db.collection('contractImages').doc(ref.id).set({ data: r.image, updatedAt: ts });
       delete thumbCache[ref.id];
     }
-    await ref.set({
+    const cust = r.checks && !Array.isArray(r.checks) && r.checks.bride ? r.checks : null;
+    const upd = {
       signState: 'agreed',
       agreedAt: r.agreedAt || ts,
       agreeName: r.agreeName || '',
       hasImage: !!r.image || !!snap.data().hasImage,
       updatedAt: ts
-    }, { merge: true });
-    await db.collection('signRequests').doc(token).set({ synced: true }, { merge: true });
+    };
+    if (cust) {
+      const b = cust.bride || {}, g = cust.groom || {};
+      upd.name = [b.name, g.name].filter(Boolean).join(' · ');
+      upd.tel = b.tel || g.tel || '';
+      upd.bride = { name: b.name || '', tel: b.tel || '' };
+      upd.groom = { name: g.name || '', tel: g.tel || '' };
+    }
+    await ref.set(upd, { merge: true });
+    await db.collection('signRequests').doc(token).set({ synced: true, namesApplied: !!cust }, { merge: true });
     toast(`${r.agreeName || snap.data().name || '고객'}님 계약서 동의가 도착해 보관함에 저장했습니다`);
   } catch (e) {
     console.error('동의 계약서 옮기기 실패', e);
@@ -3602,7 +3694,7 @@ function itemHtml(c) {
     <div class="c-row">
       <button type="button" class="c-title" data-act="toggle">
         <span class="c-code">${codeOf(c.date)}</span>
-        <span class="c-name">${escHtml(c.name || '(이름 없음)')}</span>
+        <span class="c-name">${escHtml(c.name || (c.signState === 'waiting' ? '(고객 작성 대기)' : '(이름 없음)'))}</span>
         <span class="c-sub">${escHtml(sub)}</span>
       </button>
       ${c.signState === 'waiting' ? '<span class="sign-mark">동의 대기</span>' : c.signState === 'agreed' ? '<span class="sign-mark ok">' + agreedText(c) + '</span>' : ''}
