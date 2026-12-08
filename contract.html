@@ -1803,8 +1803,6 @@ body {
       <select id="f_product">
         <option value="">선택해주세요</option>
         <option value="LOTV Signature Snap">LOTV Signature Snap</option>
-        <option value="LOTV Signature Snap (위드윤 제휴)">LOTV Signature Snap (위드윤 제휴)</option>
-        <option value="LOTV Signature Snap (네스트 호텔 제휴)">LOTV Signature Snap (네스트 호텔 제휴)</option>
         <option value="LOTV Signature Snap with Ricoh">LOTV Signature Snap with Ricoh</option>
         <option value="LOTV Signature Snap for Baby">LOTV Signature Snap for Baby</option>
         <option value="Polaroid &amp; iPhone Memory Package (Promotion)">Polaroid &amp; iPhone Memory Package (Promotion)</option>
@@ -1815,6 +1813,15 @@ body {
     <div class="form-row" id="productCustomWrap" style="display:none;">
       <label>상품명 직접입력</label>
       <input type="text" id="f_product_custom" placeholder="상품명을 입력하세요">
+    </div>
+
+    <div class="form-row">
+      <label>제휴</label>
+      <div class="addon-check-group" id="partnerGroup">
+        <label class="addon-check-item"><input type="radio" name="partner" class="partner-radio" value="" checked onchange="updatePartner()"><span>제휴 없음</span></label>
+        <label class="addon-check-item"><input type="radio" name="partner" class="partner-radio" value="위드윤 제휴" data-line="폴라로이드 액자 무료 제공" onchange="updatePartner()"><span>위드윤 제휴<span class="addon-sub-note">폴라로이드 액자 무료 제공</span></span></label>
+        <label class="addon-check-item"><input type="radio" name="partner" class="partner-radio" value="네스트 호텔 제휴" data-line="폴라로이드 액자 무료 제공 및 출장비 무료" data-free-travel="1" onchange="updatePartner()"><span>네스트 호텔 제휴<span class="addon-sub-note">폴라로이드 액자 무료 제공 및 출장비 무료</span></span></label>
+      </div>
     </div>
 
     <div class="form-row">
@@ -2649,6 +2656,7 @@ function saveDraft() {
     f_option: document.getElementById('f_option').value,
     f_price: document.getElementById('f_price').value,
     travelZone: travelOf().zone,
+    partner: partnerOf().name,
     f_contractDate: document.getElementById('f_contractDate').value,
     f_special: document.getElementById('f_special').value,
     addonChecks: Array.from(document.querySelectorAll('.addon-check')).map(c => c.checked)
@@ -2689,6 +2697,8 @@ function loadDraft() {
 
   // 상품명 선택에 따른 표시/자동 텍스트 갱신 (change 이벤트 트리거)
   document.getElementById('f_product').dispatchEvent(new Event('change'));
+
+  setPartner(data.partner || '');
 
   // 체크박스 복원 (change 이벤트로 baseOptionText가 갱신된 뒤 적용)
   const checks = document.querySelectorAll('.addon-check');
@@ -2731,11 +2741,34 @@ function updateDateTime() {
 // 상품명 직접입력 토글
 let baseOptionText = '';
 
+/* 제휴: 고른 제휴 이름 · 혜택 문구 */
+function partnerOf() {
+  const r = document.querySelector('.partner-radio:checked');
+  if (!r || !r.value) return { name: '', line: '', freeTravel: false };
+  return { name: r.value, line: r.dataset.line || '', freeTravel: r.dataset.freeTravel === '1' };
+}
+function updatePartner() {
+  if (partnerOf().freeTravel && typeof setTravel === 'function') setTravel('');
+  updateOptionField();
+}
+function setPartner(name) {
+  document.querySelectorAll('.partner-radio').forEach(r => { r.checked = r.value === (name || ''); });
+}
+/* 계약서에 들어갈 상품명: 상품 + (제휴) */
+function productNameOf() {
+  const sel = document.getElementById('f_product').value;
+  const base = sel === '직접입력' ? document.getElementById('f_product_custom').value.trim() : sel;
+  const pt = partnerOf();
+  return base && pt.name ? `${base} (${pt.name})` : base;
+}
+
 function updateOptionField() {
   const checks = document.querySelectorAll('.addon-check:checked');
   const addonLines = Array.from(checks).map(c => `- ${c.dataset.label} ${c.dataset.price}` + (c.dataset.note ? `\n  ${c.dataset.note}` : ''));
   const opt = document.getElementById('f_option');
   let combined = baseOptionText;
+  const pt = partnerOf();
+  if (pt.name && baseOptionText) combined += `\n- [${pt.name}] ${pt.line}`;
   if (addonLines.length) {
     combined += (combined ? '\n' : '') + addonLines.join('\n');
   }
@@ -2767,18 +2800,6 @@ document.getElementById('f_product').addEventListener('change', function() {
     baseOptionText = `- Polaroid Snap 폴라로이드 필름 5장/ 예식 주요 장면 중심 촬영
 - iPhone 및 Ricoh Camera 촬영/ 촬영 후 48시간 이내 원본 전체 전달/ 베스트컷 10장 보정 제공`;
     spec.value = STANDARD_SPECIAL;
-  } else if (this.value === 'LOTV Signature Snap (위드윤 제휴)') {
-    baseOptionText = `- Polaroid Snap 폴라로이드 필름 5장/ 예식 주요 장면 중심 촬영
-- iPhone 및 Ricoh Camera 촬영/ 촬영 후 48시간 이내 원본 전체 전달/ 베스트컷 10장 보정 제공
-- [위드윤 제휴] 폴라로이드 액자 무료 제공`;
-    spec.value = STANDARD_SPECIAL;
-  } else if (this.value === 'LOTV Signature Snap (네스트 호텔 제휴)') {
-    baseOptionText = `- Polaroid Snap 폴라로이드 필름 5장/ 예식 주요 장면 중심 촬영
-- iPhone 및 Ricoh Camera 촬영/ 촬영 후 48시간 이내 원본 전체 전달/ 베스트컷 10장 보정 제공
-- [네스트 호텔 제휴] 폴라로이드 액자 무료 제공 및 출장비 무료`;
-    spec.value = STANDARD_SPECIAL;
-    // 출장비 무료: 출장비 선택은 '선택 안 함'으로
-    if (typeof setTravel === 'function') setTravel('');
   } else if (this.value === 'LOTV Signature Snap with Ricoh') {
     baseOptionText = `- Ricoh High-end Camera 메인 촬영 / 예식 주요 장면 중심 촬영
 - Polaroid Snap 폴라로이드 필름 5장
@@ -2859,9 +2880,7 @@ function setTravel(zone) {
 function contractView() {
   const g = id => document.getElementById(id).value.trim();
   const productSel = document.getElementById('f_product').value;
-  const productVal = productSel === '직접입력'
-    ? document.getElementById('f_product_custom').value.trim()
-    : productSel;
+  const productVal = productNameOf();
   const cd = g('f_contractDate');
   return {
     name: g('f_name'),
@@ -3456,7 +3475,7 @@ async function saveFromForm(canvas) {
     date: g('f_date_picker'),
     time: g('f_time_picker'),
     venue: g('f_venue'),
-    product: productSel === '직접입력' ? g('f_product_custom') : productSel,
+    product: productNameOf(),
     price: totalPriceStr(),
     productPrice: g('f_price'),
     travelZone: travelOf().zone,
@@ -3596,7 +3615,7 @@ async function createSignLink() {
     address: v.address,
     checkName: v.name,
     checkTel: v.tel,
-    product: productSel === '직접입력' ? g('f_product_custom') : productSel,
+    product: productNameOf(),
     price: v.price,
     productPrice: v.productPrice,
     travelZone: v.travelZone,
