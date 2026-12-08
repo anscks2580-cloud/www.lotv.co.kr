@@ -292,7 +292,7 @@ body {
   cursor: pointer;
 }
 .addon-sub-note { display: block; font-size: 11px; color: var(--ink-soft); margin-top: 3px; }
-.addon-check-item input[type="checkbox"] {
+.addon-check-item input[type="checkbox"], .addon-check-item input[type="radio"] {
   width: 16px;
   height: 16px;
   accent-color: var(--accent);
@@ -1479,9 +1479,9 @@ body {
   .addon-check-group { gap: 8px !important; }
   .addon-check-item { border: 0.5px solid var(--border); background: #fff; padding: 13px 14px !important; font-size: 14px !important; line-height: 1.55; }
   .form-row .addon-check-item { margin-bottom: 0 !important; align-items: center; }
-  .form-row input[type="checkbox"] { min-height: 0 !important; padding: 0 !important; border: none !important; }
+  .form-row input[type="checkbox"], .form-row input[type="radio"] { min-height: 0 !important; padding: 0 !important; border: none !important; }
   .addon-check-item:has(input:checked) { border-color: var(--accent); background: var(--cream); }
-  .addon-check-item input[type="checkbox"] { width: 20px !important; height: 20px !important; flex-shrink: 0; margin: 1px 0 0 !important; }
+  .addon-check-item input[type="checkbox"], .addon-check-item input[type="radio"] { width: 20px !important; height: 20px !important; flex-shrink: 0; margin: 1px 0 0 !important; }
 
   /* 버튼 크게 */
   .action-row { gap: 8px; margin-top: 18px; }
@@ -1836,11 +1836,23 @@ body {
 
 
 
+    <div class="form-row">
+      <label>출장비</label>
+      <div class="addon-check-group" id="travelGroup">
+        <label class="addon-check-item"><input type="radio" name="travel" class="travel-radio" value="" checked onchange="updateTravel()"><span>선택 안 함 (계약서에 출장비 줄 없음)</span></label>
+        <label class="addon-check-item"><input type="radio" name="travel" class="travel-radio" value="서울" data-fee="0" onchange="updateTravel()"><span>서울 &nbsp;출장비 없음</span></label>
+        <label class="addon-check-item"><input type="radio" name="travel" class="travel-radio" value="경기 1권역" data-fee="50000" onchange="updateTravel()"><span>경기 1권역 &nbsp;+50,000원<span class="addon-sub-note">부천, 광명, 과천, 안양, 군포, 의왕, 성남, 하남</span></span></label>
+        <label class="addon-check-item"><input type="radio" name="travel" class="travel-radio" value="경기 2권역" data-fee="70000" onchange="updateTravel()"><span>경기 2권역 &nbsp;+70,000원<span class="addon-sub-note">수원, 용인, 고양, 김포, 시흥, 안산</span></span></label>
+        <label class="addon-check-item"><input type="radio" name="travel" class="travel-radio" value="경기 3권역" data-fee="80000" onchange="updateTravel()"><span>경기 3권역 &nbsp;+80,000원<span class="addon-sub-note">영종도</span></span></label>
+      </div>
+    </div>
+
     <div class="form-row-2col">
       <div class="form-row">
         <label>상품 금액</label>
-        <input type="text" id="f_price" placeholder="000,000원" oninput="formatPrice(this)">
-        <div class="price-hint">VAT 포함 금액으로 입력</div>
+        <input type="text" id="f_price" placeholder="000,000원" oninput="formatPrice(this); updateTravel()">
+        <div class="price-hint">VAT 포함 금액으로 입력 · 출장비는 빼고 입력</div>
+        <div class="price-hint" id="totalHint" style="color:var(--ink);"></div>
       </div>
       <div class="form-row" style="align-self:start">
         <label>계약 일자</label>
@@ -2034,6 +2046,14 @@ body {
       <div class="cp-field-row">
         <div class="cp-field-label">상품 금액</div>
         <div class="cp-field-value" id="cp_price"></div>
+      </div>
+      <div class="cp-field-row" id="cp_travel_row" style="display:none;">
+        <div class="cp-field-label">출장비</div>
+        <div class="cp-field-value" id="cp_travel"></div>
+      </div>
+      <div class="cp-field-row" id="cp_total_row" style="display:none;">
+        <div class="cp-field-label">총 금액</div>
+        <div class="cp-field-value" id="cp_total" style="font-weight:400;"></div>
       </div>
       <div class="cp-field-row">
         <div class="cp-field-label">계약금 / 잔금</div>
@@ -2608,6 +2628,7 @@ function saveDraft() {
     f_product_custom: document.getElementById('f_product_custom').value,
     f_option: document.getElementById('f_option').value,
     f_price: document.getElementById('f_price').value,
+    travelZone: travelOf().zone,
     f_contractDate: document.getElementById('f_contractDate').value,
     f_special: document.getElementById('f_special').value,
     addonChecks: Array.from(document.querySelectorAll('.addon-check')).map(c => c.checked)
@@ -2639,6 +2660,7 @@ function loadDraft() {
   document.getElementById('f_product').value = data.f_product || '';
   document.getElementById('f_product_custom').value = data.f_product_custom || '';
   document.getElementById('f_price').value = data.f_price || '';
+  setTravel(data.travelZone || '');
   document.getElementById('f_contractDate').value = data.f_contractDate || '';
   document.getElementById('f_special').value = data.f_special || '';
 
@@ -2777,6 +2799,31 @@ function payTextOf(priceStr) {
 }
 
 /* 폼 → 계약서에 들어갈 글자들 (고객 동의 링크에도 그대로 넘어감) */
+/* 출장비: 선택한 권역 · 금액 · 상품 금액과 합친 총 금액 */
+function travelOf() {
+  const r = document.querySelector('.travel-radio:checked');
+  if (!r || !r.value) return { zone: '', fee: 0, text: '' };
+  const fee = Number(r.dataset.fee || 0);
+  return { zone: r.value, fee, text: `${r.value} ${fee ? won(fee) : '없음'}` };
+}
+function totalPriceStr() {
+  const p = document.getElementById('f_price').value.trim();
+  const t = travelOf();
+  if (!p) return '';
+  if (!t.zone) return p;
+  return won(priceNum(p) + t.fee);
+}
+function updateTravel() {
+  const t = travelOf(), el = document.getElementById('totalHint');
+  if (!el) return;
+  el.textContent = t.zone && document.getElementById('f_price').value.trim()
+    ? `총 금액 ${totalPriceStr()} (상품 ${document.getElementById('f_price').value.trim()} + 출장비 ${t.fee ? won(t.fee) : '없음'})` : '';
+}
+function setTravel(zone) {
+  document.querySelectorAll('.travel-radio').forEach(r => { r.checked = r.value === (zone || ''); });
+  updateTravel();
+}
+
 function contractView() {
   const g = id => document.getElementById(id).value.trim();
   const productSel = document.getElementById('f_product').value;
@@ -2792,8 +2839,11 @@ function contractView() {
     address: g('f_venue_addr'),
     product: productVal,
     option: g('f_option'),
-    price: g('f_price'),
-    pay: payTextOf(g('f_price')),
+    productPrice: g('f_price'),
+    travelZone: travelOf().zone,
+    travelFee: travelOf().zone ? (travelOf().fee ? won(travelOf().fee) : '없음') : '',
+    price: totalPriceStr(),
+    pay: payTextOf(totalPriceStr()),
     account: BANK_ACCOUNT,
     special: g('f_special'),
     contractDateText: cd ? `20${cd}` : ''
@@ -2811,7 +2861,11 @@ function fillContract() {
   set('cp_venue', v.venue);
   set('cp_product', v.product);
   set('cp_option', v.option);
-  set('cp_price', v.price);
+  set('cp_price', v.productPrice);
+  document.getElementById('cp_travel_row').style.display = v.travelZone ? '' : 'none';
+  document.getElementById('cp_total_row').style.display = v.travelZone ? '' : 'none';
+  document.getElementById('cp_travel').textContent = v.travelZone ? `${v.travelZone} ${v.travelFee}` : '';
+  document.getElementById('cp_total').textContent = v.travelZone ? v.price : '';
   set('cp_pay', v.pay);
   set('cp_account', v.account);
 
@@ -3347,7 +3401,10 @@ async function saveFromForm(canvas) {
     time: g('f_time_picker'),
     venue: g('f_venue'),
     product: productSel === '직접입력' ? g('f_product_custom') : productSel,
-    price: g('f_price'),
+    price: totalPriceStr(),
+    productPrice: g('f_price'),
+    travelZone: travelOf().zone,
+    travelFee: travelOf().fee,
     contractDate: g('f_contractDate'),
     source: 'form'
   };
@@ -3484,6 +3541,9 @@ async function createSignLink() {
     checkTel: v.tel,
     product: productSel === '직접입력' ? g('f_product_custom') : productSel,
     price: v.price,
+    productPrice: v.productPrice,
+    travelZone: v.travelZone,
+    travelFee: travelOf().fee,
     contractDate: g('f_contractDate'),
     source: 'link'
   };
@@ -3744,6 +3804,7 @@ function itemHtml(c) {
         ${f('venue', '장소', 'text')}
         ${f('product', '상품', 'text')}
         ${f('price', '금액', 'text')}
+        ${c.travelZone ? `<div class="c-field"><label>출장비</label><input type="text" value="${escHtml(c.travelZone + ' ' + (c.travelFee ? won(Number(c.travelFee)) : '없음') + ' (금액에 포함)')}" disabled style="color:var(--ink-soft)"></div>` : ''}
         <div class="c-field"><label>계약금</label><input type="text" data-k="deposit" value="${escHtml(c.deposit != null && String(c.deposit) !== '' ? c.deposit : '')}" placeholder="${escHtml(won(depositOf(c)))} (기준 자동)"></div>
         <div class="c-field"><label>잔금</label><input type="text" value="${escHtml(won(balanceOf(c)) + (balanceOf(c) > 0 ? (c.balancePaid ? ' (받음)' : ' (미수) · 안내일 ' + shortDate(noticeDateOf(c.date))) : ''))}" disabled style="color:var(--ink-soft)"></div>
         ${f('tel', '연락처', 'text')}

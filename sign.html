@@ -72,6 +72,22 @@ body { background: var(--warm-white); color: var(--ink); font-family: 'Noto Sans
 .venue-line { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; padding-top: 18px; border-top: 1px solid #f1ede6; font-size: 16px; line-height: 1.5; }
 .ev-addr { display: block; font-size: 13px; color: var(--ink-soft); margin-top: 4px; line-height: 1.6; word-break: keep-all; }
 .venue-line .ic { font-size: 15px; color: var(--accent); margin-top: 2px; }
+#pkPrice { font-size: 24px; font-weight: 500; letter-spacing: -0.02em; }
+#pkTotalLabel { color: var(--ink); font-size: 14.5px; }
+.pk-row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 0 0 12px; font-size: 14.5px; color: var(--ink-soft); }
+.pk-row b { font-weight: 400; color: var(--ink); white-space: nowrap; }
+#pkRows:not(:empty) { padding-bottom: 6px; margin-bottom: 14px; border-bottom: 1px solid #f1ede6; }
+.travel-card { display: none; gap: 14px; align-items: flex-start; background: #fff; border-radius: 18px; padding: 18px 18px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(28,26,23,.04), 0 8px 24px rgba(28,26,23,.05); cursor: pointer; border: 1.5px solid transparent; transition: border-color .3s, background .3s; }
+.travel-card.show { display: flex; }
+.travel-card .tc-circle { flex: 0 0 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--accent-light); display: flex; align-items: center; justify-content: center; transition: background .3s, border-color .3s; margin-top: 1px; }
+.travel-card .tc-circle svg { width: 14px; height: 14px; stroke: #fff; stroke-width: 2.4; fill: none; stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset .35s .1s ease; }
+.travel-card.on { border-color: var(--accent); }
+.travel-card.on .tc-circle { background: var(--accent); border-color: var(--accent); }
+.travel-card.on .tc-circle svg { stroke-dashoffset: 0; }
+.travel-card .tc-body { flex: 1; }
+.travel-card b { display: block; font-size: 15.5px; font-weight: 500; line-height: 1.5; }
+.travel-card .tc-body span { display: block; font-size: 13.5px; color: var(--ink-soft); line-height: 1.7; margin-top: 3px; word-break: keep-all; }
+.travel-card small { display: block; font-size: 12px; color: var(--accent); line-height: 1.7; margin-top: 8px; word-break: keep-all; }
 .pk-name { font-family: 'Cormorant Garamond', serif; font-size: 25px; font-weight: 400; line-height: 1.25; margin-bottom: 16px; }
 .pk-list { list-style: none; }
 .pk-list li { position: relative; padding: 7px 0 7px 18px; font-size: 14px; line-height: 1.65; color: var(--ink-soft); word-break: keep-all; opacity: 0; }
@@ -289,8 +305,17 @@ body { background: var(--warm-white); color: var(--ink); font-family: 'Noto Sans
         <ul class="pk-list" id="pkList"></ul>
       </div>
       <div class="card st" style="animation-delay:.25s">
-        <div class="row st" style="opacity:1;padding-top:0"><span class="k">상품 금액</span><span class="v price-big" id="pkPrice"></span></div>
+        <div id="pkRows"></div>
+        <div class="row st" style="opacity:1;padding-top:0" id="pkTotalRow"><span class="k" id="pkTotalLabel">상품 금액</span><span class="v price-big" id="pkPrice"></span></div>
         <div class="price-sub" id="pkPay"></div>
+      </div>
+      <div class="travel-card st" id="travelCard" style="animation-delay:.4s" onclick="F.toggleTravel()">
+        <span class="tc-circle"><svg viewBox="0 0 14 14"><path d="M2.5 7.5l3 3 6-6.5"/></svg></span>
+        <div class="tc-body">
+          <b id="tcTitle"></b>
+          <span id="tcArea"></span>
+          <small>현재 로토브스냅은 수도권 지역에 한해 촬영을 진행하고 있습니다.</small>
+        </div>
       </div>
     </section>
 
@@ -365,6 +390,8 @@ body { background: var(--warm-white); color: var(--ink); font-family: 'Noto Sans
       <div class="cp-field-row"><div class="cp-field-label">상품명</div><div class="cp-field-value" id="cp_product"></div></div>
       <div class="cp-field-row"><div class="cp-field-label">내용</div><div class="cp-field-value" id="cp_option" style="white-space:pre-wrap;"></div></div>
       <div class="cp-field-row"><div class="cp-field-label">상품 금액</div><div class="cp-field-value" id="cp_price"></div></div>
+      <div class="cp-field-row" id="cp_travel_row" style="display:none;"><div class="cp-field-label">출장비</div><div class="cp-field-value" id="cp_travel"></div></div>
+      <div class="cp-field-row" id="cp_total_row" style="display:none;"><div class="cp-field-label">총 금액</div><div class="cp-field-value" id="cp_total" style="font-weight:400;"></div></div>
       <div class="cp-field-row"><div class="cp-field-label">계약금 / 잔금</div><div class="cp-field-value" id="cp_pay"></div></div>
       <div class="cp-field-row"><div class="cp-field-label">입금 계좌</div><div class="cp-field-value" id="cp_account"></div></div>
     </div>
@@ -420,8 +447,11 @@ const DEMO_VIEW = {
   address: '서울 강남구 학동로 ○○○ (시험용 주소)',
   product: 'LOTV Signature Snap with Ricoh',
   option: '- Ricoh High-end Camera 메인 촬영 / 예식 주요 장면 중심 촬영\n- Polaroid Snap 폴라로이드 필름 5장\n- iPhone 서브 촬영\n- 촬영 후 48시간 이내 원본 전체 전달 및 베스트컷 10장 보정 제공\n- Polaroid 추가 (5장 기준) +30,000원',
-  price: '380,000원',
-  pay: '계약금 100,000원 / 잔금 280,000원 (잔금은 진행 전주 금요일 정산)',
+  productPrice: '380,000원',
+  travelZone: '경기 1권역',
+  travelFee: '50,000원',
+  price: '430,000원',
+  pay: '계약금 100,000원 / 잔금 330,000원 (잔금은 진행 전주 금요일 정산)',
   account: '국민은행 756002-00-146621 (예금주 손승희)',
   special: '1. 계약은 계약금 10만 원 입금 후 확정되며, 잔금은 촬영 진행 전주 금요일에 정산하며, 해당일에 별도 안내합니다. 잔금 결제 이후 현금영수증 발행이 가능합니다.\n\n2. 계약금은 계약일로부터 7일이 지나면 환불되지 않으며, 잔금은 잔금 결제일로부터 7일이 지나면 환불되지 않습니다.\n\n3. LOTV SNAP의 일방적인 취소 또는 노쇼 발생 시 지불 금액의 2배를 보상하며, LOTV SNAP의 귀책으로 원본이 손상되거나 전달이 불가능한 경우 전액 환불합니다.\n\n4. 촬영본은 전달일 기준 7일 후 별도 안내 없이 삭제되며, 기간 내 다운로드하지 못해 발생하는 문제는 책임지지 않습니다.\n\n5. 메인 스냅 업체 측의 사전 동의는 필수이며, 사전 협의가 어려운 경우 촬영 진행이 불가합니다.\n\n6. 아이폰 촬영 특성상 약간의 노이즈, 흔들림, 빛 번짐 등이 발생할 수 있습니다. 단순 변심, 결과물에 대한 주관적인 만족도, 예식장 환경 및 현장 상황으로 인한 사항은 환불 및 보상 대상에 포함되지 않습니다.\n\n7. 촬영본의 저작권은 LOTV SNAP에 있으며, 얼굴 식별이 어렵거나 뒷모습 위주의 일부 사진은 포트폴리오 및 마케팅 용도로 사용될 수 있습니다.',
   contractDateText: '2026년 12월 07일'
@@ -441,6 +471,20 @@ function termTitle(t) {
   ];
   for (const [re, name] of rules) if (re.test(t)) return name;
   return t.replace(/^\d+\.\s*/, '').slice(0, 18) + '…';
+}
+
+/* 출장비 권역별 지역 */
+const TRAVEL_AREAS = {
+  '서울': '',
+  '경기 1권역': '부천, 광명, 과천, 안양, 군포, 의왕, 성남, 하남',
+  '경기 2권역': '수원, 용인, 고양, 김포, 시흥, 안산',
+  '경기 3권역': '영종도'
+};
+function toggleTravel() {
+  st.travelOk = !st.travelOk;
+  $('travelCard').classList.toggle('on', st.travelOk);
+  cta(st.travelOk ? '확인했어요' : '출장비를 확인해 주세요', { onClick: () => show('terms'), disabled: !st.travelOk });
+  if (st.travelOk) $('ctaMain').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.04)' }, { transform: 'scale(1)' }], { duration: 420 });
 }
 
 /* ───────── 상태 ───────── */
@@ -506,9 +550,22 @@ const ENTER = {
       const txt = esc(t).replace(/(\+[\d,]+원)/, '<b style="font-weight:500">$1</b>');
       return `<li class="${add ? 'add' : ''}" style="animation:up .5s ${0.3 + n * 0.08}s var(--ease) both">${add && !/^\*/.test(t) ? '<span class="pk-tag">추가</span>' : ''}${txt}</li>`;
     }).join('') || '<li style="opacity:1">—</li>';
+    const hasTravel = !!v.travelZone;
+    $('pkRows').innerHTML = hasTravel
+      ? `<div class="pk-row"><span>상품 금액</span><b>${esc(v.productPrice || '')}</b></div><div class="pk-row"><span>출장비 · ${esc(v.travelZone)}</span><b>${esc(v.travelFee || '')}</b></div>`
+      : '';
+    $('pkTotalLabel').textContent = hasTravel ? '총 금액' : '상품 금액';
     $('pkPrice').textContent = v.price || '—';
     $('pkPay').textContent = v.pay || '';
-    cta('확인했어요', { onClick: () => show('terms') });
+    const tc = $('travelCard');
+    tc.classList.toggle('show', hasTravel);
+    tc.classList.toggle('on', !!st.travelOk);
+    if (hasTravel) {
+      $('tcTitle').textContent = `${v.travelZone} 출장비 ${v.travelFee === '없음' ? '없음' : v.travelFee + '이 포함돼요'}`;
+      $('tcArea').textContent = TRAVEL_AREAS[v.travelZone] || '';
+      $('tcArea').style.display = TRAVEL_AREAS[v.travelZone] ? '' : 'none';
+    }
+    cta(hasTravel && !st.travelOk ? '출장비를 확인해 주세요' : '확인했어요', { onClick: () => show('terms'), disabled: hasTravel && !st.travelOk });
   },
   terms() { renderTerms(true); },
   sign() {
@@ -742,7 +799,11 @@ function fillPaper() {
   set('cp_bride', `${st.bride.name}   ${st.bride.tel}`);
   set('cp_groom', `${st.groom.name}   ${st.groom.tel}`);
   set('cp_date', v.dateText); set('cp_venue', v.venue); set('cp_product', v.product); set('cp_option', v.option);
-  set('cp_price', v.price); set('cp_pay', v.pay); set('cp_account', v.account);
+  set('cp_price', v.travelZone ? v.productPrice : v.price); set('cp_pay', v.pay); set('cp_account', v.account);
+  $('cp_travel_row').style.display = v.travelZone ? '' : 'none';
+  $('cp_total_row').style.display = v.travelZone ? '' : 'none';
+  $('cp_travel').textContent = v.travelZone ? `${v.travelZone} ${v.travelFee || ''}` : '';
+  $('cp_total').textContent = v.travelZone ? (v.price || '') : '';
   const sp = $('cp_special'); sp.innerHTML = '';
   String(v.special || '').split(/\n\s*\n/).map(t => t.trim()).filter(Boolean).forEach(t => {
     const d = document.createElement('div'); d.className = 'cp-special-para'; d.textContent = t; sp.appendChild(d);
@@ -865,7 +926,7 @@ function showState(html) {
   cta('', { hide: true });
 }
 
-window.F = { back, sheet, copyAcct, clearSig, saveImage, toggleImg };
+window.F = { back, sheet, copyAcct, clearSig, saveImage, toggleImg, toggleTravel };
 
 /* ───────── 시작 ───────── */
 async function init() {
