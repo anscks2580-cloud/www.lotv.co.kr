@@ -503,6 +503,13 @@ body {
   overflow-y: auto;
 }
 #previewModal.open { display: flex; }
+.preview-check-head { color: #fff; font-size: 14px; line-height: 1.6; text-align: center; margin: 4px 0 14px; letter-spacing: 0.02em; }
+.preview-check-head small { font-size: 11.5px; color: rgba(255,255,255,0.7); }
+.preview-check-bar { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 14px 0 calc(6px + env(safe-area-inset-bottom)); }
+.preview-check-bar button { height: 52px; border: none; cursor: pointer; font-family: 'Noto Sans KR', sans-serif; font-size: 14px; letter-spacing: 0.04em; }
+.preview-check-bar .pc-back { flex: 0 0 auto; padding: 0 20px; background: #fff; color: var(--ink); border: 1px solid var(--accent-light); box-shadow: 0 4px 14px rgba(0,0,0,.15); }
+.preview-check-bar .pc-ok { box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+.preview-check-bar .pc-ok { flex: 1; background: var(--accent); color: #fff; }
 
 .modal-inner {
   position: relative;
@@ -1884,7 +1891,7 @@ body {
       <button class="btn-download" id="downloadBtn" onclick="downloadImage()">이미지 다운로드</button>
     </div>
     <div class="action-row link-row" style="margin-top:12px;">
-      <button class="btn-download" id="linkBtn" onclick="createSignLink()" style="flex:1;">고객 동의 링크 만들기</button>
+      <button class="btn-download" id="linkBtn" onclick="createSignLink()" style="flex:1;">계약서 미리보기 후 링크 만들기</button>
     </div>
     <div style="font-size:11px; color:var(--accent); margin-top:10px; letter-spacing:0.04em; line-height:1.8;">이미지 다운로드 시 계약서 보관함에 자동 저장됩니다<br>링크를 만들어 보내면 고객이 동의한 계약서가 보관함에 자동으로 들어옵니다</div>
 
@@ -2000,8 +2007,13 @@ body {
 <div id="previewModal">
   <div class="modal-inner">
     <button class="modal-close" onclick="closePreview()">✕ &nbsp;닫기</button>
+    <div class="preview-check-head">보내기 전에 계약서 내용을 확인해 주세요<br><small>성함 · 연락처는 고객이 링크에서 직접 입력해요</small></div>
     <div class="preview-scale-wrap" id="previewScaleWrap">
       <!-- contractPaper가 여기로 복사됩니다 -->
+    </div>
+    <div class="preview-check-bar">
+      <button type="button" class="pc-back" onclick="closePreview()">고칠게요</button>
+      <button type="button" class="pc-ok" onclick="confirmPreviewAndLink()">확인했어요 · 링크 만들기</button>
     </div>
   </div>
 </div>
@@ -2913,7 +2925,7 @@ function openPreview() {
   wrap.style.transformOrigin = 'top left';
   wrap.style.width  = '595px';
   wrap.style.height = (paper.offsetHeight * scale) + 'px';
-  wrap.parentElement.style.height = (paper.offsetHeight * scale + 60) + 'px';
+  wrap.parentElement.style.height = 'auto';
 
   document.getElementById('previewModal').classList.add('open');
   document.body.style.overflow = 'hidden';
@@ -2922,9 +2934,27 @@ function openPreview() {
   setTimeout(() => {
     const h = clone.offsetHeight * scale;
     wrap.style.height = h + 'px';
-    wrap.parentElement.style.height = (h + 60) + 'px';
+    wrap.parentElement.style.height = 'auto';
   }, 200);
 }
+
+/* ─── 링크 만들기 전 미리보기 확인 ─── */
+let previewOk = false;
+function setPreviewOk(ok) {
+  previewOk = ok;
+  const b = document.getElementById('linkBtn');
+  if (b) b.textContent = ok ? '고객 동의 링크 만들기' : '계약서 미리보기 후 링크 만들기';
+}
+function confirmPreviewAndLink() {
+  setPreviewOk(true);
+  closePreview();
+  createSignLink();
+}
+// 미리보기 후 내용을 고치면 다시 확인해야 함
+['input', 'change'].forEach(t => document.querySelector('#view-write .form-wrap').addEventListener(t, e => {
+  if (e.target && e.target.id === 'q_raw') return;
+  if (previewOk) setPreviewOk(false);
+}));
 
 function closePreview() {
   document.getElementById('previewModal').classList.remove('open');
@@ -3526,6 +3556,7 @@ function findSameContract(f) {
 }
 
 async function createSignLink() {
+  if (!previewOk) { openPreview(); return; }
   if (!FB_READY) { alert('파이어베이스 설정 후 사용할 수 있습니다.'); return; }
   const g = id => document.getElementById(id).value.trim();
   if (!g('f_date_picker')) { alert('예식 날짜를 입력해주세요.'); return; }
