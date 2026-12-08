@@ -117,7 +117,8 @@ async function main() {
   const idToken = await signIn();
   const contracts = await loadContracts(idToken);
 
-  const base = contracts.filter(c => c.status === 'done' && balanceOf(c) > 0 && !c.balancePaid && c.date);
+  // 삭제된 계약서(deleted)는 알림에서 뺌
+  const base = contracts.filter(c => !c.deleted && c.status === 'done' && balanceOf(c) > 0 && !c.balancePaid && c.date);
   const sortKey = c => c.date + (c.time || '');
   // 예식이 30일 넘게 지난 건은 알림에서 뺌 (보관함 '잔금 미수'에서는 계속 보임)
   const due = base.filter(c => noticeDateOf(c.date) <= today && c.date >= addDays(today, -30)).sort((a, b) => sortKey(a).localeCompare(sortKey(b)));

@@ -1041,6 +1041,14 @@ body {
   color: var(--accent);
 }
 .sign-mark.ok { border-color: #2b5ea7; color: #2b5ea7; }
+.del-item { display: flex; gap: 14px; align-items: center; justify-content: space-between; padding: 14px 16px; opacity: 0.92; }
+.del-main { flex: 1; min-width: 0; }
+.del-title { font-size: 13.5px; color: var(--ink); }
+.del-title b { font-weight: 400; color: var(--accent); margin-right: 4px; }
+.del-sub { font-size: 11.5px; color: var(--ink-soft); margin-top: 4px; line-height: 1.6; word-break: keep-all; }
+.del-acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.del-acts .del-purge { color: #c0392b; border-color: rgba(192,57,43,0.4); }
+@media (max-width: 680px) { .del-item { flex-direction: column; align-items: stretch; } .del-acts { justify-content: flex-start; } }
 .sign-mark.good { border-color: #2f7d4f; color: #2f7d4f; }
 .sign-mark.bad { border-color: #c0392b; color: #fff; background: #c0392b; }
 .c-field textarea {
@@ -1922,6 +1930,7 @@ body {
         <button type="button" class="chip-btn" data-filter="signwait">동의 대기</button>
         <button type="button" class="chip-btn" data-filter="signed">고객 동의</button>
         <button type="button" class="chip-btn" data-filter="unpaid">잔금 미수</button>
+        <button type="button" class="chip-btn" data-filter="deleted">삭제된 계약서</button>
         <input type="text" class="search-input" id="archiveSearch" placeholder="이름 · 홀 검색">
       </div>
       <div class="tool-row">
@@ -3362,6 +3371,7 @@ const STATUS_TEXT = { pending: '미확정', done: '계약완', fail: '계약불'
 let contracts = [];
 let contractsLoaded = false;
 
+let deletedContracts = [];
 function startContractsListener() {
   if (!FB_READY) {
     contractsLoaded = true;
@@ -3371,7 +3381,10 @@ function startContractsListener() {
   }
   startSignListener();
   db.collection('contracts').onSnapshot(snap => {
-    contracts = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+    const all = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+    contracts = all.filter(c => !c.deleted);
+    deletedContracts = all.filter(c => c.deleted)
+      .sort((a, b) => ((b.deletedAt && b.deletedAt.seconds) || 0) - ((a.deletedAt && a.deletedAt.seconds) || 0));
     contracts.sort((a, b) => ((a.date || '9') + (a.time || '')).localeCompare((b.date || '9') + (b.time || '')));
     contractsLoaded = true;
     if (currentView === 'archive') renderArchive();
@@ -3794,6 +3807,7 @@ function renderArchive() {
 
   const q = compact(document.getElementById('archiveSearch').value);
   const today = todayStr();
+  if (archiveFilter === 'deleted') { renderDeleted(box, q); return; }
   let list = contracts.filter(c => {
     if (archiveFilter === 'signwait') { if (c.signState !== 'waiting') return false; }
     else if (archiveFilter === 'signed') { if (c.signState !== 'agreed') return false; }
@@ -3918,6 +3932,74 @@ async function loadThumb(id) {
   }
 }
 
+/* ─── 삭제된 계약서 ─── */
+function deletedAtText(c) {
+  const t = c.deletedAt && c.deletedAt.toDate ? c.deletedAt.toDate() : null;
+  return t ? `${t.getFullYear()}.${pad2(t.getMonth() + 1)}.${pad2(t.getDate())} ${pad2(t.getHours())}:${pad2(t.getMinutes())} 삭제` : '삭제됨';
+}
+function renderDeleted(box, q) {
+  const list = deletedContracts.filter(c => !q || compact((c.name || '') + (c.venue || '') + codeOf(c.date)).includes(q));
+  document.getElementById('archiveCount').innerHTML = `삭제된 계약서 ${deletedContracts.length}건` +
+    (list.length !== deletedContracts.length ? `  —  표시 ${list.length}건` : '') +
+    '  |  되살리면 원래 상태 그대로 보관함으로 돌아갑니다';
+  if (!list.length) {
+    box.innerHTML = `<div class="empty-line">${deletedContracts.length ? '조건에 맞는 계약서가 없습니다' : '삭제된 계약서가 없습니다'}</div>`;
+    return;
+  }
+  box.innerHTML = list.map(c => `
+    <div class="c-item del-item" data-id="${c.id}">
+      <div class="del-main">
+        <div class="del-title"><b>${escHtml(codeOf(c.date))}</b> ${escHtml(c.name || '(이름 없음)')}</div>
+        <div class="del-sub">${escHtml([prettyDate(c.date) + (c.time ? ' ' + c.time : ''), c.venue, c.product, c.price].filter(Boolean).join(' · '))}</div>
+        <div class="del-sub">${escHtml(deletedAtText(c))} · 삭제 전 상태: ${escHtml(STATUS_TEXT[c.status || 'pending'])}</div>
+      </div>
+      <div class="del-acts">
+        ${c.hasImage ? '<button type="button" class="chip-btn" data-dact="view">계약서 보기</button>' : ''}
+        <button type="button" class="chip-btn" data-dact="restore">되살리기</button>
+        <button type="button" class="chip-btn del-purge" data-dact="purge">완전 삭제</button>
+      </div>
+    </div>`).join('');
+}
+document.getElementById('archiveList').addEventListener('click', async e => {
+  const btn = e.target.closest('[data-dact]');
+  if (!btn) return;
+  const id = btn.closest('.c-item').dataset.id;
+  const c = deletedContracts.find(x => x.id === id);
+  if (!c) return;
+  const act = btn.dataset.dact;
+  if (act === 'view') {
+    try {
+      if (!thumbCache[id]) {
+        const snap = await db.collection('contractImages').doc(id).get();
+        thumbCache[id] = snap.exists ? snap.data().data : '';
+      }
+      if (thumbCache[id]) openViewer(thumbCache[id], `${codeOf(c.date)} ${c.name || ''}.jpg`);
+      else toast('계약서 이미지가 없습니다');
+    } catch (err) { alert('불러오기 실패: ' + err.message); }
+  } else if (act === 'restore') {
+    const ok = await askConfirm({ title: '계약서를 되살릴까요?', ok: '되살리기', cancel: '취소',
+      msg: `${prettyDate(c.date)} ${c.time || ''}\n${c.name || ''}${c.venue ? ' · ' + c.venue : ''}`,
+      warn: '삭제 전 상태 그대로 보관함' + (c.status === 'done' ? '과 달력' : '') + '으로 돌아갑니다. 고객 동의 링크는 다시 살아나지 않으니 필요하면 새로 만들어 주세요.' });
+    if (!ok) return;
+    try {
+      const del = firebase.firestore.FieldValue.delete();
+      await db.collection('contracts').doc(id).set({ deleted: del, deletedAt: del, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      toast('되살렸습니다');
+    } catch (err) { alert('되살리기 실패: ' + err.message); }
+  } else if (act === 'purge') {
+    const ok = await askConfirm({ title: '완전히 삭제할까요?', tone: 'red', ok: '완전 삭제', cancel: '취소',
+      msg: `${prettyDate(c.date)} ${c.time || ''}\n${c.name || ''}${c.venue ? ' · ' + c.venue : ''}`,
+      warn: '계약서 이미지와 정보가 완전히 지워지며 되돌릴 수 없습니다.' });
+    if (!ok) return;
+    try {
+      await db.collection('contractImages').doc(id).delete();
+      await db.collection('contracts').doc(id).delete();
+      delete thumbCache[id];
+      toast('완전히 삭제했습니다');
+    } catch (err) { alert('삭제 실패: ' + err.message); }
+  }
+});
+
 document.getElementById('archiveList').addEventListener('click', async e => {
   const btn = e.target.closest('[data-act]');
   if (!btn) return;
@@ -3968,15 +4050,18 @@ document.getElementById('archiveList').addEventListener('click', async e => {
     const ok = await askConfirm({
       title: '계약서를 삭제할까요?', tone: 'red', ok: '삭제', cancel: '취소',
       msg: `${prettyDate(c.date)} ${c.time || ''}\n${c.name || ''}${c.venue ? ' · ' + c.venue : ''}\n현재 상태: ${STATUS_TEXT[c.status || 'pending']}`,
-      warn: '삭제하면 계약서 이미지와 정보가 보관함' + (c.status === 'done' ? '과 달력에서' : '에서') + ' 완전히 지워지며 되돌릴 수 없습니다.'
+      warn: '삭제하면 보관함' + (c.status === 'done' ? '과 달력에서' : '에서') + ' 빠지고 \'삭제된 계약서\'로 옮겨집니다. 고객에게 보낸 동의 링크는 더 이상 열리지 않습니다. 필요하면 \'삭제된 계약서\'에서 되살릴 수 있어요.'
     });
     if (!ok) return;
     try {
       if (c.signToken) { try { await db.collection('signRequests').doc(c.signToken).delete(); } catch (e2) { console.warn(e2); } }
-      await db.collection('contractImages').doc(id).delete();
-      await db.collection('contracts').doc(id).delete();
+      await db.collection('contracts').doc(id).set({
+        deleted: true,
+        deletedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
       openItems.delete(id);
-      toast('삭제했습니다');
+      toast('삭제했습니다 · 삭제된 계약서에서 볼 수 있어요');
     } catch (err) { alert('삭제 실패: ' + err.message); }
   } else if (act === 'paid') {
     const next = !c.balancePaid;
