@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOTV — 워터마크 넣기</title>
+<!-- robots 차단: 검색엔진에 노출 안 되도록 -->
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Jost:wght@300;400&family=Noto+Sans+KR:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --cream: #F2EFE8;
+  --cream-dark: #E8E3D8;
+  --ink: #1C1A17;
+  --ink-soft: #5A5650;
+  --warm-white: #FAF8F4;
+  --accent: #9B8E7A;
+  --accent-light: #C4B8A8;
+  --border: rgba(155,142,122,0.25);
+  --ok: #4f7a52;
+  --bad: #a05050;
+}
+
+body {
+  background: var(--cream);
+  color: var(--ink);
+  font-family: 'Jost', 'Noto Sans KR', sans-serif;
+  font-weight: 300;
+  min-height: 100vh;
+}
+
+/* ──────────────── 입장 화면 ──────────────── */
+#lockScreen {
+  width: 100%; min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 48px 24px;
+}
+.lock-logo { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 300; letter-spacing: 0.3em; margin-bottom: 8px; }
+.lock-sub { font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent); margin-bottom: 56px; }
+.lock-card { background: var(--warm-white); border: 0.5px solid var(--border); padding: 48px 40px; width: 100%; max-width: 360px; text-align: center; }
+.lock-title { font-family: 'Cormorant Garamond', serif; font-size: 18px; font-weight: 400; letter-spacing: 0.08em; margin-bottom: 6px; }
+.lock-desc { font-size: 11px; color: var(--ink-soft); letter-spacing: 0.06em; margin-bottom: 32px; line-height: 1.8; }
+.lock-input {
+  width: 100%; border: none; border-bottom: 0.5px solid var(--accent-light); background: transparent;
+  padding: 10px 0; font-family: 'Cormorant Garamond', serif; font-size: 28px; letter-spacing: 0.4em;
+  text-align: center; color: var(--ink); outline: none; margin-bottom: 32px;
+}
+.lock-input:focus { border-color: var(--accent); }
+.lock-input::placeholder { color: var(--accent-light); font-size: 20px; letter-spacing: 0.3em; }
+.lock-btn {
+  width: 100%; background: var(--ink); color: var(--cream); border: none; padding: 14px;
+  font-family: 'Jost', sans-serif; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; cursor: pointer;
+}
+.lock-btn:hover { background: var(--ink-soft); }
+.lock-error { font-size: 11px; color: var(--bad); letter-spacing: 0.08em; margin-top: 16px; min-height: 18px; }
+
+/* ──────────────── 본문 ──────────────── */
+#app { display: none; }
+.app-head { text-align: center; padding: 40px 24px 28px; }
+.app-head .lock-sub { margin-bottom: 0; }
+
+.wrap { max-width: 860px; margin: 0 auto; padding: 0 24px 64px; }
+
+.panel { background: var(--warm-white); border: 0.5px solid var(--border); padding: 28px 28px; margin-bottom: 18px; }
+.panel h2 { font-family: 'Noto Sans KR', sans-serif; font-size: 14px; font-weight: 600; margin-bottom: 10px; letter-spacing: 0.02em; }
+.panel p, .panel li { font-size: 13px; color: var(--ink-soft); line-height: 1.85; }
+.panel ol, .panel ul { padding-left: 18px; }
+
+.drop {
+  display: block;
+  border: 1px dashed var(--accent-light); background: var(--cream);
+  padding: 40px 20px; text-align: center; cursor: pointer; transition: background .2s, border-color .2s;
+}
+.drop:hover, .drop.over { background: var(--cream-dark); border-color: var(--accent); }
+.drop .big { font-size: 15px; color: var(--ink); font-weight: 400; margin-bottom: 6px; }
+.drop .small { font-size: 12px; color: var(--accent); }
+.drop input { display: none; }
+
+.field { margin-top: 18px; }
+.field label { display: block; font-size: 12px; color: var(--ink-soft); margin-bottom: 6px; }
+.field input[type=text] {
+  width: 100%; max-width: 320px; font: inherit; font-size: 14px; padding: 8px 10px;
+  border: 0.5px solid var(--accent-light); background: #fff; color: var(--ink);
+}
+.field .hint { font-size: 11px; color: var(--accent); margin-top: 6px; line-height: 1.6; }
+
+.btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.btn {
+  background: var(--ink); color: var(--cream); border: none; padding: 12px 20px;
+  font-family: 'Noto Sans KR', sans-serif; font-size: 13px; cursor: pointer; letter-spacing: 0.03em;
+}
+.btn:hover { background: var(--ink-soft); }
+.btn.line { background: transparent; color: var(--ink); border: 0.5px solid var(--ink); }
+.btn.line:hover { background: var(--cream-dark); }
+.btn:disabled { opacity: .35; cursor: default; }
+
+.notice { font-size: 12px; color: var(--bad); margin-top: 12px; line-height: 1.7; display: none; }
+.summary { font-size: 12px; color: var(--ink-soft); margin-top: 12px; }
+.progress { height: 3px; background: var(--cream-dark); margin-top: 14px; overflow: hidden; display: none; }
+.progress i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+
+/* 결과 칸 — 홈페이지 갤러리와 똑같이 3:4, 아래 기준 */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 6px; }
+.cell { position: relative; }
+.cell .ph {
+  width: 100%; aspect-ratio: 3/4; background: var(--cream-dark); overflow: hidden;
+  display: flex; align-items: center; justify-content: center; cursor: zoom-in;
+}
+.cell .ph img { width: 100%; height: 100%; object-fit: cover; object-position: center bottom; display: block; }
+.cell .ph .st { font-size: 11px; color: var(--accent); padding: 8px; text-align: center; line-height: 1.5; }
+.cell .ph .st.bad { color: var(--bad); }
+.cell .cap { font-size: 11px; color: var(--ink); margin-top: 6px; word-break: break-all; }
+.cell .tag { font-size: 10px; color: var(--accent); margin-top: 2px; }
+.cell a.dl { font-size: 11px; color: var(--ink-soft); }
+.empty { font-size: 13px; color: var(--accent); text-align: center; padding: 18px 0; grid-column: 1 / -1; }
+
+/* 크게 보기 */
+#viewer {
+  position: fixed; inset: 0; background: rgba(20,18,16,.92); display: none;
+  align-items: center; justify-content: center; z-index: 50; cursor: zoom-out; padding: 16px;
+}
+#viewer.open { display: flex; }
+#viewer img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+/* 계약서 페이지(햄버거 메뉴) 안에 들어갈 때 */
+html.embedded body { background: transparent; }
+html.embedded .app-head { display: none; }
+html.embedded .wrap { padding-top: 8px; }
+
+@media (max-width: 600px) {
+  .panel { padding: 22px 18px; }
+  .wrap { padding: 0 14px 48px; }
+  .grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .btn { flex: 1 1 auto; }
+}
+</style>
+</head>
+<body>
+
+<!-- ───── 입장 화면 ───── -->
+<div id="lockScreen">
+  <div class="lock-logo">LOTV</div>
+  <div class="lock-sub">Lily of the Valley Snap</div>
+  <div class="lock-card">
+    <div class="lock-title">Staff Only</div>
+    <div class="lock-desc">워터마크 넣기 페이지입니다.<br>비밀번호를 입력해 주세요.</div>
+    <input type="password" class="lock-input" id="pwInput" maxlength="8"
+           placeholder="· · · ·" autocomplete="off" inputmode="numeric">
+    <button class="lock-btn" type="button" onclick="checkPassword()">입장</button>
+    <div class="lock-error" id="lockError"></div>
+  </div>
+</div>
+
+<!-- ───── 본문 ───── -->
+<div id="app">
+  <header class="app-head">
+    <div class="lock-logo">LOTV</div>
+    <div class="lock-sub">Watermark</div>
+  </header>
+
+  <div class="wrap">
+
+    <div class="panel">
+      <h2>워터마크 넣기</h2>
+      <p>사진을 고르면 LOTV 워터마크가 <b>어떤 기기로 찍은 사진이든 같은 자리·같은 크기</b>로 들어갑니다.</p>
+      <ul style="margin-top:8px;">
+        <li>아이폰 사진(3:4)은 그대로, 리코 등 카메라 사진(2:3)은 <b>아래 기준으로 위쪽만 잘라 3:4</b>로 맞춘 뒤 넣어요.</li>
+        <li>결과는 전부 1932×2576 크기로 똑같아져서 홈페이지 갤러리 칸·크게 보기 어디서든 위치가 안 달라져요. (가로 사진만 예외)</li>
+        <li>사진은 서버로 올라가지 않고 <b>이 기기 안에서만</b> 처리돼요.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <label class="drop" id="drop">
+        <div class="big">사진을 여기에 끌어다 놓거나 눌러서 고르세요</div>
+        <div class="small">여러 장 한꺼번에 가능 · JPG / PNG / HEIC</div>
+        <input type="file" id="fileInput" accept="image/*,.heic,.HEIC" multiple>
+      </label>
+
+      <div class="field">
+        <label for="optPrefix">파일 이름(홀 영문명)</label>
+        <input type="text" id="optPrefix" placeholder="예: eundeok" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="hint">소문자·하이픈으로 적으면 <b id="namePreview">lotv_01.jpg</b>, _02.jpg … 순서로 저장돼요.<br>
+          번호는 원본 파일 이름 순서예요. 01번(썸네일)으로 쓸 사진은 원본 파일 이름 앞에 <b>0_</b>을 붙이면 맨 앞으로 와요.</div>
+      </div>
+
+      <div class="btns">
+        <button class="btn" id="btnStart" type="button" disabled>워터마크 넣기</button>
+        <button class="btn line" id="btnZip" type="button" disabled>한 번에 받기 (ZIP)</button>
+        <button class="btn line" id="btnShare" type="button" disabled style="display:none;">휴대폰에 저장</button>
+        <button class="btn line" id="btnClear" type="button">목록 비우기</button>
+      </div>
+      <div class="progress" id="progress"><i></i></div>
+      <div class="notice" id="notice"></div>
+      <div class="summary" id="summary"></div>
+    </div>
+
+    <div class="panel">
+      <h2>결과 (홈페이지 갤러리 칸과 같은 모양)</h2>
+      <div class="grid" id="grid"><div class="empty">아직 고른 사진이 없어요.</div></div>
+    </div>
+
+    <div class="panel">
+      <h2>참고</h2>
+      <ol>
+        <li>한 촬영 건은 꼭 <b>한 번에 같이</b> 넣어 주세요. 번호가 이어서 매겨져요.</li>
+        <li>휴대폰에서는 '휴대폰에 저장'을 누르고 '이미지 저장'을 고르면 사진 앱에 바로 들어가요.</li>
+        <li>컴퓨터 크롬에서 아이폰 HEIC 사진이 안 열리면 잠시 기다리면 자동으로 변환해서 처리해요.</li>
+      </ol>
+    </div>
+
+  </div>
+</div>
+
+<div id="viewer" onclick="this.classList.remove('open')"><img alt=""></div>
+
+<script>
+/* ──────────────── 입장 ──────────────── */
+const PASS = '9933';   // ← 계약서·땡큐카드와 같은 비밀번호
+function checkPassword() {
+  const input = document.getElementById('pwInput');
+  if (input.value === PASS) {
+    document.getElementById('lockScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+  } else {
+    document.getElementById('lockError').textContent = '비밀번호가 올바르지 않습니다.';
+    input.value = '';
+    input.focus();
+  }
+}
+document.getElementById('pwInput').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') checkPassword();
+});
+
+/* 계약서 페이지(햄버거 메뉴) 안에서 열린 경우: 이미 로그인됐으므로 입장 화면 생략 */
+(function () {
+  try {
+    if (/[?&]embed=1/.test(location.search) && window.parent !== window && window.parent.LOTV_AUTHED === true) {
+      document.documentElement.classList.add('embedded');
+      window.addEventListener('DOMContentLoaded', function () {
+        document.getElementById('lockScreen').style.display = 'none';
+        document.getElementById('app').style.display = 'block';
+      });
+    }
+  } catch (e) {}
+})();
+</script>
+
+<script>
+/* ════════════════════════════════════════════════════════════
+   워터마크 기준 (워터마크\lotv_watermark.py v7 과 완전히 같음 — 바꾸지 말 것)
+   - 3:4보다 세로로 긴 사진(카메라 2:3)은 아래 기준으로 위쪽만 잘라 3:4
+   - 긴 변 2576px로 축소
+   - 갤러리 칸(3:4, 아래 기준) 너비의 17%, 가로 중앙
+   - 맨 아래에서 (칸 너비의 1/12 + 글씨 높이의 절반)만큼 위
+   - 불투명도 75%, JPG 품질 85
+   ════════════════════════════════════════════════════════════ */
+const WM_SRC      = 'watermark/lotv-watermark.png';
+const CELL_RATIO  = 3 / 4;
+const WIDTH_RATIO = 0.17;
+const OPACITY     = 0.75;
+const BOTTOM_GAP  = 0.5;
+const WIDTH_GAP   = 1 / 12;
+const MAX_SIDE    = 2576;
+const QUALITY     = 0.85;
+
+const $ = id => document.getElementById(id);
+const jobs = [];       // { file, el, status, blob, url, outName, kind }
+let running = false;
+let wmImg = null;
+
+function showNotice(msg) { $('notice').textContent = msg; $('notice').style.display = 'block'; }
+function hideNotice() { $('notice').style.display = 'none'; }
+
+/* ─── 파일 이름 ─── */
+function cleanPrefix() {
+  const v = ($('optPrefix').value || '').trim().toLowerCase()
+    .replace(/\s+/g, '-').replace(/[\\/:*?"<>|]/g, '');
+  return v || 'lotv';
+}
+function pad2(n) { return String(n).padStart(2, '0'); }
+$('optPrefix').addEventListener('input', () => {
+  $('namePreview').textContent = cleanPrefix() + '_01.jpg';
+  renumber();
+});
+
+/* ─── 파일 고르기 ─── */
+const drop = $('drop');
+$('fileInput').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
+
+function isImage(f) { return /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif)$/i.test(f.name); }
+function isHeic(f) { return /heic|heif/i.test(f.type) || /\.(heic|heif)$/i.test(f.name); }
+
+function addFiles(list) {
+  if (running) return;
+  const arr = Array.from(list || []).filter(isImage);
+  if (!arr.length) return;
+  for (const file of arr) {
+    if (jobs.some(j => j.file.name === file.name && j.file.size === file.size)) continue;
+    const el = document.createElement('div');
+    el.className = 'cell';
+    el.innerHTML = '<div class="ph"><div class="st">대기</div></div><div class="cap"></div><div class="tag"></div>';
+    jobs.push({ file, el, status: 'wait', blob: null, url: '', outName: '', kind: '' });
+  }
+  // 번호는 원본 파일 이름 순서 (파이썬 스크립트와 같은 정렬)
+  jobs.sort((a, b) => (a.file.name < b.file.name ? -1 : a.file.name > b.file.name ? 1 : 0));
+  // 이미 끝난 사진도 번호가 바뀔 수 있으므로 다시 대기로
+  jobs.forEach(j => { if (j.status === 'done') resetJob(j); });
+  const grid = $('grid');
+  grid.innerHTML = '';
+  jobs.forEach(j => grid.appendChild(j.el));
+  renumber();
+  refreshButtons();
+}
+
+function resetJob(j) {
+  if (j.url) URL.revokeObjectURL(j.url);
+  j.status = 'wait'; j.blob = null; j.url = '';
+  j.el.querySelector('.ph').innerHTML = '<div class="st">대기</div>';
+  j.el.querySelector('.tag').textContent = '';
+}
+
+function renumber() {
+  const pre = cleanPrefix();
+  let changed = false;
+  jobs.forEach((j, i) => {
+    const name = `${pre}_${pad2(i + 1)}.jpg`;
+    if (j.outName && j.outName !== name && j.status === 'done') changed = true;
+    j.outName = name;
+    const cap = j.el.querySelector('.cap');
+    cap.textContent = name;
+    cap.title = j.file.name;
+  });
+  if (changed) refreshButtons();
+}
+
+function refreshButtons() {
+  const done = jobs.filter(j => j.status === 'done').length;
+  const fail = jobs.filter(j => j.status === 'fail').length;
+  $('btnStart').disabled = running || !jobs.some(j => j.status === 'wait' || j.status === 'fail');
+  $('btnZip').disabled = running || !done;
+  $('btnShare').disabled = running || !done;
+  $('summary').textContent = jobs.length ? `전체 ${jobs.length}장 · 완료 ${done}장${fail ? ' · 실패 ' + fail + '장' : ''}` : '';
+}
+
+$('btnClear').addEventListener('click', () => {
+  if (running) return;
+  jobs.forEach(j => j.url && URL.revokeObjectURL(j.url));
+  jobs.length = 0;
+  $('grid').innerHTML = '<div class="empty">아직 고른 사진이 없어요.</div>';
+  hideNotice();
+  refreshButtons();
+});
+
+/* ─── 워터마크 이미지 ─── */
+function loadWatermark() {
+  if (wmImg) return Promise.resolve(wmImg);
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => { wmImg = im; res(im); };
+    im.onerror = () => rej(new Error('워터마크 파일을 못 불러왔어요. 인터넷 연결을 확인해 주세요.'));
+    im.src = WM_SRC;
+  });
+}
+
+/* 큰 그림을 작게 줄일 때 테두리가 깔끔하도록 반씩 나눠서 줄임 */
+function scaleDown(src, sw, sh, tw, th, sx = 0, sy = 0, cw = sw, ch = sh) {
+  // 첫 단계는 결과의 최대 2배(휴대폰 그림판 한도 1600만 화소 이내)까지만 — 리코 원본처럼 큰 사진도 휴대폰에서 안 멈추게
+  const f = Math.max(1, Math.min(cw / tw, ch / th, 2, Math.sqrt(16000000 / (tw * th))));
+  let w = Math.round(tw * f), h = Math.round(th * f);
+  let canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  let ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(src, sx, sy, cw, ch, 0, 0, w, h);
+  while (w / 2 >= tw && h / 2 >= th) {
+    const nw = Math.round(w / 2), nh = Math.round(h / 2);
+    const c2 = document.createElement('canvas');
+    c2.width = nw; c2.height = nh;
+    const x2 = c2.getContext('2d');
+    x2.imageSmoothingEnabled = true; x2.imageSmoothingQuality = 'high';
+    x2.drawImage(canvas, 0, 0, w, h, 0, 0, nw, nh);
+    canvas.width = 0; canvas.height = 0;
+    canvas = c2; w = nw; h = nh;
+  }
+  const out = document.createElement('canvas');
+  out.width = tw; out.height = th;
+  const o = out.getContext('2d');
+  o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high';
+  o.drawImage(canvas, 0, 0, w, h, 0, 0, tw, th);
+  canvas.width = 0; canvas.height = 0;
+  return out;
+}
+
+/* ─── 사진 열기 (회전 정보 반영) ─── */
+let heicLib = null;
+function loadHeicLib() {
+  if (heicLib) return heicLib;
+  heicLib = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
+    s.onload = () => res(window.heic2any);
+    s.onerror = () => { heicLib = null; rej(new Error('HEIC 변환 도구를 못 불러왔어요.')); };
+    document.head.appendChild(s);
+  });
+  return heicLib;
+}
+
+async function decode(blob) {
+  if ('createImageBitmap' in window) {
+    try { return await createImageBitmap(blob, { imageOrientation: 'from-image' }); } catch (e) {}
+  }
+  const url = URL.createObjectURL(blob);
+  try {
+    const im = new Image();
+    im.decoding = 'async';
+    await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = url; });
+    return im;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+async function openPhoto(file) {
+  try {
+    return await decode(file);
+  } catch (e) {
+    if (!isHeic(file)) throw new Error('사진을 열 수 없어요.');
+    const h2a = await loadHeicLib();
+    const jpg = await h2a({ blob: file, toType: 'image/jpeg', quality: 0.95 });
+    return await decode(Array.isArray(jpg) ? jpg[0] : jpg);
+  }
+}
+
+/* ─── 한 장 처리 (lotv_watermark.py apply() 와 같은 계산) ─── */
+async function processOne(job) {
+  const wm = await loadWatermark();
+  const src = await openPhoto(job.file);
+  const W0 = src.width, H0 = src.height;
+
+  // (v7) 3:4보다 세로로 긴 사진 → 아래 기준으로 위쪽만 잘라 3:4
+  let sx = 0, sy = 0, sw = W0, sh = H0;
+  let kind;
+  if (W0 / H0 < CELL_RATIO) {
+    sh = Math.round(W0 / CELL_RATIO);
+    sy = H0 - sh;
+    kind = '카메라 사진 → 3:4로 맞춤';
+  } else if (W0 > H0) {
+    kind = '가로 사진';
+  } else {
+    kind = '아이폰 사진 (3:4)';
+  }
+
+  // 긴 변 2576으로 축소 (크면 줄이고, 작으면 그대로)
+  const scale = Math.min(1, MAX_SIDE / Math.max(sw, sh));
+  const W = Math.max(1, Math.round(sw * scale));
+  const H = Math.max(1, Math.round(sh * scale));
+  const canvas = scaleDown(src, W0, H0, W, H, sx, sy, sw, sh);
+  if (src.close) src.close();
+
+  // 갤러리 칸(3:4, object-position: center bottom)에 보이는 영역
+  let cx, cy, cw, ch;
+  if (W / H > CELL_RATIO) { ch = H; cw = H * CELL_RATIO; cx = (W - cw) / 2; cy = 0; }
+  else { cw = W; ch = W / CELL_RATIO; cx = 0; cy = H - ch; }
+
+  const w = Math.floor(cw * WIDTH_RATIO);
+  const h = Math.floor(wm.naturalHeight * w / wm.naturalWidth);
+  const x = Math.floor(cx + (cw - w) / 2);
+  const y = Math.floor(cy + ch - h - h * BOTTOM_GAP - cw * WIDTH_GAP);
+
+  const wmSmall = scaleDown(wm, wm.naturalWidth, wm.naturalHeight, w, h);
+  const ctx = canvas.getContext('2d');
+  ctx.globalAlpha = OPACITY;
+  ctx.drawImage(wmSmall, x, y);
+  ctx.globalAlpha = 1;
+  wmSmall.width = 0; wmSmall.height = 0;
+
+  const blob = await new Promise((res, rej) =>
+    canvas.toBlob(b => b ? res(b) : rej(new Error('저장에 실패했어요.')), 'image/jpeg', QUALITY));
+  canvas.width = 0; canvas.height = 0;
+  return { blob, kind: `${kind} · ${W}×${H}` };
+}
+
+/* 크게 보기 — 계약서 화면 안에서는 바깥 화면 전체에 띄움 */
+function openViewer(url) {
+  let doc = document;
+  try { if (document.documentElement.classList.contains('embedded') && window.parent.document) doc = window.parent.document; } catch (e) {}
+  if (doc === document) {
+    const v = $('viewer'); v.querySelector('img').src = url; v.classList.add('open');
+    return;
+  }
+  const v = doc.createElement('div');
+  v.style.cssText = 'position:fixed;inset:0;background:rgba(20,18,16,.92);display:flex;align-items:center;justify-content:center;z-index:9999;cursor:zoom-out;padding:16px;';
+  const im = doc.createElement('img');
+  im.src = url;
+  im.style.cssText = 'max-width:100%;max-height:100%;object-fit:contain;';
+  v.appendChild(im);
+  v.onclick = () => v.remove();
+  doc.body.appendChild(v);
+}
+
+$('btnStart').addEventListener('click', async () => {
+  if (running) return;
+  running = true; hideNotice(); refreshButtons();
+  const todo = jobs.filter(j => j.status === 'wait' || j.status === 'fail');
+  const bar = $('progress'); bar.style.display = 'block';
+  let n = 0;
+  for (const job of todo) {
+    const ph = job.el.querySelector('.ph');
+    ph.innerHTML = '<div class="st">처리 중…</div>';
+    try {
+      const { blob, kind } = await processOne(job);
+      job.blob = blob; job.url = URL.createObjectURL(blob); job.status = 'done'; job.kind = kind;
+      ph.innerHTML = '';
+      const img = document.createElement('img');
+      img.src = job.url; img.alt = job.outName;
+      ph.appendChild(img);
+      ph.onclick = () => openViewer(job.url);
+      const tag = job.el.querySelector('.tag');
+      tag.innerHTML = '';
+      tag.appendChild(document.createTextNode(kind + ' · '));
+      const a = document.createElement('a');
+      a.className = 'dl'; a.textContent = '받기'; a.href = job.url; a.download = job.outName;
+      tag.appendChild(a);
+    } catch (e) {
+      job.status = 'fail';
+      ph.innerHTML = '<div class="st bad"></div>';
+      ph.querySelector('.st').textContent = (e && e.message) || '실패';
+      if (e && /워터마크 파일/.test(e.message)) { showNotice(e.message); }
+    }
+    n++;
+    bar.querySelector('i').style.width = Math.round(n / todo.length * 100) + '%';
+    refreshButtons();
+    await new Promise(r => setTimeout(r, 0));
+  }
+  running = false;
+  setTimeout(() => { bar.style.display = 'none'; bar.querySelector('i').style.width = '0'; }, 600);
+  refreshButtons();
+});
+
+/* ─── ZIP으로 한 번에 받기 (압축 없이 묶기만 — 사진은 이미 압축돼 있음) ─── */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+
+async function makeZip(files) {   // files: [{name, blob}]
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0;
+  const now = new Date();
+  const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  for (const f of files) {
+    const data = new Uint8Array(await f.blob.arrayBuffer());
+    const name = enc.encode(f.name);
+    const crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+    lh.setUint16(8, 0, true); lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true);
+    lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(lh, name, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, 0, true); ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true);
+    ch.setUint16(28, name.length, true); ch.setUint16(30, 0, true); ch.setUint16(32, 0, true);
+    ch.setUint16(34, 0, true); ch.setUint16(36, 0, true); ch.setUint32(38, 0, true); ch.setUint32(42, offset, true);
+    central.push(ch, name);
+    offset += 30 + name.length + data.length;
+  }
+  const cSize = central.reduce((s, p) => s + p.byteLength, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end], { type: 'application/zip' });
+}
+
+$('btnZip').addEventListener('click', async () => {
+  const done = jobs.filter(j => j.status === 'done');
+  if (!done.length) return;
+  $('btnZip').disabled = true;
+  try {
+    const zip = await makeZip(done.map(j => ({ name: j.outName, blob: j.blob })));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(zip);
+    a.download = cleanPrefix() + '.zip';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  } catch (e) {
+    showNotice('ZIP 만들기에 실패했어요. 사진별 \'받기\'로 받아 주세요.');
+  }
+  refreshButtons();
+});
+
+/* ─── 휴대폰: 공유 시트로 사진 앱에 저장 ─── */
+(function () {
+  try {
+    const test = new File([new Blob(['x'], { type: 'image/jpeg' })], 't.jpg', { type: 'image/jpeg' });
+    const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+    if (mobile && navigator.canShare && navigator.canShare({ files: [test] })) $('btnShare').style.display = '';
+  } catch (e) {}
+})();
+
+$('btnShare').addEventListener('click', async () => {
+  const done = jobs.filter(j => j.status === 'done');
+  if (!done.length) return;
+  const files = done.map(j => new File([j.blob], j.outName, { type: 'image/jpeg' }));
+  try {
+    await navigator.share({ files });
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    showNotice('한꺼번에 저장이 안 되면 사진을 눌러 크게 본 뒤 길게 눌러 저장하거나, 사진별 \'받기\'를 눌러 주세요.');
+  }
+});
+</script>
+
+</body>
+</html>

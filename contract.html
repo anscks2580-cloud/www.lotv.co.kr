@@ -1533,6 +1533,7 @@ body {
   <button type="button" class="drawer-item" data-view="calendar" onclick="showView('calendar')"><span class="num">03</span>예식 달력</button>
   <button type="button" class="drawer-item" data-view="thanks" onclick="showView('thanks')"><span class="num">04</span>Thank you 카드</button>
   <button type="button" class="drawer-item" data-view="vcam" onclick="showView('vcam')"><span class="num">05</span>빈티지캠 영상 변환</button>
+  <button type="button" class="drawer-item" data-view="wmark" onclick="showView('wmark')"><span class="num">06</span>워터마크 넣기</button>
   <div class="drawer-foot">
     <span>Staff Only</span>
     <button type="button" onclick="logout()">로그아웃</button>
@@ -1942,6 +1943,11 @@ body {
   <!-- ───── 5. 빈티지캠 영상 변환 ───── -->
   <div class="view" id="view-vcam">
     <iframe class="thanks-frame" id="vcamFrame" title="빈티지캠 영상 변환"></iframe>
+  </div>
+
+  <!-- ───── 6. 워터마크 넣기 ───── -->
+  <div class="view" id="view-wmark">
+    <iframe class="thanks-frame" id="wmarkFrame" title="워터마크 넣기"></iframe>
   </div>
 
 </div>
@@ -3100,7 +3106,8 @@ const VIEWS = {
   archive:  '계약서 보관함',
   calendar: '예식 달력',
   thanks:   'Thank you 카드',
-  vcam:     '빈티지캠 영상 변환'
+  vcam:     '빈티지캠 영상 변환',
+  wmark:    '워터마크 넣기'
 };
 let currentView = 'write';
 
@@ -3121,6 +3128,10 @@ function showView(name) {
     const fr = document.getElementById('vcamFrame');
     if (!fr.getAttribute('src')) fr.setAttribute('src', 'vintagecam.html?embed=1');
   }
+  if (name === 'wmark') {
+    const fr = document.getElementById('wmarkFrame');
+    if (!fr.getAttribute('src')) fr.setAttribute('src', 'watermark.html?embed=1');
+  }
   closeMenu();
   window.scrollTo(0, 0);
 }
@@ -3136,8 +3147,9 @@ function closeMenu() {
 
 // 땡큐카드 화면 높이 자동 맞춤
 setInterval(() => {
-  if (currentView !== 'thanks' && currentView !== 'vcam') return;
-  const fr = document.getElementById(currentView === 'vcam' ? 'vcamFrame' : 'thanksFrame');
+  const FRAMES = { thanks: 'thanksFrame', vcam: 'vcamFrame', wmark: 'wmarkFrame' };
+  if (!FRAMES[currentView]) return;
+  const fr = document.getElementById(FRAMES[currentView]);
   try {
     const h = fr.contentWindow.document.documentElement.scrollHeight;
     if (h && Math.abs(fr.offsetHeight - h) > 4) fr.style.height = h + 'px';
