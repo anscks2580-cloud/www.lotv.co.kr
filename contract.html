@@ -1803,6 +1803,8 @@ body {
       <select id="f_product">
         <option value="">선택해주세요</option>
         <option value="LOTV Signature Snap">LOTV Signature Snap</option>
+        <option value="LOTV Signature Snap (위드윤 제휴)">LOTV Signature Snap (위드윤 제휴)</option>
+        <option value="LOTV Signature Snap (네스트 호텔 제휴)">LOTV Signature Snap (네스트 호텔 제휴)</option>
         <option value="LOTV Signature Snap with Ricoh">LOTV Signature Snap with Ricoh</option>
         <option value="LOTV Signature Snap for Baby">LOTV Signature Snap for Baby</option>
         <option value="Polaroid &amp; iPhone Memory Package (Promotion)">Polaroid &amp; iPhone Memory Package (Promotion)</option>
@@ -2765,6 +2767,18 @@ document.getElementById('f_product').addEventListener('change', function() {
     baseOptionText = `- Polaroid Snap 폴라로이드 필름 5장/ 예식 주요 장면 중심 촬영
 - iPhone 및 Ricoh Camera 촬영/ 촬영 후 48시간 이내 원본 전체 전달/ 베스트컷 10장 보정 제공`;
     spec.value = STANDARD_SPECIAL;
+  } else if (this.value === 'LOTV Signature Snap (위드윤 제휴)') {
+    baseOptionText = `- Polaroid Snap 폴라로이드 필름 5장/ 예식 주요 장면 중심 촬영
+- iPhone 및 Ricoh Camera 촬영/ 촬영 후 48시간 이내 원본 전체 전달/ 베스트컷 10장 보정 제공
+- [위드윤 제휴] 폴라로이드 액자 무료 제공`;
+    spec.value = STANDARD_SPECIAL;
+  } else if (this.value === 'LOTV Signature Snap (네스트 호텔 제휴)') {
+    baseOptionText = `- Polaroid Snap 폴라로이드 필름 5장/ 예식 주요 장면 중심 촬영
+- iPhone 및 Ricoh Camera 촬영/ 촬영 후 48시간 이내 원본 전체 전달/ 베스트컷 10장 보정 제공
+- [네스트 호텔 제휴] 폴라로이드 액자 무료 제공 및 출장비 무료`;
+    spec.value = STANDARD_SPECIAL;
+    // 출장비 무료: 출장비 선택은 '선택 안 함'으로
+    if (typeof setTravel === 'function') setTravel('');
   } else if (this.value === 'LOTV Signature Snap with Ricoh') {
     baseOptionText = `- Ricoh High-end Camera 메인 촬영 / 예식 주요 장면 중심 촬영
 - Polaroid Snap 폴라로이드 필름 5장
