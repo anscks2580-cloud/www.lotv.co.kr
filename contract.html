@@ -3770,10 +3770,35 @@ function startSurveyListener() {
     if (currentView === 'archive') renderArchive();
   }, err => console.error('설문 불러오기 실패', err));
 }
-function surveyOf(c) { return c && c.signToken ? surveys[c.signToken] || null : null; }
+/* 설문 열쇠: 고객 동의 링크가 있으면 그 열쇠, 없으면(예전 방식 계약) 설문용 열쇠를 따로 만들어 씀 */
+function svTokenOf(c) { return (c && (c.signToken || c.surveyToken)) || ''; }
+function surveyOf(c) { const t = svTokenOf(c); return t ? surveys[t] || null : null; }
 function surveyState(c) { const s = surveyOf(c); return s ? (s.state === 'done' ? 'done' : 'draft') : ''; }
+/* 예전 방식 계약은 설문 링크를 처음 열 때 surveyKeys 문서를 만들어 둠 (예식 정보는 열 때마다 최신으로) */
+async function ensureSurveyToken(c) {
+  if (c.signToken) return c.signToken;
+  const token = c.surveyToken || makeToken();
+  const dateText = c.date ? `${c.date.replace(/-/g, '.')} (${dowOf(c.date)})${c.time ? ' ' + c.time : ''}` : '';
+  const doc = {
+    contractId: c.id,
+    view: { dateText, venue: c.venue || '', address: c.address || '' },
+    names: { bride: (c.bride && c.bride.name) || c.name || '', groom: (c.groom && c.groom.name) || '' },
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  };
+  if (c.date) {
+    const exp = new Date(c.date + 'T00:00:00+09:00');
+    exp.setDate(exp.getDate() + 31);
+    doc.expireAt = firebase.firestore.Timestamp.fromDate(exp);
+  }
+  await db.collection('surveyKeys').doc(token).set(doc, { merge: true });
+  if (!c.surveyToken) {
+    await db.collection('contracts').doc(c.id).set({ surveyToken: token }, { merge: true });
+    c.surveyToken = token;
+  }
+  return token;
+}
 function surveyMark(c) {
-  if (c.signState !== 'agreed' || c.status === 'fail') return '';
+  if (c.status === 'fail') return '';
   const s = surveyState(c);
   if (s === 'done') return '<span class="sign-mark good">설문 완료</span>';
   if (s === 'draft') return '<span class="sign-mark">설문 작성 중</span>';
@@ -3786,8 +3811,11 @@ function surveyUrlOf(token) {
 function surveyMsgOf(name, url) {
   return `[LOTV 예식 전 설문]\n${name ? name + '님, ' : ''}안녕하세요. LOTV SNAP입니다.\n예식이 한 달 앞으로 다가왔어요.\n더 예쁜 하루를 담기 위해 아래 링크에서 간단한 설문을 작성해 주세요. (약 3분)\n\n${url}\n\n작성 중에도 자동으로 임시저장되고, 예식 1~2일 전까지 언제든 수정하실 수 있어요.`;
 }
-function openSurveyLinkBox(c) {
-  const url = surveyUrlOf(c.signToken);
+async function openSurveyLinkBox(c) {
+  let token;
+  try { token = await ensureSurveyToken(c); }
+  catch (e) { alert('설문 링크를 만들지 못했습니다: ' + e.message); return; }
+  const url = surveyUrlOf(token);
   linkBoxData = { url, msg: surveyMsgOf(c.name || '', url) };
   document.getElementById('lkTitle').textContent = '예식 전 설문 링크';
   const s = surveyState(c);
@@ -3958,7 +3986,7 @@ function renderArchive() {
     if (archiveFilter === 'signwait') { if (c.signState !== 'waiting') return false; }
     else if (archiveFilter === 'signed') { if (c.signState !== 'agreed') return false; }
     else if (archiveFilter === 'unpaid') { if (!isUnpaid(c)) return false; }
-    else if (archiveFilter === 'svwait') { if (!(c.signState === 'agreed' && c.status !== 'fail' && surveyState(c) !== 'done')) return false; }
+    else if (archiveFilter === 'svwait') { if (!(c.status !== 'fail' && surveyState(c) !== 'done')) return false; }
     else if (archiveFilter !== 'all' && (c.status || 'pending') !== archiveFilter) return false;
     if (!showPast && c.date && c.date < today && !q) return false;
     if (q && !compact((c.name || '') + (c.venue || '') + codeOf(c.date)).includes(q)) return false;
@@ -4055,8 +4083,8 @@ function itemHtml(c) {
           <button type="button" class="primary" data-act="save">수정 저장</button>
           ${c.signToken && c.signState === 'waiting' ? '<button type="button" data-act="copyLink">동의 링크 보기</button>' : ''}
           ${c.signToken && c.signState === 'agreed' ? '<button type="button" data-act="pushLinkImg">고객 링크에 반영</button><button type="button" data-act="copyLink">고객 링크 보기</button>' : ''}
-          ${c.signToken && surveyOf(c) ? '<button type="button" class="primary" data-act="survey">설문 보기</button>' : ''}
-          ${c.signToken ? '<button type="button" data-act="surveyLink">설문 링크</button>' : ''}
+          ${surveyOf(c) ? '<button type="button" class="primary" data-act="survey">설문 보기</button>' : ''}
+          ${c.status !== 'fail' ? '<button type="button" data-act="surveyLink">설문 링크</button>' : ''}
           <button type="button" data-act="replaceImg">이미지 교체</button>
           <button type="button" class="danger" data-act="delete">삭제</button>
         </div>

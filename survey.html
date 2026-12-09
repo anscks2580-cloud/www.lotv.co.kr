@@ -808,7 +808,7 @@ async function submit() {
 /* ───────── 10. 끝 ───────── */
 function showDone(fresh) {
   const b = st.names.bride, g = st.names.groom;
-  $('doneTitle').innerHTML = (b && g ? `${esc(b)} · ${esc(g)}님<br>` : '') + (fresh ? '설문 작성이 끝났어요' : '설문을 작성해 주셨어요');
+  $('doneTitle').innerHTML = (b && g ? `${esc(b)} · ${esc(g)}님<br>` : b ? `${esc(b)}님<br>` : '') + (fresh ? '설문 작성이 끝났어요' : '설문을 작성해 주셨어요');
   $('nextList').innerHTML =
     `<div class="next-item" style="animation:up .6s 1.9s var(--ease) both"><div class="ni">📷</div><div><b>예식 1~2일 전에 LOTV가 확인해요</b><span>적어 주신 내용을 바탕으로 두 분의 하루를 준비할게요.</span></div></div>` +
     `<div class="next-item" style="animation:up .6s 2.08s var(--ease) both"><div class="ni">✎</div><div><b>그 전까지 언제든 수정할 수 있어요</b><span>바뀐 내용이 생기면 이 링크에서 '답변 수정하기'를 눌러 주세요.</span></div></div>`;
@@ -861,7 +861,7 @@ function fillHello() {
   const p = parseDT(st.view.dateText);
   let left = null;
   if (p) { const t = new Date(); t.setHours(0, 0, 0, 0); left = Math.round((p.date - t) / 86400000); }
-  $('helloTitle').innerHTML = (b && g ? `${esc(b)} · ${esc(g)}님<br>` : '') +
+  $('helloTitle').innerHTML = (b && g ? `${esc(b)} · ${esc(g)}님<br>` : b ? `${esc(b)}님<br>` : '') +
     (left != null && left >= 0 && left <= 45 ? '예식이 얼마 남지 않았어요' : '예식 전 몇 가지만 여쭤볼게요');
   if (p) {
     $('helloDday').style.display = '';
@@ -890,15 +890,23 @@ async function init() {
   }
   if (!/^[A-Za-z0-9]{20,64}$/.test(token)) { showState('링크가 올바르지 않아요.<br>LOTV에서 받은 링크를 다시 확인해 주세요.'); return; }
   try {
-    let snap;
-    try { snap = await db.collection('signRequests').doc(token).get(); }
-    catch (e) { if (e && e.code === 'permission-denied') { showState(EXPIRED_MSG); return; } throw e; }
-    if (!snap.exists) { showState('만료되었거나 더 이상 사용할 수 없는 링크예요.<br>LOTV 카카오톡으로 문의해 주세요.'); return; }
-    const req = snap.data();
+    // 계약서 동의 링크의 열쇠 → 없으면 설문 전용 열쇠(예전 방식 계약)
+    const tryGet = async col => {
+      try { const s = await db.collection(col).doc(token).get(); return s.exists ? s.data() : null; }
+      catch (e) { if (e && e.code === 'permission-denied') return null; throw e; }
+    };
+    let req = await tryGet('signRequests'), names = null;
+    if (req) {
+      const c = req.checks && !Array.isArray(req.checks) ? req.checks : null;
+      if (c) names = { bride: (c.bride && c.bride.name) || '', groom: (c.groom && c.groom.name) || '' };
+    } else {
+      req = await tryGet('surveyKeys');
+      if (req && req.names) names = { bride: req.names.bride || '', groom: req.names.groom || '' };
+    }
+    if (!req) { showState(EXPIRED_MSG); return; }
     if (req.expireAt && req.expireAt.toDate && req.expireAt.toDate() < new Date()) { showState(EXPIRED_MSG); return; }
     st.view = req.view || {};
-    const c = req.checks && !Array.isArray(req.checks) ? req.checks : null;
-    if (c) st.names = { bride: (c.bride && c.bride.name) || '', groom: (c.groom && c.groom.name) || '' };
+    if (names) st.names = names;
 
     const sv = await db.collection('surveys').doc(token).get();
     if (sv.exists) {

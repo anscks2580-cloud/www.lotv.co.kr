@@ -52,11 +52,22 @@ service cloud.firestore {
     // 예식 전 설문 (survey.html) — 문서 이름 = 고객 동의 링크의 열쇠(token)
     // · 고객: 동의 링크가 살아 있는 동안(예식 후 30일까지) 자기 설문만 열람 · 임시저장 · 수정
     // · 직원: 전체 목록 보기 · 지우기
+    // 설문 전용 열쇠 — 고객 동의 링크가 없는 예전 방식 계약용 (직원이 만들고, 고객은 열쇠를 아는 한 건만 열람)
+    match /surveyKeys/{token} {
+      allow get: if isStaff()
+        || !('expireAt' in resource.data)
+        || request.time < resource.data.expireAt;
+      allow list, create, update, delete: if isStaff();
+    }
+
     match /surveys/{token} {
+      // 동의 링크 또는 설문 전용 열쇠가 살아 있는지 (예식 후 30일까지)
+      function aliveIn(col) {
+        let p = /databases/$(database)/documents/$(col)/$(token);
+        return exists(p) && (!('expireAt' in get(p).data) || request.time < get(p).data.expireAt);
+      }
       function linkAlive() {
-        return exists(/databases/$(database)/documents/signRequests/$(token))
-          && (!('expireAt' in get(/databases/$(database)/documents/signRequests/$(token)).data)
-              || request.time < get(/databases/$(database)/documents/signRequests/$(token)).data.expireAt);
+        return aliveIn('signRequests') || aliveIn('surveyKeys');
       }
       allow get: if isStaff() || linkAlive();
       allow list, delete: if isStaff();
