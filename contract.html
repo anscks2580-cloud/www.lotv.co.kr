@@ -2811,7 +2811,7 @@ function updateOptionField() {
 }
 
 /* 기본 특약 — 홈페이지 이용 규정(policy.html) 내용을 그대로 옮김 */
-const STANDARD_SPECIAL = `1. 계약은 계약금 10만 원 입금 후 확정되며, 잔금은 예식 1달 전에 정산하며, 해당일에 별도 안내합니다. 잔금 결제 이후 현금영수증 발행이 가능합니다.
+const STANDARD_SPECIAL = `1. 계약은 계약금 10만 원 입금 후 확정되며, 잔금은 본식 30일 전에 정산하며, 해당일에 별도 안내합니다. 잔금 결제 이후 현금영수증 발행이 가능합니다.
 
 2. 계약금은 입금일로부터 7일 이내 취소 시 전액 환불되며, 7일이 지나면 환불되지 않습니다. 잔금은 예식 30일 전부터 15일 전까지 취소 시 50%, 14일 전부터 4일 전까지 취소 시 30% 환불되며, 예식 3일 전부터 당일까지는 환불되지 않습니다.
 
@@ -2883,7 +2883,7 @@ function payTextOf(priceStr) {
   const dep = depositOf({ price: priceStr });
   const bal = Math.max(price - dep, 0);
   if (!bal) return `계약금 ${won(dep)} (전액)`;
-  return `계약금 ${won(dep)} / 잔금 ${won(bal)} (잔금은 예식 1달 전 정산)`;
+  return `계약금 ${won(dep)} / 잔금 ${won(bal)} (잔금은 본식 30일 전 정산)`;
 }
 
 /* 폼 → 계약서에 들어갈 글자들 (고객 동의 링크에도 그대로 넘어감) */
@@ -3317,23 +3317,20 @@ function balanceOf(c) { return Math.max(priceNum(c.price) - depositOf(c), 0); }
 function sumDeposit(list) { return list.filter(c => c.status !== 'fail').reduce((s, c) => s + depositOf(c), 0); }
 function sumBalance(list) { return list.filter(c => c.status !== 'fail').reduce((s, c) => s + balanceOf(c), 0); }
 /* 잔금 정산일 — 계약마다 기준이 다름
-   · 2026-12-09부터 새로 만든 계약(payRule: 'month'): 예식 1달 전 같은 날짜 (그 달에 없는 날이면 그 달 말일)
+   · 2026-12-09부터 새로 만든 계약(payRule: 'month'): 본식 30일 전
    · 그 전 계약(payRule 없음): 예식이 속한 주(월~일)의 전주 금요일 (토요일 예식이면 8일 전, 일요일 예식이면 9일 전) */
 const PAY_RULE_NEW = 'month';
 function noticeDateOf(date, rule) {
   if (!date) return '';
   const d = new Date(date + 'T00:00:00');
   if (rule === PAY_RULE_NEW) {
-    const day = d.getDate();
-    d.setDate(1); d.setMonth(d.getMonth() - 1);
-    const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-    d.setDate(Math.min(day, last));
+    d.setDate(d.getDate() - 30);
   } else {
     d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 3);
   }
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 }
-function payRuleText(c) { return c && c.payRule === PAY_RULE_NEW ? '1달 전 기준' : '전주 금요일 기준'; }
+function payRuleText(c) { return c && c.payRule === PAY_RULE_NEW ? '30일 전 기준' : '전주 금요일 기준'; }
 function shortDate(date) { return date ? `${date.slice(5, 7)}.${date.slice(8, 10)}(${dowOf(date)})` : ''; }
 /* 지금 잔금 안내·확인할 예식: 계약완 + 잔금 남음 + 안 받음 + 안내일이 지났고 예식 전 (예식 지났는데 못 받은 것도 포함) */
 function payDueList() {
