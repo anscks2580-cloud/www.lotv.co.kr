@@ -3809,7 +3809,7 @@ function surveyUrlOf(token) {
   return `${base}/survey.html?k=${token}`;
 }
 function surveyMsgOf(name, url) {
-  return `[LOTV 예식 전 설문]\n${name ? name + '님, ' : ''}안녕하세요. LOTV SNAP입니다.\n예식이 한 달 앞으로 다가왔어요.\n더 예쁜 하루를 담기 위해 아래 링크에서 간단한 설문을 작성해 주세요. (약 3분)\n\n${url}\n\n작성 중에도 자동으로 임시저장되고, 예식 1~2일 전까지 언제든 수정하실 수 있어요.`;
+  return `[LOTV 예식 전 설문]\n${name ? name + '님, ' : ''}안녕하세요. LOTV SNAP입니다.\n예식이 얼마 남지 않았어요.\n더 예쁜 하루를 담기 위해 아래 링크에서 간단한 설문을 작성해 주세요. (약 3분)\n\n${url}\n\n작성 중에도 자동으로 임시저장되고, 예식 1~2일 전까지 언제든 수정하실 수 있어요.`;
 }
 async function openSurveyLinkBox(c) {
   let token;
@@ -3821,7 +3821,7 @@ async function openSurveyLinkBox(c) {
   const s = surveyState(c);
   document.getElementById('lkHead').textContent = (c.name ? c.name + '님 ' : '') +
     (s === 'done' ? '설문 작성이 끝났습니다. 같은 링크에서 고객이 수정할 수 있어요.' : s === 'draft' ? '설문을 작성하는 중입니다 (임시저장).' : '아직 설문을 열지 않았습니다.') +
-    '\n예식 한 달 전에 아래 안내 문구를 복사해 카카오톡으로 보내 주세요.';
+    '\n아래 안내 문구를 복사해 카카오톡으로 보내 주세요.';
   document.getElementById('lkUrl').textContent = url;
   document.getElementById('lkMsg').textContent = linkBoxData.msg;
   document.getElementById('linkBox').classList.add('open');
