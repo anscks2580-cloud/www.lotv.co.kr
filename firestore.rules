@@ -1,0 +1,80 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 직원 계정(staff@lotv.co.kr)으로 로그인했는지
+    function isStaff() {
+      return request.auth != null && request.auth.token.email == 'staff@lotv.co.kr';
+    }
+
+    // 잔금 알림용 계정(notify@lotv.co.kr) — 보관함 읽기만 가능
+    function isNotify() {
+      return request.auth != null && request.auth.token.email == 'notify@lotv.co.kr';
+    }
+
+    // 계약서 보관함 · 달력 — 직원만 (알림용 계정은 읽기만)
+    match /contracts/{id} {
+      allow read: if isStaff() || isNotify();
+      allow write: if isStaff();
+    }
+
+    // 계약서 이미지 — 직원만
+    match /contractImages/{id} {
+      allow read, write: if isStaff();
+    }
+
+    // 고객 동의 링크
+    // · 고객: 링크 주소를 아는 계약서 한 건만 열람 (목록 조회 불가, 예식 후 30일까지)
+    // · 고객: 동의 전인 경우에 한 번만, 동의 관련 칸만 저장 가능
+    // · 직원: 만들기 · 지우기 · 보관함으로 옮기기
+    match /signRequests/{token} {
+      // 예식 후 30일(expireAt)이 지나면 고객은 열 수 없음
+      allow get: if isStaff()
+        || !('expireAt' in resource.data)
+        || request.time < resource.data.expireAt;
+      allow list, create, delete: if isStaff();
+      allow update: if isStaff() || (
+        resource.data.agreed == false
+        && (!('expireAt' in resource.data) || request.time < resource.data.expireAt)
+        && request.resource.data.agreed == true
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['agreed', 'agreeName', 'agreedAt', 'agreedLocal', 'checks', 'image'])
+        && request.resource.data.agreedAt == request.time
+        && request.resource.data.agreeName is string
+        && request.resource.data.agreeName.size() > 0
+        && request.resource.data.agreeName.size() <= 40
+        && request.resource.data.image is string
+        && request.resource.data.image.size() < 950000
+      );
+    }
+
+    // 예식 전 설문 (survey.html) — 문서 이름 = 고객 동의 링크의 열쇠(token)
+    // · 고객: 동의 링크가 살아 있는 동안(예식 후 30일까지) 자기 설문만 열람 · 임시저장 · 수정
+    // · 직원: 전체 목록 보기 · 지우기
+    match /surveys/{token} {
+      function linkAlive() {
+        return exists(/databases/$(database)/documents/signRequests/$(token))
+          && (!('expireAt' in get(/databases/$(database)/documents/signRequests/$(token)).data)
+              || request.time < get(/databases/$(database)/documents/signRequests/$(token)).data.expireAt);
+      }
+      allow get: if isStaff() || linkAlive();
+      allow list, delete: if isStaff();
+      allow create, update: if isStaff() || (
+        linkAlive()
+        && request.resource.data.keys().hasOnly(['answers', 'state', 'step', 'updatedAt', 'submittedAt'])
+        && request.resource.data.answers is map
+        && request.resource.data.answers.size() <= 20
+        && request.resource.data.state in ['draft', 'done']
+        && request.resource.data.step is string
+        && request.resource.data.step.size() <= 20
+        && request.resource.data.updatedAt == request.time
+      );
+    }
+
+    // 그 밖의 모든 경로는 막음
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

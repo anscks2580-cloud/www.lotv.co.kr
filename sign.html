@@ -247,6 +247,9 @@ body { background: var(--warm-white); color: var(--ink); font-family: 'Noto Sans
 .next-item b { font-size: 14.5px; }
 .acct-copy { margin: 6px 0 4px; padding: 8px 10px; }
 .stage:has(.screen[data-s="done"].on) { padding-bottom: 30px; }
+a.next-item.sv-go { text-decoration: none; color: inherit; border: 1.5px solid var(--accent-light); }
+a.next-item.sv-go em { display: block; margin-top: 8px; font-style: normal; font-size: 13.5px; font-weight: 500; color: var(--accent); }
+a.next-item.sv-go:active { transform: scale(.98); }
 </style>
 </head>
 <body>
@@ -861,6 +864,7 @@ async function submit() {
 }
 
 /* ───────── 6. 끝 ───────── */
+function surveyUrl() { return DEMO ? 'survey.html?demo=1' : `survey.html?k=${encodeURIComponent(token)}`; }
 function showDone(names) {
   const b = names ? names.bride : st.bride.name, g = names ? names.groom : st.groom.name;
   $('doneTitle').innerHTML = b && g ? `${esc(b)} · ${esc(g)}님<br>계약서 작성이 끝났어요` : '계약서 작성이 끝났어요';
@@ -869,7 +873,7 @@ function showDone(names) {
     `<div class="next-item" style="animation:up .6s 1.9s var(--ease) both"><div class="ni">🤍</div><div style="flex:1;min-width:0"><b>계약금 입금 후 예약이 확정돼요</b>` +
       (acct ? `<div class="acct-copy" onclick="F.copyAcct(this.querySelector('.cp'))"><span class="num">${esc(acct)}</span><button type="button" class="cp">복사</button></div>` : '') +
       `<span>입금이 확인되면 따로 연락드릴게요.</span></div></div>` +
-    `<div class="next-item" style="animation:up .6s 2.08s var(--ease) both"><div class="ni">✉︎</div><div><b>식 한 달 전 설문지를 보내 드립니다</b><span>원하시는 장면과 동선을 여쭤보는 간단한 설문이에요.</span></div></div>`;
+    `<a class="next-item sv-go" href="${esc(surveyUrl())}" style="animation:up .6s 2.08s var(--ease) both"><div class="ni">✉︎</div><div style="flex:1;min-width:0"><b>예식 전 설문, 지금 바로 작성할 수 있어요</b><span>식 한 달 전에도 다시 보내 드려요. 미리 써 두셔도 되고, 예식 전까지 언제든 수정할 수 있어요.</span><em>설문 작성하기 ›</em></div></a>`;
   $('doneImgBox').classList.remove('on'); $('viewBtn').classList.remove('on');
   if (st.image) { $('doneImg').src = st.image; $('viewBtn').style.display = ''; }
   else $('viewBtn').style.display = 'none';

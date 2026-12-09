@@ -1329,6 +1329,17 @@ body {
 }
 #linkBox.open { display: flex; }
 #linkBox .cf-card { max-width: 420px; }
+/* 예식 전 설문 보기 */
+#svBox { position: fixed; inset: 0; z-index: 1850; background: rgba(28,26,23,0.45); display: none; align-items: center; justify-content: center; padding: 20px; }
+#svBox.open { display: flex; }
+#svBox .cf-card { max-width: 460px; width: 100%; max-height: 88vh; display: flex; flex-direction: column; }
+.sv-list { overflow-y: auto; margin-top: 6px; border-top: 0.5px solid var(--border); }
+.sv-row { display: flex; gap: 12px; padding: 9px 0; border-bottom: 0.5px solid var(--border); font-size: 12.5px; line-height: 1.65; }
+.sv-row .k { flex: 0 0 92px; color: var(--accent); }
+.sv-row .v { flex: 1; color: var(--ink); white-space: pre-line; word-break: break-all; }
+.sv-row .v a { color: var(--ink); }
+.sv-row .v.empty { color: var(--accent-light); }
+.sign-mark.sv-none { border-style: dashed; }
 .lk-url {
   margin-top: 14px;
   padding: 10px 12px;
@@ -1930,6 +1941,7 @@ body {
         <button type="button" class="chip-btn" data-filter="signwait">동의 대기</button>
         <button type="button" class="chip-btn" data-filter="signed">고객 동의</button>
         <button type="button" class="chip-btn" data-filter="unpaid">잔금 미수</button>
+        <button type="button" class="chip-btn" data-filter="svwait">설문 미완료</button>
         <button type="button" class="chip-btn" data-filter="deleted">삭제된 계약서</button>
         <input type="text" class="search-input" id="archiveSearch" placeholder="이름 · 홀 검색">
       </div>
@@ -1989,7 +2001,7 @@ body {
 <!-- ───── 고객 동의 링크 ───── -->
 <div id="linkBox" onclick="if(event.target===this)closeLinkBox()">
   <div class="cf-card green">
-    <div class="cf-title">고객 동의 링크</div>
+    <div class="cf-title" id="lkTitle">고객 동의 링크</div>
     <div class="cf-msg" id="lkHead"></div>
     <div class="lk-url" id="lkUrl"></div>
     <div class="lk-msg" id="lkMsg"></div>
@@ -1997,6 +2009,19 @@ body {
       <button type="button" onclick="closeLinkBox()">닫기</button>
       <button type="button" onclick="copyLinkOnly()">링크만 복사</button>
       <button type="button" class="ok" onclick="copyLinkMsg()">안내 문구 복사</button>
+    </div>
+  </div>
+</div>
+
+<!-- ───── 예식 전 설문 보기 ───── -->
+<div id="svBox" onclick="if(event.target===this)closeSvBox()">
+  <div class="cf-card green">
+    <div class="cf-title" id="svTitle">예식 전 설문</div>
+    <div class="cf-msg" id="svHead"></div>
+    <div class="sv-list" id="svList"></div>
+    <div class="cf-btns">
+      <button type="button" onclick="closeSvBox()">닫기</button>
+      <button type="button" class="ok" onclick="copySvText()">내용 복사</button>
     </div>
   </div>
 </div>
@@ -3414,6 +3439,7 @@ function startContractsListener() {
     return;
   }
   startSignListener();
+  startSurveyListener();
   db.collection('contracts').onSnapshot(snap => {
     const all = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
     contracts = all.filter(c => !c.deleted);
@@ -3568,6 +3594,7 @@ function signMsgOf(name, url) {
 let linkBoxData = { url: '', msg: '' };
 function openLinkBox(name, url, isNew, isOverwrite) {
   linkBoxData = { url, msg: signMsgOf(name, url) };
+  document.getElementById('lkTitle').textContent = '고객 동의 링크';
   document.getElementById('lkHead').textContent = isOverwrite
     ? `${name ? name + '님 ' : ''}기존 계약서를 새 내용으로 덮어썼습니다. ('동의 대기')\n링크 주소는 전에 보낸 것과 같고, 내용만 새 계약서로 바뀌었습니다.\n고객에게 다시 동의·서명해 달라고 안내해 주세요.`
     : isNew
@@ -3732,6 +3759,91 @@ async function createSignLink() {
   }
 }
 
+/* ─── 예식 전 설문 (survey.html) ───
+   고객 동의 링크와 같은 열쇠(signToken)로 surveys 문서에 저장됨 */
+let surveys = {};
+function startSurveyListener() {
+  if (!FB_READY) return;
+  db.collection('surveys').onSnapshot(snap => {
+    surveys = {};
+    snap.docs.forEach(d => { surveys[d.id] = d.data(); });
+    if (currentView === 'archive') renderArchive();
+  }, err => console.error('설문 불러오기 실패', err));
+}
+function surveyOf(c) { return c && c.signToken ? surveys[c.signToken] || null : null; }
+function surveyState(c) { const s = surveyOf(c); return s ? (s.state === 'done' ? 'done' : 'draft') : ''; }
+function surveyMark(c) {
+  if (c.signState !== 'agreed' || c.status === 'fail') return '';
+  const s = surveyState(c);
+  if (s === 'done') return '<span class="sign-mark good">설문 완료</span>';
+  if (s === 'draft') return '<span class="sign-mark">설문 작성 중</span>';
+  return '<span class="sign-mark sv-none">설문 전</span>';
+}
+function surveyUrlOf(token) {
+  const base = /(^|\.)lotv\.co\.kr$/.test(location.hostname) ? location.origin : 'https://www.lotv.co.kr';
+  return `${base}/survey.html?k=${token}`;
+}
+function surveyMsgOf(name, url) {
+  return `[LOTV 예식 전 설문]\n${name ? name + '님, ' : ''}안녕하세요. LOTV SNAP입니다.\n예식이 한 달 앞으로 다가왔어요.\n더 예쁜 하루를 담기 위해 아래 링크에서 간단한 설문을 작성해 주세요. (약 3분)\n\n${url}\n\n작성 중에도 자동으로 임시저장되고, 예식 1~2일 전까지 언제든 수정하실 수 있어요.`;
+}
+function openSurveyLinkBox(c) {
+  const url = surveyUrlOf(c.signToken);
+  linkBoxData = { url, msg: surveyMsgOf(c.name || '', url) };
+  document.getElementById('lkTitle').textContent = '예식 전 설문 링크';
+  const s = surveyState(c);
+  document.getElementById('lkHead').textContent = (c.name ? c.name + '님 ' : '') +
+    (s === 'done' ? '설문 작성이 끝났습니다. 같은 링크에서 고객이 수정할 수 있어요.' : s === 'draft' ? '설문을 작성하는 중입니다 (임시저장).' : '아직 설문을 열지 않았습니다.') +
+    '\n예식 한 달 전에 아래 안내 문구를 복사해 카카오톡으로 보내 주세요.';
+  document.getElementById('lkUrl').textContent = url;
+  document.getElementById('lkMsg').textContent = linkBoxData.msg;
+  document.getElementById('linkBox').classList.add('open');
+}
+function fmtStamp(t) {
+  if (!t || !t.toDate) return '';
+  const d = t.toDate();
+  return `${d.getMonth() + 1}.${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+function surveyRows(a) {
+  a = a || {};
+  const arrive = (() => { const m = String(a.arrive || '').match(/^(\d{2}):(\d{2})/); if (!m) return ''; const h = +m[1], mi = +m[2]; return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시${mi ? ' ' + mi + '분' : ''}`; })();
+  return [
+    ['모바일 청첩장', a.inviteNone ? '아직 없음' : (a.invite || ''), true],
+    ['예식 정보 확인', a.inviteOk ? '청첩장과 같음' : ''],
+    ['얼굴 방향', a.face === '상관없음' ? '상관없음' : a.face ? a.face + ' 얼굴' : ''],
+    ['식 특이사항', [(a.specials || []).join(', '), String(a.specialNote || '').trim()].filter(Boolean).join('\n')],
+    ['선택 이유', String(a.reason || '').trim()],
+    ['본식스냅 / DVD', a.snap || ''],
+    ['드레스', a.dress || ''],
+    ['헤어 · 메이크업', a.hair || ''],
+    ['플래너', a.planner || '없음'],
+    ['홀 도착 시간', arrive],
+    ['리뷰 이벤트', a.review || ''],
+    ['신부님 인스타', a.insta ? '@' + a.insta : '없음', false, a.insta ? 'https://www.instagram.com/' + encodeURIComponent(a.insta) + '/' : '']
+  ];
+}
+let svCopyText = '';
+function openSvBox(c) {
+  const s = surveyOf(c);
+  if (!s) { toast('아직 작성한 설문이 없습니다'); return; }
+  document.getElementById('svTitle').textContent = `예식 전 설문 · ${c.name || ''}`;
+  document.getElementById('svHead').textContent =
+    `${prettyDate(c.date)} ${c.time || ''}${c.venue ? ' · ' + c.venue : ''}\n` +
+    (s.state === 'done' ? `작성 완료 ${fmtStamp(s.submittedAt)}` : '작성 중 (임시저장)') +
+    (s.updatedAt ? ` · 마지막 수정 ${fmtStamp(s.updatedAt)}` : '');
+  const rows = surveyRows(s.answers);
+  document.getElementById('svList').innerHTML = rows.map(([k, v, isLink, href]) => {
+    const link = isLink && /^https?:\/\//i.test(v) ? v : href;
+    const body = !v ? '<span class="v empty">미입력</span>'
+      : link ? `<span class="v"><a href="${escHtml(link)}" target="_blank" rel="noopener">${escHtml(v)}</a></span>`
+      : `<span class="v">${escHtml(v)}</span>`;
+    return `<div class="sv-row"><span class="k">${escHtml(k)}</span>${body}</div>`;
+  }).join('');
+  svCopyText = `[${c.name || ''} 예식 전 설문]\n${prettyDate(c.date)} ${c.time || ''} ${c.venue || ''}\n\n` + rows.map(([k, v]) => `${k}: ${v || '-'}`).join('\n');
+  document.getElementById('svBox').classList.add('open');
+}
+function closeSvBox() { document.getElementById('svBox').classList.remove('open'); }
+async function copySvText() { await copyText(svCopyText); toast('설문 내용을 복사했습니다'); }
+
 /* 고객이 동의한 계약서를 보관함으로 옮기기 */
 const syncing = new Set();
 function startSignListener() {
@@ -3846,6 +3958,7 @@ function renderArchive() {
     if (archiveFilter === 'signwait') { if (c.signState !== 'waiting') return false; }
     else if (archiveFilter === 'signed') { if (c.signState !== 'agreed') return false; }
     else if (archiveFilter === 'unpaid') { if (!isUnpaid(c)) return false; }
+    else if (archiveFilter === 'svwait') { if (!(c.signState === 'agreed' && c.status !== 'fail' && surveyState(c) !== 'done')) return false; }
     else if (archiveFilter !== 'all' && (c.status || 'pending') !== archiveFilter) return false;
     if (!showPast && c.date && c.date < today && !q) return false;
     if (q && !compact((c.name || '') + (c.venue || '') + codeOf(c.date)).includes(q)) return false;
@@ -3907,6 +4020,7 @@ function itemHtml(c) {
       </button>
       ${c.signState === 'waiting' ? '<span class="sign-mark">동의 대기</span>' : c.signState === 'agreed' ? '<span class="sign-mark ok">' + agreedText(c) + '</span>' : ''}
       ${c.crossCheck === 'ok' ? '<span class="sign-mark good">정보 일치</span>' : c.crossCheck === 'mismatch' ? '<span class="sign-mark bad">정보 다름</span>' : ''}
+      ${surveyMark(c)}
       ${c.memo ? '<span class="c-memo-mark" title="' + escHtml(c.memo) + '">메모</span>' : ''}
       ${balanceOf(c) > 0 ? `<button type="button" class="pay-btn${c.balancePaid ? ' on' : ''}" data-act="paid">${c.balancePaid ? '잔금 받음' : '잔금 미수'}</button>` : ''}
       <div class="rv-btns">
@@ -3941,6 +4055,8 @@ function itemHtml(c) {
           <button type="button" class="primary" data-act="save">수정 저장</button>
           ${c.signToken && c.signState === 'waiting' ? '<button type="button" data-act="copyLink">동의 링크 보기</button>' : ''}
           ${c.signToken && c.signState === 'agreed' ? '<button type="button" data-act="pushLinkImg">고객 링크에 반영</button><button type="button" data-act="copyLink">고객 링크 보기</button>' : ''}
+          ${c.signToken && surveyOf(c) ? '<button type="button" class="primary" data-act="survey">설문 보기</button>' : ''}
+          ${c.signToken ? '<button type="button" data-act="surveyLink">설문 링크</button>' : ''}
           <button type="button" data-act="replaceImg">이미지 교체</button>
           <button type="button" class="danger" data-act="delete">삭제</button>
         </div>
@@ -4128,6 +4244,10 @@ document.getElementById('archiveList').addEventListener('click', async e => {
     } catch (err) { alert('반영 실패: ' + err.message); }
   } else if (act === 'copyLink') {
     openLinkBox(c.name || '', signUrlOf(c.signToken), false);
+  } else if (act === 'survey') {
+    openSvBox(c);
+  } else if (act === 'surveyLink') {
+    openSurveyLinkBox(c);
   } else if (act === 'replaceImg') {
     const inp = document.createElement('input');
     inp.type = 'file';
