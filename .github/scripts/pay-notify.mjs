@@ -1,8 +1,12 @@
 // LOTV 잔금 안내 텔레그램 알림
-// 매주 금요일 아침 깃허브가 자동으로 실행 → 계약서 보관함을 읽어 잔금 안내할 예식을 텔레그램 단체방으로 보냄
+// 매일 아침 깃허브가 자동으로 실행 → 계약서 보관함을 읽어 잔금 안내할 예식을 텔레그램으로 보냄
 // 계산 기준은 contract.html 보관함과 같음
 //  · 대상: 계약완 + 잔금 남음 + '잔금 받음' 체크 안 됨
-//  · 안내일(잔금 정산일): 예식이 속한 주(월~일)의 전주 금요일
+//  · 안내일(잔금 정산일)은 계약마다 다름
+//     - 새 계약(payRule: 'month', 2026-12-09부터): 예식 1달 전 같은 날짜
+//     - 기존 계약(payRule 없음): 예식이 속한 주(월~일)의 전주 금요일
+//  · 금요일: 지금처럼 묶음 알림 (기존 계약 / 오늘이 1달 전 안내일인 새 계약 / 못 받은 새 계약 따로 구분)
+//  · 다른 요일: 오늘이 1달 전 안내일인 새 계약이 있을 때만 보냄
 //  · 계약금: 25만원 이상이면 10만원, 그 미만이면 전액 (보관함에서 직접 적은 계약금이 있으면 그 금액)
 
 const API_KEY = 'AIzaSyCP5wakGnA9ToM_NvYE9w2NCTVN3nNXzLc';
@@ -31,10 +35,19 @@ function addDays(date, n) {
   return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
 }
 function dow(date) { return DAY_KO[new Date(date + 'T00:00:00Z').getUTCDay()]; }
-function noticeDateOf(date) {
+const PAY_RULE_NEW = 'month';
+function isNew(c) { return c.payRule === PAY_RULE_NEW; }
+function noticeDateOf(date, rule) {
+  if (rule === PAY_RULE_NEW) {
+    const y = Number(date.slice(0, 4)), m = Number(date.slice(5, 7)), d = Number(date.slice(8, 10));
+    const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
+    const last = new Date(Date.UTC(py, pm, 0)).getUTCDate();
+    return `${py}-${pad2(pm)}-${pad2(Math.min(d, last))}`;
+  }
   const dow = new Date(date + 'T00:00:00Z').getUTCDay();
   return addDays(date, -((dow + 6) % 7) - 3);
 }
+const noticeOf = c => noticeDateOf(c.date, c.payRule);
 function shortDate(date) { return `${date.slice(5, 7)}.${date.slice(8, 10)}(${dow(date)})`; }
 
 function priceNum(v) { const n = String(v || '').replace(/[^\d]/g, ''); return n ? Number(n) : 0; }
@@ -114,34 +127,54 @@ async function main() {
   need(CHAT_ID, 'TELEGRAM_CHAT_ID');
 
   const today = todayKST();
+  const isFriday = new Date(today + 'T00:00:00Z').getUTCDay() === 5;
   const idToken = await signIn();
   const contracts = await loadContracts(idToken);
 
-  // 삭제된 계약서(deleted)는 알림에서 뺌
-  const base = contracts.filter(c => !c.deleted && c.status === 'done' && balanceOf(c) > 0 && !c.balancePaid && c.date);
+  const base = contracts.filter(c => c.status === 'done' && balanceOf(c) > 0 && !c.balancePaid && c.date);
   const sortKey = c => c.date + (c.time || '');
+  const sort = list => list.sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+  const sumOf = list => won(list.reduce((s, c) => s + balanceOf(c), 0));
   // 예식이 30일 넘게 지난 건은 알림에서 뺌 (보관함 '잔금 미수'에서는 계속 보임)
-  const due = base.filter(c => noticeDateOf(c.date) <= today && c.date >= addDays(today, -30)).sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
-  const nextWeek = addDays(today, 7);
-  const soon = base.filter(c => noticeDateOf(c.date) > today && noticeDateOf(c.date) <= nextWeek)
-    .sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+  const due = base.filter(c => noticeOf(c) <= today && c.date >= addDays(today, -30));
 
-  let text = `💰 LOTV 잔금 안내 (${shortDate(today)})\n\n`;
-  if (due.length) {
-    const sum = due.reduce((s, c) => s + balanceOf(c), 0);
-    text += `오늘 안내·확인할 예식 ${due.length}건 · 합계 ${won(sum)}\n\n`;
-    text += due.map(c => line(c, today)).join('\n\n');
-  } else {
-    text += '오늘 안내할 잔금이 없습니다.';
+  const oldDue = sort(due.filter(c => !isNew(c)));                              // 기존 계약 (전주 금요일 기준)
+  const newToday = sort(due.filter(c => isNew(c) && noticeOf(c) === today));    // 새 계약, 오늘이 1달 전 안내일
+  const newLate = sort(due.filter(c => isNew(c) && noticeOf(c) < today));       // 새 계약, 안내일 지났는데 아직 못 받음
+
+  // 금요일이 아니면: 오늘이 안내일인 새 계약이 있을 때만 보냄
+  if (!isFriday && MODE !== 'test' && !newToday.length) {
+    console.log('오늘은 보낼 잔금 안내가 없습니다.');
+    return;
   }
-  if (soon.length) {
-    text += `\n\n다음 주 안내 예정: ` + soon.map(c => `${shortDate(c.date)} ${c.name || ''}`).join(', ');
+
+  const nextWeek = addDays(today, 7);
+  const soon = sort(base.filter(c => noticeOf(c) > today && noticeOf(c) <= nextWeek));
+
+  let text = `💰 LOTV 잔금 안내 (${shortDate(today)})\n`;
+  const block = (title, list) => `\n━━━━━━━━━━\n${title} ${list.length}건 · 합계 ${sumOf(list)}\n\n` + list.map(c => line(c, today)).join('\n\n') + '\n';
+
+  if (newToday.length) {
+    text += block(isFriday ? '🆕 [새 계약 · 1달 전 기준] 오늘이 안내일 (금요일과 겹침)' : '🆕 [새 계약 · 1달 전 기준] 오늘이 안내일', newToday);
   }
-  text += `\n\n잔금을 받으면 계약서 보관함에서 [잔금 미수] → '잔금 받음'으로 바꿔 주세요.\nhttps://www.lotv.co.kr/contract.html#archive`;
+  if (isFriday || MODE === 'test') {
+    if (oldDue.length) text += block('📋 [기존 계약 · 전주 금요일 기준] 안내·확인할 예식', oldDue);
+    if (newLate.length) text += block('⏳ [새 계약 · 1달 전 기준] 안내일 지났는데 아직 못 받음', newLate);
+    if (!newToday.length && !oldDue.length && !newLate.length) text += '\n오늘 안내할 잔금이 없습니다.\n';
+    if (soon.length) {
+      text += `\n다음 7일 안내 예정: ` + soon.map(c => `${shortDate(noticeOf(c))} ${c.name || ''}(${isNew(c) ? '1달 전' : '전주 금'})`).join(', ') + '\n';
+    }
+  }
+  text += `\n잔금을 받으면 계약서 보관함에서 [잔금 미수] → '잔금 받음'으로 바꿔 주세요.\nhttps://www.lotv.co.kr/contract.html#archive`;
   if (MODE === 'test') text = '🔧 시험 발송입니다.\n\n' + text;
 
   await sendTelegram(text);
-  console.log(`보냄: 대상 ${due.length}건, 다음 주 ${soon.length}건`);
+  // 실제로 보냈다는 표시 → 깃허브가 실행 기록을 남김
+  if (process.env.GITHUB_OUTPUT) {
+    const fs = await import('node:fs');
+    fs.appendFileSync(process.env.GITHUB_OUTPUT, 'sent=1\n');
+  }
+  console.log(`보냄: 새 계약 오늘 ${newToday.length}건, 기존 ${oldDue.length}건, 새 계약 미수 ${newLate.length}건`);
 }
 
 main().catch(e => { console.error(e.message || e); process.exit(1); });

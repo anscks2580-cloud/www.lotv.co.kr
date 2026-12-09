@@ -1,12 +1,13 @@
 name: LOTV 잔금 안내 알림
 
 on:
-  # 매주 금요일 (한국 시간) 오전 9시 7분 · 10시 37분 · 정오 12시 7분
+  # 매일 (한국 시간) 오전 9시 7분 · 10시 37분 · 정오 12시 7분
+  # 금요일: 묶음 알림 / 다른 요일: 새 계약(1달 전 기준) 안내일인 날만 보냄
   # 깃허브 예약 실행은 늦거나 빠지는 일이 있어서 세 번 걸어 두고, 이미 보낸 날은 건너뜀
   schedule:
-    - cron: '7 0 * * 5'
-    - cron: '37 1 * * 5'
-    - cron: '7 3 * * 5'
+    - cron: '7 0 * * *'
+    - cron: '37 1 * * *'
+    - cron: '7 3 * * *'
   # 깃허브 액션 화면에서 직접 실행
   workflow_dispatch:
     inputs:
@@ -31,7 +32,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       # 단체방 번호 찾기: 봇이 있는 단체방에 아무 말이나 보낸 뒤 실행 → 기록(로그)에 번호가 나옴
       - name: 단체방 번호 찾기
@@ -61,6 +62,7 @@ jobs:
           fi
 
       - name: 잔금 알림 보내기
+        id: notify
         if: steps.sent.outputs.skip != '1' && (github.event_name == 'schedule' || inputs.mode != 'chatid')
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -71,7 +73,7 @@ jobs:
 
       # 실행 기록을 한 줄 남김 → 저장소 변경으로 잡혀서 60일 자동 정지에 안 걸림
       - name: 실행 기록 남기기
-        if: steps.sent.outputs.skip != '1' && (github.event_name == 'schedule' || inputs.mode == 'weekly')
+        if: steps.notify.outputs.sent == '1' && (github.event_name == 'schedule' || inputs.mode == 'weekly')
         run: |
           echo "$(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M') 잔금 알림 발송" >> .github/notify-log.txt
           tail -n 60 .github/notify-log.txt > .github/notify-log.tmp && mv .github/notify-log.tmp .github/notify-log.txt
