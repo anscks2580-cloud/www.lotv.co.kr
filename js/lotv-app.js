@@ -1,0 +1,106 @@
+/* LOTV 관리자 앱(아이폰)에서만 동작하는 보조 기능
+   - 앱 안에서는 브라우저식 "다운로드"가 안 되므로, 저장 버튼을 누르면
+     아이폰 공유 창(사진에 저장 · 파일에 저장 · 카톡 보내기)이 뜨도록 바꿔 줌
+   - 웹 브라우저에서는 아무것도 하지 않음 */
+(function () {
+  var cap = null;
+  try { cap = window.Capacitor || (window.parent && window.parent !== window && window.parent.Capacitor) || null; } catch (e) {}
+  if (!cap) return;
+  var native = typeof cap.isNativePlatform === 'function' ? cap.isNativePlatform()
+             : (typeof cap.getPlatform === 'function' && cap.getPlatform() !== 'web');
+  if (!native) return;
+
+  document.documentElement.classList.add('lotv-app');
+
+  function plugin(name) {
+    try {
+      if (cap.Plugins && cap.Plugins[name]) return cap.Plugins[name];
+      if (typeof cap.registerPlugin === 'function') return cap.registerPlugin(name);
+    } catch (e) {}
+    return null;
+  }
+  var FS = plugin('Filesystem');
+  var SH = plugin('Share');
+  if (!FS || !SH) return;
+
+  function cleanName(n) {
+    n = String(n || '').trim().replace(/[\\/:*?"<>|]+/g, '_');
+    return n || ('LOTV_' + Date.now());
+  }
+  function blobToBase64(blob) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { res(String(r.result).split(',')[1] || ''); };
+      r.onerror = function () { rej(r.error); };
+      r.readAsDataURL(blob);
+    });
+  }
+  async function writeTemp(blob, name) {
+    var data = await blobToBase64(blob);
+    var res = await FS.writeFile({
+      path: 'lotv-share/' + Date.now() + '/' + cleanName(name),
+      data: data,
+      directory: 'CACHE',
+      recursive: true
+    });
+    return res.uri;
+  }
+  function isCancel(e) { return /cancel|취소/i.test(String(e && (e.message || e))); }
+
+  async function shareBlobs(list, title) {
+    var uris = [];
+    for (var i = 0; i < list.length; i++) uris.push(await writeTemp(list[i].blob, list[i].name));
+    try {
+      await SH.share({ title: title || 'LOTV', files: uris });
+    } catch (e) {
+      if (!isCancel(e)) throw e;
+    }
+  }
+  async function saveHref(href, name) {
+    var blob = await (await fetch(href)).blob();
+    await shareBlobs([{ blob: blob, name: name }]);
+  }
+  function fail(e) {
+    console.error(e);
+    alert('저장하지 못했어요. 다시 한 번 눌러 주세요.\n(' + (e && e.message ? e.message : e) + ')');
+  }
+  function canSave(a) {
+    var h = a.getAttribute('href') || '';
+    return a.hasAttribute('download') && h && h !== '#' && !/^javascript:/i.test(h);
+  }
+
+  /* 1) 코드에서 a.click()으로 내려받는 경우 */
+  var origClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    if (canSave(this)) { saveHref(this.href, this.getAttribute('download')).catch(fail); return; }
+    return origClick.call(this);
+  };
+
+  /* 2) 화면의 '받기' · '이미지 저장' 링크를 직접 누르는 경우 */
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[download]') : null;
+    if (!a || !canSave(a)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    saveHref(a.href, a.getAttribute('download')).catch(fail);
+  }, true);
+
+  /* 3) 웹 공유(navigator.share) → 아이폰 공유 창 */
+  try {
+    Object.defineProperty(navigator, 'canShare', {
+      configurable: true,
+      value: function (d) { return !!(d && ((d.files && d.files.length) || d.url || d.text)); }
+    });
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async function (d) {
+        d = d || {};
+        if (d.files && d.files.length) {
+          return shareBlobs(Array.prototype.map.call(d.files, function (f) { return { blob: f, name: f.name }; }), d.title);
+        }
+        try { await SH.share({ title: d.title, text: d.text, url: d.url }); }
+        catch (e) { if (!isCancel(e)) throw e; }
+      }
+    });
+  } catch (e) {}
+})();
