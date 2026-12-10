@@ -316,7 +316,7 @@ a.note .go { margin-left: auto; color: var(--accent); font-size: 18px; align-sel
         <div class="ln"></div>
         <div class="nm" id="helloNames"></div>
         <h1>진정한 로토브의<br>신랑과 신부가 되어주세요.</h1>
-        <p>더욱 섬세한 기록을 위해 예식 전 몇 가지 사항을 확인하고자 합니다.<br>두 분의 취향과 소중한 순간들을 미리 알려주세요!</p>
+        <p>더욱 섬세한 기록을 위해 예식 전 몇 가지<br>사항을 확인하고자 합니다.<br>두 분의 취향과 소중한 순간들을 미리 알려주세요!</p>
         <div class="dday" id="helloDday" style="display:none"></div>
       </div>
     </section>
@@ -478,9 +478,9 @@ const FACES = [
 ];
 const SPECIALS = ['축사', '축가', '화동', '없음'];
 const REVIEWS = [
-  { v: '참여', ic: '🤍', t: '참여할게요', s: '촬영 후 후기를 남겨 드릴게요' },
-  { v: '고민 중', ic: '…', t: '아직 고민 중이에요', s: '나중에 정해도 괜찮아요' },
-  { v: '미참여', ic: '–', t: '참여하지 않을게요', s: '' }
+  { v: '참여', ic: '', t: '참여할게요', s: '촬영 후 후기를 남겨 드릴게요' },
+  { v: '고민 중', ic: '', t: '아직 고민 중이에요', s: '나중에 정해도 괜찮아요' },
+  { v: '미참여', ic: '', t: '참여하지 않을게요', s: '' }
 ];
 /* 업체 — 한 단계씩 위로 쌓임 (칸이 두 개면 '업체 · 구성'처럼 한 줄에) */
 const VENDOR = [
@@ -632,7 +632,7 @@ function refreshInvite() {
 function renderChoices(boxId, list, key, after) {
   const box = $(boxId);
   box.innerHTML = list.map((o, n) => `<button type="button" class="choice${st.a[key] === o.v ? ' on' : ''}" data-v="${esc(o.v)}" style="animation:up .5s ${0.12 + n * 0.08}s var(--ease) both">
-      <span class="ci">${o.ic}</span><span class="cb"><b>${esc(o.t)}</b>${o.s ? `<span class="cs">${esc(o.s)}</span>` : ''}</span>
+      ${o.ic ? `<span class="ci">${o.ic}</span>` : ''}<span class="cb"><b>${esc(o.t)}</b>${o.s ? `<span class="cs">${esc(o.s)}</span>` : ''}</span>
       <span class="tc-circle"><svg viewBox="0 0 14 14"><path d="M2.5 7.5l3 3 6-6.5"/></svg></span></button>`).join('');
   box.querySelectorAll('.choice').forEach(b => b.onclick = () => {
     st.a[key] = b.dataset.v; st.dirty = true;

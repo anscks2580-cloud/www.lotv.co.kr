@@ -4091,6 +4091,7 @@ function itemHtml(c) {
           ${c.signToken && c.signState === 'agreed' ? '<button type="button" data-act="pushLinkImg">고객 링크에 반영</button><button type="button" data-act="copyLink">고객 링크 보기</button>' : ''}
           ${surveyOf(c) ? '<button type="button" class="primary" data-act="survey">설문 보기</button>' : ''}
           ${c.status !== 'fail' ? '<button type="button" data-act="surveyLink">설문 링크</button>' : ''}
+          ${surveyOf(c) ? '<button type="button" class="danger" data-act="surveyReset">설문 초기화</button>' : ''}
           <button type="button" data-act="replaceImg">이미지 교체</button>
           <button type="button" class="danger" data-act="delete">삭제</button>
         </div>
@@ -4287,6 +4288,18 @@ document.getElementById('archiveList').addEventListener('click', async e => {
     openSvBox(c);
   } else if (act === 'surveyLink') {
     openSurveyLinkBox(c);
+  } else if (act === 'surveyReset') {
+    // 임시: 테스트로 저장된 설문 지우기 (링크는 그대로 — 같은 링크로 다시 처음부터 작성)
+    const ok = await askConfirm({
+      title: '설문을 초기화할까요?', tone: 'red', ok: '초기화', cancel: '취소',
+      msg: `${prettyDate(c.date)} ${c.time || ''}\n${c.name || ''}${c.venue ? ' · ' + c.venue : ''}`,
+      warn: '적어 둔 설문 답변이 모두 지워지고 되돌릴 수 없습니다. 설문 링크는 그대로라서 같은 링크로 처음부터 다시 작성할 수 있어요.'
+    });
+    if (!ok) return;
+    try {
+      await db.collection('surveys').doc(svTokenOf(c)).delete();
+      toast('설문을 초기화했습니다');
+    } catch (err) { alert('초기화 실패: ' + err.message); }
   } else if (act === 'replaceImg') {
     const inp = document.createElement('input');
     inp.type = 'file';
