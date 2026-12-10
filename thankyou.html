@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Jost:wght@300;400&family=Noto+Sans+KR:wght@300;400;600&family=Playfair+Display:wght@400;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Jost:wght@300;400&family=Noto+Sans+KR:wght@300;400;600;700&family=Playfair+Display:wght@400;800&family=Tinos&display=swap" rel="stylesheet">
 
 <style>
 /* Type 2 카드 글씨체: 마롱둥근고딕 Medium */
@@ -224,6 +224,32 @@ body {
   cursor: pointer;
 }
 .seg button + button { border-left: 0.5px solid var(--accent-light); }
+.seg.three { grid-template-columns: 1fr 1fr 1fr; }
+.seg.three button { flex-direction: column; gap: 2px; padding: 9px 4px; line-height: 1.3; }
+.seg.three button em { font-style: normal; font-size: 10.5px; opacity: 0.75; }
+
+/* 맨 위: 카드 종류 · 스타일 */
+.type-bar {
+  grid-column: 1 / -1;
+  background: var(--warm-white);
+  border: 0.5px solid var(--border);
+  padding: 20px 28px 4px;
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 0 24px;
+}
+.type-bar .field { margin-bottom: 16px; }
+
+/* 미리보기 바로 아래: 사진 확대 · 흑백 */
+.pv-controls {
+  margin-top: 10px;
+  background: var(--warm-white);
+  border: 0.5px solid var(--border);
+  padding: 12px 14px 10px;
+}
+.pv-controls .field { margin-bottom: 0; }
+.pv-controls .field + .field { margin-top: 10px; }
+.pv-controls label[for="zoom"] { margin-bottom: 6px; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--cream); }
 .seg i {
   display: inline-block;
@@ -336,7 +362,9 @@ body {
 
 @media (max-width: 820px) {
   .app-wrap { grid-template-columns: 1fr; gap: 16px; padding: 0 16px 48px; }
-  /* 미리보기를 화면 위에 고정 → 아래 설정을 바꿔도 바로 보임 */
+  .type-bar { order: -2; grid-template-columns: 1fr; padding: 16px 20px 2px; }
+  .type-bar .field { margin-bottom: 12px; }
+  /* 미리보기(+확대·흑백)를 화면 위에 고정 → 아래 설정을 바꿔도 바로 보임 */
   .preview-box {
     position: sticky; top: 0; z-index: 5; order: -1;
     background: var(--cream);
@@ -345,7 +373,9 @@ body {
     border-bottom: 0.5px solid var(--border);
   }
   .preview-frame { width: fit-content; max-width: 100%; margin: 0 auto; }
-  #card { width: auto; max-width: 100%; height: auto; max-height: 40vh; }
+  #card { width: auto; max-width: 100%; height: auto; max-height: 36vh; }
+  .pv-controls { margin-top: 8px; padding: 8px 12px 8px; }
+  .pv-controls .field + .field { margin-top: 6px; }
   .preview-hint { margin-top: 6px; font-size: 10px; }
   .panel { padding: 24px 20px; }
 }
@@ -380,10 +410,7 @@ html.embedded .app-head { display: none; }
   </header>
 
   <div class="app-wrap">
-    <section class="panel" aria-label="카드 정보 입력">
-      <h1 class="panel-title">Thank you Card</h1>
-      <p class="panel-desc">결혼식 · 돌잔치 중 종류와 스타일을 고르고 사진 · 이름 · 날짜를 넣으면 카드가 자동으로 만들어집니다.<br>미리보기에서 사진을 드래그해 위치를 맞출 수 있어요.</p>
-
+    <section class="type-bar" aria-label="카드 종류">
       <div class="field">
         <label>TYPE · 카드 종류</label>
         <div class="seg" role="group" aria-label="카드 종류">
@@ -391,22 +418,27 @@ html.embedded .app-head { display: none; }
           <button type="button" data-kind="baby" aria-pressed="false">돌잔치</button>
         </div>
       </div>
-
       <div class="field">
         <label>STYLE · 스타일</label>
-        <div class="seg" role="group" aria-label="카드 스타일">
-          <button type="button" data-style="1" aria-pressed="true">Type 1 · 사진 한 장</button>
-          <button type="button" data-style="2" aria-pressed="false">Type 2 · 사진 세 장</button>
+        <div class="seg three" role="group" aria-label="카드 스타일">
+          <button type="button" data-style="1" aria-pressed="true">Type 1<em>사진 한 장</em></button>
+          <button type="button" data-style="2" aria-pressed="false">Type 2<em>사진 세 장</em></button>
+          <button type="button" data-style="3" aria-pressed="false">Type 3<em>With love</em></button>
         </div>
       </div>
+    </section>
 
-      <div class="field" data-t1>
+    <section class="panel" aria-label="카드 정보 입력">
+      <h1 class="panel-title">Thank you Card</h1>
+      <p class="panel-desc">위에서 결혼식 · 돌잔치와 스타일을 고르고 사진 · 이름 · 날짜를 넣으면 카드가 자동으로 만들어집니다.<br>미리보기에서 사진을 드래그하고, 바로 아래에서 확대 · 흑백을 조정할 수 있어요.</p>
+
+      <div class="field" data-show="13">
         <label>PHOTO · 사진</label>
         <label class="file-btn" for="photoInput" id="fileLabel">사진 선택하기</label>
         <input type="file" id="photoInput" accept="image/*">
       </div>
 
-      <div class="field" data-t2 style="display:none">
+      <div class="field" data-show="2" style="display:none">
         <label>PHOTO · 사진 세 장</label>
         <div class="photo3">
           <label class="file-btn" for="photoInput2a" id="fileLabel2a">사진 1</label>
@@ -419,25 +451,13 @@ html.embedded .app-head { display: none; }
         <small>미리보기에서 사진을 누르면 그 사진이 선택되고, 확대·드래그로 위치를 맞출 수 있어요.</small>
       </div>
 
-      <div class="field" data-t1>
+      <div class="field" data-show="1">
         <label>ORIENTATION · 사진 방향</label>
         <div class="seg" role="group" aria-label="사진 방향">
           <button type="button" data-orient="portrait" aria-pressed="true"><i class="i-portrait"></i>세로 사진</button>
           <button type="button" data-orient="landscape" aria-pressed="false"><i class="i-landscape"></i>가로 사진</button>
         </div>
         <small>사진을 올리면 자동으로 선택돼요.</small>
-      </div>
-
-      <div class="field">
-        <label for="zoom" id="zoomLabel">ZOOM · 사진 확대</label>
-        <div class="range-row">
-          <input type="range" id="zoom" min="1" max="3" step="0.01" value="1">
-          <button type="button" id="resetBtn">위치 초기화</button>
-        </div>
-      </div>
-
-      <div class="field">
-        <label class="check-row"><input type="checkbox" id="bw" checked> 흑백으로 변환</label>
       </div>
 
       <div class="field">
@@ -458,7 +478,7 @@ html.embedded .app-head { display: none; }
         <small id="nameHint" style="display:none">카드에는 "하율의 첫 번째 생일"처럼 표기돼요.</small>
       </div>
 
-      <div class="field" data-t2 style="display:none">
+      <div class="field" data-show="2" style="display:none">
         <label for="title2">TITLE · 윗줄 문구</label>
         <input type="text" id="title2" placeholder="A-HYUN, 1st B-day" autocomplete="off">
         <small id="titleHint">비워두면 이름으로 자동 완성돼요.</small>
@@ -470,7 +490,7 @@ html.embedded .app-head { display: none; }
         <small id="datePreview"></small>
       </div>
 
-      <div class="field" data-t1>
+      <div class="field" data-show="13">
         <label for="msg1">MESSAGE · 문구</label>
         <input type="text" id="msg1" value="특별한 순간을 함께해 주셔서 감사합니다." autocomplete="off">
         <input type="text" id="msg2" value="그날의 따뜻한 마음 오래도록 간직하겠습니다." autocomplete="off">
@@ -487,6 +507,18 @@ html.embedded .app-head { display: none; }
     <section class="preview-box" aria-label="미리보기">
       <div class="preview-frame">
         <canvas id="card" width="1080" height="1350"></canvas>
+      </div>
+      <div class="pv-controls">
+        <div class="field">
+          <label for="zoom" id="zoomLabel">ZOOM · 사진 확대</label>
+          <div class="range-row">
+            <input type="range" id="zoom" min="1" max="3" step="0.01" value="1">
+            <button type="button" id="resetBtn">위치 초기화</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="check-row"><input type="checkbox" id="bw" checked> 흑백으로 변환</label>
+        </div>
       </div>
       <p class="preview-hint">사진을 드래그해서 위치 조정 · 저장 크기 2160 × 2700</p>
     </section>
@@ -572,7 +604,19 @@ const PALETTES = {
   brown: { main: '#78482E', soft: '#8A5E45' }
 };
 let textColor = 'black';
-let cardStyle = 1;     // 1: 사진 한 장 / 2: 사진 세 장
+let cardStyle = 1;     // 1: 사진 한 장 / 2: 사진 세 장 / 3: With love & thanks
+
+/* Type 3: 흰 바탕 + 4:5 사진 한 장 + With love & thanks (피그마 '로토브 스냅' 시안) */
+const TIMES = '"Tinos", "Times New Roman", Times, serif';
+const T3 = {
+  photo:  { x: 292, y: 226, w: 496, h: 620 },
+  title:  { text: 'With love & thanks', size: 58, width: 438, baseline: 950 },
+  names:  { font: '700 26px ' + SANS,  cy: 1032, color: 'main', max: 900 },
+  msg1:   { font: '400 23px ' + SANS,  cy: 1089, color: 'main', max: 960 },
+  msg2:   { font: '400 23px ' + SANS,  cy: 1120, color: 'main', max: 960 },
+  date:   { font: '400 25px ' + TIMES, cy: 1186, color: 'main', max: 900 },
+  footer: { font: '400 13px ' + TIMES, cy: 1305, color: 'soft' }
+};
 
 // 카드 종류별 기본 문구 (결혼식 / 돌잔치)
 const KINDS = {
@@ -633,7 +677,7 @@ function setKind(k) {
   document.getElementById('nameLabel').textContent = cur.nameLabel;
   document.getElementById('dateLabel').textContent = cur.dateLabel;
   document.getElementById('nameRow').classList.toggle('baby', k === 'baby');
-  document.getElementById('nameHint').style.display = (k === 'baby' && cardStyle === 1) ? 'block' : 'none';
+  document.getElementById('nameHint').style.display = (k === 'baby' && cardStyle !== 2) ? 'block' : 'none';
   els.name1.placeholder = cur.ph1;
   els.name2.placeholder = cur.ph2;
   els.title2.placeholder = autoTitle2();
@@ -647,9 +691,11 @@ function setStyle(n) {
   document.querySelectorAll('.seg button[data-style]').forEach(function (b) {
     b.setAttribute('aria-pressed', b.getAttribute('data-style') === String(n) ? 'true' : 'false');
   });
-  document.querySelectorAll('[data-t1]').forEach(function (el) { el.style.display = n === 1 ? '' : 'none'; });
-  document.querySelectorAll('[data-t2]').forEach(function (el) { el.style.display = n === 2 ? '' : 'none'; });
-  document.getElementById('nameHint').style.display = (kind === 'baby' && n === 1) ? 'block' : 'none';
+  document.querySelectorAll('[data-show]').forEach(function (el) {
+    el.style.display = el.getAttribute('data-show').indexOf(String(n)) >= 0 ? '' : 'none';
+  });
+  document.getElementById('nameHint').style.display = (kind === 'baby' && n !== 2) ? 'block' : 'none';
+  if (n === 3) clampPan(state, T3.photo); else if (n === 1) clampPan(state, PHOTO);
   document.getElementById('zoomLabel').textContent = n === 2 ? 'ZOOM · 선택한 사진 확대' : 'ZOOM · 사진 확대';
   syncZoomSlider();
 }
@@ -699,6 +745,10 @@ async function ensureFonts(tx) {
   });
   jobs.push(document.fonts.load(T2.titleFont, (tx.title2 || '') + 'A-HYUN, 1st B-day 2026.10.28'));
   jobs.push(document.fonts.load(T2.dateFont, '0123456789.'));
+  ['names', 'msg1', 'msg2', 'date', 'footer'].forEach(function (k) {
+    jobs.push(document.fonts.load(T3[k].font, (tx[k] || '') + 'December 2026'));
+  });
+  jobs.push(document.fonts.load('400 58px ' + TIMES, T3.title.text));
   try { await Promise.all(jobs); } catch (e) {}
 }
 
@@ -850,8 +900,57 @@ function paintType2(ctx, scale, tx, forExport) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
+function drawCenterLine(ctx, spec, text) {
+  if (!text) return;
+  ctx.save();
+  ctx.font = spec.font;
+  ctx.fillStyle = PALETTES[textColor][spec.color];
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const w = ctx.measureText(text).width;
+  if (spec.max && w > spec.max) {
+    ctx.translate(W / 2, spec.cy);
+    ctx.scale(spec.max / w, 1);
+    ctx.fillText(text, 0, 0);
+  } else {
+    ctx.fillText(text, W / 2, spec.cy);
+  }
+  ctx.restore();
+}
+
+function paintType3(ctx, scale, tx) {
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, W, H);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  drawPhotoInto(ctx, scale, T3.photo, state, '사진을 선택해 주세요');
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  // 제목: 시안과 같은 폭(438px)이 되도록 글자 크기 자동 맞춤
+  ctx.save();
+  // 시안처럼 글자 크기 58px + 자간을 살짝 좁혀 폭 438px에 맞춤 (자간 미지원 브라우저는 가로로만 살짝 줄임)
+  ctx.font = '400 ' + T3.title.size + 'px ' + TIMES;
+  ctx.fillStyle = PALETTES[textColor].main;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  const tw = ctx.measureText(T3.title.text).width;
+  if ('letterSpacing' in ctx) {
+    const ls = (T3.title.width - tw) / (T3.title.text.length - 1);
+    ctx.letterSpacing = ls.toFixed(2) + 'px';
+    // 마지막 글자 뒤에도 자간이 붙으므로 그만큼 가운데 보정
+    ctx.fillText(T3.title.text, W / 2 - ls / 2, T3.title.baseline);
+  } else {
+    ctx.translate(W / 2, T3.title.baseline);
+    ctx.scale(T3.title.width / tw, 1);
+    ctx.fillText(T3.title.text, 0, 0);
+  }
+  ctx.restore();
+  ['names', 'msg1', 'msg2', 'date', 'footer'].forEach(function (k) { drawCenterLine(ctx, T3[k], tx[k]); });
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
 function paint(ctx, scale, tx, forExport) {
-  if (cardStyle === 2) paintType2(ctx, scale, tx, forExport);
+  if (cardStyle === 3) paintType3(ctx, scale, tx);
+  else if (cardStyle === 2) paintType2(ctx, scale, tx, forExport);
   else paintType1(ctx, scale, tx);
 }
 
@@ -878,7 +977,8 @@ function quickRender() {
 
 /* 현재 조작 대상 사진(Type 1 사진 / Type 2 선택 칸) */
 function activePhoto() {
-  return cardStyle === 2 ? { s: state2.slots[state2.active], rect: T2.rects[state2.active] } : { s: state, rect: PHOTO };
+  if (cardStyle === 2) return { s: state2.slots[state2.active], rect: T2.rects[state2.active] };
+  return { s: state, rect: cardStyle === 3 ? T3.photo : PHOTO };
 }
 function syncZoomSlider() { els.zoom.value = activePhoto().s.zoom; }
 
@@ -938,6 +1038,7 @@ els.photo.addEventListener('change', function () {
     state.zoom = 1;
     els.zoom.value = 1;
     setOrient(img.width > img.height ? 'landscape' : 'portrait');
+    if (cardStyle === 3) clampPan(state, T3.photo);
     els.label.textContent = file.name + ' (다른 사진으로 바꾸기)';
     render();
   });
@@ -976,7 +1077,7 @@ els.photo.addEventListener('change', function () {
       const i = T2.rects.findIndex(function (r) { return inRect(p, r); });
       if (i < 0) return;
       if (state2.active !== i) { state2.active = i; syncZoomSlider(); quickRender(); }
-    } else if (!inRect(p, PHOTO)) return;
+    } else if (!inRect(p, cardStyle === 3 ? T3.photo : PHOTO)) return;
     const a = activePhoto();
     if (!a.s.img) return;
     drag = { x: p.x, y: p.y, px: a.s.panX, py: a.s.panY, s: a.s, rect: a.rect };
@@ -1001,7 +1102,7 @@ function fileName(story) {
   const clean = function (v) { return v.trim().replace(/[\\/:*?"<>|\s&]+/g, ''); };
   const n = (kind === 'baby' ? [clean(els.name1.value)] : [clean(els.name1.value), clean(els.name2.value)]).filter(Boolean).join('_') || '이름';
   const d = (els.date.value || '').replace(/-/g, '');
-  return KINDS[kind].file + (cardStyle === 2 ? 'T2_' : '') + (story ? 'Story_' : '') + n + (d ? '_' + d : '') + '.jpg';
+  return KINDS[kind].file + (cardStyle === 2 ? 'T2_' : cardStyle === 3 ? 'T3_' : '') + (story ? 'Story_' : '') + n + (d ? '_' + d : '') + '.jpg';
 }
 
 async function makeBlob(story) {

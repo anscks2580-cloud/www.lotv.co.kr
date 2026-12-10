@@ -3241,7 +3241,20 @@ function enterApp() {
     `${String(t.getFullYear()).slice(2)}년 ${pad2(t.getMonth()+1)}월 ${pad2(t.getDate())}일`;
   startContractsListener();
   const h = (location.hash || '').replace('#', '');
-  showView(VIEWS[h] ? h : 'write');
+  // 앱에서 열면 첫 화면을 예식 달력으로
+  showView(VIEWS[h] ? h : (isLotvApp() ? 'calendar' : 'write'));
+}
+
+/* 앱(앱스토어 관리자용)에서 열렸는지 확인
+   - 앱 패키징 시 Capacitor가 있거나, 주소 끝에 ?app=1 을 붙여 열면 앱으로 인식
+   - 웹 브라우저에서도 contract.html?app=1 로 열면 앱 화면을 미리 확인 가능 */
+function isLotvApp() {
+  try {
+    if (/[?&]app=1\b/.test(location.search)) sessionStorage.setItem('lotvApp', '1');
+    if (window.Capacitor && (typeof Capacitor.isNativePlatform !== 'function' || Capacitor.isNativePlatform())) return true;
+    if (/LOTVApp/i.test(navigator.userAgent)) return true;
+    return sessionStorage.getItem('lotvApp') === '1';
+  } catch (e) { return false; }
 }
 
 function logout() {
