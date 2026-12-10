@@ -578,10 +578,15 @@ const ENTER = {
     if (p && p.h != null) $('arriveSub').textContent = `예식은 ${p.timeText}에 시작해요`;
     const custom = String(st.lotvArrive || '').match(/^(\d{2}):(\d{2})/);
     if (custom) {
-      $('arriveNote').innerHTML = `<b>로토브스냅은 ${esc(timeText(+custom[1], +custom[2]))}에 도착해요</b>`;
+      let gap = '';
+      if (p && p.h != null) {
+        let m = (p.h * 60 + p.mi) - (+custom[1] * 60 + +custom[2]);
+        if (m > 0) gap = `식 시작 ${Math.floor(m / 60) ? Math.floor(m / 60) + '시간' : ''}${m % 60 ? ' ' + (m % 60) + '분' : ''} 전`.replace('시작  ', '시작 ');
+      }
+      $('arriveNote').innerHTML = `<b>로토브스냅은 ${esc(timeText(+custom[1], +custom[2]))}에 도착해요</b>` + (gap ? `<br>${esc(gap)}에 미리 도착해서 준비할게요` : '');
     } else if (p && p.h != null) {
       const lotv = new Date(2000, 0, 1, p.h, p.mi - 60);
-      $('arriveNote').innerHTML = `<b>로토브스냅은 식 시작 1시간 전에 도착해요</b><br>${esc(timeText(lotv.getHours(), lotv.getMinutes()))} 도착 예정이에요`;
+      $('arriveNote').innerHTML = `<b>로토브스냅은 ${esc(timeText(lotv.getHours(), lotv.getMinutes()))}에 도착해요</b><br>식 시작 1시간 전에 미리 도착해서 준비할게요`;
     }
     $('arriveInp').value = st.a.arrive;
     refreshArrive();
