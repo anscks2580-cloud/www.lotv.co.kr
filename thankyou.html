@@ -224,7 +224,7 @@ body {
   cursor: pointer;
 }
 .seg button + button { border-left: 0.5px solid var(--accent-light); }
-.seg.three { grid-template-columns: 1fr 1fr 1fr; }
+.seg.three { grid-template-columns: 1fr 1fr 1fr 1fr; }
 .seg.three button { flex-direction: column; gap: 2px; padding: 9px 4px; line-height: 1.3; }
 .seg.three button em { font-style: normal; font-size: 10.5px; opacity: 0.75; }
 
@@ -423,7 +423,8 @@ html.embedded .app-head { display: none; }
         <div class="seg three" role="group" aria-label="카드 스타일">
           <button type="button" data-style="1" aria-pressed="true">Type 1<em>사진 한 장</em></button>
           <button type="button" data-style="2" aria-pressed="false">Type 2<em>사진 세 장</em></button>
-          <button type="button" data-style="3" aria-pressed="false">Type 3<em>With love</em></button>
+          <button type="button" data-style="3" data-t3="1" aria-pressed="false">Type 3<em>시안 1</em></button>
+          <button type="button" data-style="3" data-t3="2" aria-pressed="false">Type 4<em>시안 2</em></button>
         </div>
       </div>
     </section>
@@ -606,10 +607,15 @@ const PALETTES = {
 let textColor = 'black';
 let cardStyle = 1;     // 1: 사진 한 장 / 2: 사진 세 장 / 3: With love & thanks
 
-/* Type 3: 흰 바탕 + 4:5 사진 한 장 + With love & thanks (피그마 '로토브 스냅' 시안) */
+/* Type 3 · 4: 흰 바탕 + 4:5 사진 한 장 + With love & thanks (피그마 '로토브 스냅' 시안 1 · 시안 2)
+   시안 2 기준 좌표 / 시안 1은 사진~날짜 묶음이 37px 위로 올라감 (맨 아래 © 줄은 같음) */
+let t3v = '1';
+const T3_SHIFT = { '1': -37, '2': 0 };
+function t3dy() { return T3_SHIFT[t3v] || 0; }
 const TIMES = '"Tinos", "Times New Roman", Times, serif';
 const T3 = {
   photo:  { x: 292, y: 226, w: 496, h: 620 },
+  photoY: 226,
   title:  { text: 'With love & thanks', size: 58, width: 438, baseline: 950 },
   names:  { font: '700 26px ' + SANS,  cy: 1032, color: 'main', max: 900 },
   msg1:   { font: '400 23px ' + SANS,  cy: 1089, color: 'main', max: 960 },
@@ -689,8 +695,10 @@ function setKind(k) {
 function setStyle(n) {
   cardStyle = n;
   document.querySelectorAll('.seg button[data-style]').forEach(function (b) {
-    b.setAttribute('aria-pressed', b.getAttribute('data-style') === String(n) ? 'true' : 'false');
+    const on = b.getAttribute('data-style') === String(n) && (n !== 3 || b.getAttribute('data-t3') === t3v);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
+  T3.photo.y = T3.photoY + t3dy();
   document.querySelectorAll('[data-show]').forEach(function (el) {
     el.style.display = el.getAttribute('data-show').indexOf(String(n)) >= 0 ? '' : 'none';
   });
@@ -900,8 +908,9 @@ function paintType2(ctx, scale, tx, forExport) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
-function drawCenterLine(ctx, spec, text) {
+function drawCenterLine(ctx, spec, text, dy) {
   if (!text) return;
+  dy = dy || 0;
   ctx.save();
   ctx.font = spec.font;
   ctx.fillStyle = PALETTES[textColor][spec.color];
@@ -909,11 +918,11 @@ function drawCenterLine(ctx, spec, text) {
   ctx.textBaseline = 'middle';
   const w = ctx.measureText(text).width;
   if (spec.max && w > spec.max) {
-    ctx.translate(W / 2, spec.cy);
+    ctx.translate(W / 2, spec.cy + dy);
     ctx.scale(spec.max / w, 1);
     ctx.fillText(text, 0, 0);
   } else {
-    ctx.fillText(text, W / 2, spec.cy);
+    ctx.fillText(text, W / 2, spec.cy + dy);
   }
   ctx.restore();
 }
@@ -926,6 +935,7 @@ function paintType3(ctx, scale, tx) {
   drawPhotoInto(ctx, scale, T3.photo, state, '사진을 선택해 주세요');
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   // 제목: 시안과 같은 폭(438px)이 되도록 글자 크기 자동 맞춤
+  const dy = t3dy();
   ctx.save();
   // 시안처럼 글자 크기 58px + 자간을 살짝 좁혀 폭 438px에 맞춤 (자간 미지원 브라우저는 가로로만 살짝 줄임)
   ctx.font = '400 ' + T3.title.size + 'px ' + TIMES;
@@ -937,14 +947,15 @@ function paintType3(ctx, scale, tx) {
     const ls = (T3.title.width - tw) / (T3.title.text.length - 1);
     ctx.letterSpacing = ls.toFixed(2) + 'px';
     // 마지막 글자 뒤에도 자간이 붙으므로 그만큼 가운데 보정
-    ctx.fillText(T3.title.text, W / 2 - ls / 2, T3.title.baseline);
+    ctx.fillText(T3.title.text, W / 2 - ls / 2, T3.title.baseline + dy);
   } else {
-    ctx.translate(W / 2, T3.title.baseline);
+    ctx.translate(W / 2, T3.title.baseline + dy);
     ctx.scale(T3.title.width / tw, 1);
     ctx.fillText(T3.title.text, 0, 0);
   }
   ctx.restore();
-  ['names', 'msg1', 'msg2', 'date', 'footer'].forEach(function (k) { drawCenterLine(ctx, T3[k], tx[k]); });
+  ['names', 'msg1', 'msg2', 'date'].forEach(function (k) { drawCenterLine(ctx, T3[k], tx[k], dy); });
+  drawCenterLine(ctx, T3.footer, tx.footer, 0);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
@@ -987,7 +998,11 @@ document.querySelectorAll('.seg button[data-kind]').forEach(function (b) {
   b.addEventListener('click', function () { setKind(b.getAttribute('data-kind')); render(); });
 });
 document.querySelectorAll('.seg button[data-style]').forEach(function (b) {
-  b.addEventListener('click', function () { setStyle(parseInt(b.getAttribute('data-style'), 10)); render(); });
+  b.addEventListener('click', function () {
+    if (b.getAttribute('data-t3')) t3v = b.getAttribute('data-t3');
+    setStyle(parseInt(b.getAttribute('data-style'), 10));
+    render();
+  });
 });
 document.querySelectorAll('.seg button[data-orient]').forEach(function (b) {
   b.addEventListener('click', function () { setOrient(b.getAttribute('data-orient')); render(); });
@@ -1102,7 +1117,7 @@ function fileName(story) {
   const clean = function (v) { return v.trim().replace(/[\\/:*?"<>|\s&]+/g, ''); };
   const n = (kind === 'baby' ? [clean(els.name1.value)] : [clean(els.name1.value), clean(els.name2.value)]).filter(Boolean).join('_') || '이름';
   const d = (els.date.value || '').replace(/-/g, '');
-  return KINDS[kind].file + (cardStyle === 2 ? 'T2_' : cardStyle === 3 ? 'T3_' : '') + (story ? 'Story_' : '') + n + (d ? '_' + d : '') + '.jpg';
+  return KINDS[kind].file + (cardStyle === 2 ? 'T2_' : cardStyle === 3 ? (t3v === '1' ? 'T3_' : 'T4_') : '') + (story ? 'Story_' : '') + n + (d ? '_' + d : '') + '.jpg';
 }
 
 async function makeBlob(story) {
