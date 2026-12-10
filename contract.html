@@ -3187,6 +3187,8 @@ if (FB_READY) {
   firebase.initializeApp(FIREBASE_CONFIG);
   fbAuth = firebase.auth();
   db = firebase.firestore();
+  // 한 번 불러온 계약 목록을 폰·브라우저에 저장해 두고, 다음부터는 저장본을 먼저 바로 보여 줌
+  try { db.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {}
 }
 
 /* ─── 입장 ─── */

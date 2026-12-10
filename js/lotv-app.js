@@ -12,6 +12,20 @@
 
   document.documentElement.classList.add('lotv-app');
 
+  /* 아이폰 화면 위쪽(시계·노치) 영역을 피해서 배치 — 맨 바깥 화면에서만 */
+  if (window.parent === window) {
+    try {
+      var vp = document.querySelector('meta[name="viewport"]');
+      if (vp && !/viewport-fit/.test(vp.content)) vp.content += ', viewport-fit=cover';
+      var st = document.createElement('style');
+      st.textContent =
+        'html.lotv-app body{padding-top:env(safe-area-inset-top)!important;}' +
+        'html.lotv-app .menu-btn{top:calc(10px + env(safe-area-inset-top))!important;right:calc(12px + env(safe-area-inset-right))!important;}' +
+        'html.lotv-app .drawer{padding-top:calc(24px + env(safe-area-inset-top))!important;padding-bottom:calc(24px + env(safe-area-inset-bottom))!important;}';
+      (document.head || document.documentElement).appendChild(st);
+    } catch (e) {}
+  }
+
   function plugin(name) {
     try {
       if (cap.Plugins && cap.Plugins[name]) return cap.Plugins[name];
