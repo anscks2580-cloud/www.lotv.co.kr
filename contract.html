@@ -3774,24 +3774,27 @@ function startSurveyListener() {
 function svTokenOf(c) { return (c && (c.signToken || c.surveyToken)) || ''; }
 function surveyOf(c) { const t = svTokenOf(c); return t ? surveys[t] || null : null; }
 function surveyState(c) { const s = surveyOf(c); return s ? (s.state === 'done' ? 'done' : 'draft') : ''; }
-/* 예전 방식 계약은 설문 링크를 처음 열 때 surveyKeys 문서를 만들어 둠 (예식 정보는 열 때마다 최신으로) */
+/* 설문용 문서(surveyKeys/열쇠): 로토브 도착 시간을 담고,
+   예전 방식 계약(동의 링크 없음)은 예식 정보·성함도 담아 설문 링크 열쇠로 씀 */
 async function ensureSurveyToken(c) {
-  if (c.signToken) return c.signToken;
-  const token = c.surveyToken || makeToken();
-  const dateText = c.date ? `${c.date.replace(/-/g, '.')} (${dowOf(c.date)})${c.time ? ' ' + c.time : ''}` : '';
+  const token = c.signToken || c.surveyToken || makeToken();
   const doc = {
     contractId: c.id,
-    view: { dateText, venue: c.venue || '', address: c.address || '' },
-    names: { bride: (c.bride && c.bride.name) || c.name || '', groom: (c.groom && c.groom.name) || '' },
+    lotvArrive: c.lotvArrive || '',
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   };
+  if (!c.signToken) {
+    const dateText = c.date ? `${c.date.replace(/-/g, '.')} (${dowOf(c.date)})${c.time ? ' ' + c.time : ''}` : '';
+    doc.view = { dateText, venue: c.venue || '', address: c.address || '' };
+    doc.names = { bride: (c.bride && c.bride.name) || c.name || '', groom: (c.groom && c.groom.name) || '' };
+  }
   if (c.date) {
     const exp = new Date(c.date + 'T00:00:00+09:00');
     exp.setDate(exp.getDate() + 31);
     doc.expireAt = firebase.firestore.Timestamp.fromDate(exp);
   }
   await db.collection('surveyKeys').doc(token).set(doc, { merge: true });
-  if (!c.surveyToken) {
+  if (!c.signToken && !c.surveyToken) {
     await db.collection('contracts').doc(c.id).set({ surveyToken: token }, { merge: true });
     c.surveyToken = token;
   }
@@ -3840,13 +3843,15 @@ function surveyRows(a) {
     ['얼굴 방향', a.face === '상관없음' ? '상관없음' : a.face ? a.face + ' 얼굴' : ''],
     ['식 특이사항', [(a.specials || []).join(', '), String(a.specialNote || '').trim()].filter(Boolean).join('\n')],
     ['선택 이유', String(a.reason || '').trim()],
-    ['본식스냅 / DVD', a.snap || ''],
-    ['드레스', a.dress || ''],
-    ['헤어 · 메이크업', a.hair || ''],
+    ['본식스냅', a.snap ? a.snap + (a.snapSet ? ' · ' + a.snapSet : '') : '없음'],
+    ['DVD', a.dvd ? a.dvd + (a.dvdSet ? ' · ' + a.dvdSet : '') : '없음'],
+    ['드레스', a.dress || '없음'],
+    ['헤어 · 메이크업', [a.hair && '헤어 ' + a.hair, a.makeup && '메이크업 ' + a.makeup].filter(Boolean).join('\n') || '없음'],
     ['플래너', a.planner || '없음'],
     ['홀 도착 시간', arrive],
     ['리뷰 이벤트', a.review || ''],
-    ['신부님 인스타', a.insta ? '@' + a.insta : '없음', false, a.insta ? 'https://www.instagram.com/' + encodeURIComponent(a.insta) + '/' : '']
+    ['신부님 인스타', a.insta ? '@' + a.insta : '없음', false, a.insta ? 'https://www.instagram.com/' + encodeURIComponent(a.insta) + '/' : ''],
+    ['블로그', a.blog || '없음', true]
   ];
 }
 let svCopyText = '';
@@ -4067,6 +4072,7 @@ function itemHtml(c) {
         ${f('name', '성함', 'text')}
         ${f('date', '예식일', 'date')}
         ${f('time', '시간', 'time')}
+        <div class="c-field"><label>로토브 도착</label><input type="time" data-k="lotvArrive" value="${escHtml(c.lotvArrive || '')}" title="비워 두면 식 시작 1시간 전"></div>
         ${f('venue', '장소', 'text')}
         ${f('product', '상품', 'text')}
         ${f('price', '금액', 'text')}
@@ -4222,6 +4228,11 @@ document.getElementById('archiveList').addEventListener('click', async e => {
     }
     try {
       await db.collection('contracts').doc(id).set(Object.assign(data, { updatedAt: firebase.firestore.FieldValue.serverTimestamp() }), { merge: true });
+      // 설문에 보이는 로토브 도착 시간 · 예식 정보도 같이 맞춤 (이미 설문 열쇠가 있거나 도착 시간을 정한 경우)
+      const merged = Object.assign({}, c, data);
+      if (merged.status !== 'fail' && (merged.lotvArrive || c.lotvArrive || merged.surveyToken)) {
+        try { await ensureSurveyToken(merged); } catch (e2) { console.warn('설문 정보 맞추기 실패', e2); }
+      }
       toast('수정했습니다');
     } catch (err) { alert('저장 실패: ' + err.message); }
   } else if (act === 'delete') {

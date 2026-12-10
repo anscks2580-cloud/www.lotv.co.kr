@@ -214,14 +214,15 @@ body { background: var(--warm-white); color: var(--ink); font-family: 'Noto Sans
 
 /* 시작 화면: Be LOTV Bride & Groom */
 .hero { text-align: center; padding-top: 7vh; }
-.hero .be { font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 300; font-size: 30px; color: var(--accent); letter-spacing: .04em; opacity: 0; animation: up .8s .05s var(--ease) both; }
-.hero .lg { font-family: 'Cormorant Garamond', serif; font-size: 58px; font-weight: 300; letter-spacing: .3em; padding-left: .3em; line-height: 1.05; margin-top: 2px; }
+.hero .lg { font-family: 'Cormorant Garamond', serif; font-size: 50px; font-weight: 300; letter-spacing: .16em; padding-left: .16em; line-height: 1.1; white-space: nowrap; }
 .hero .lg span { display: inline-block; opacity: 0; animation: up .9s var(--ease) both; }
+.hero .lg span.sp { width: .32em; }
+.hero .nm { font-size: 15px; color: var(--accent); margin-bottom: 8px; opacity: 0; animation: up .7s 1.2s var(--ease) both; }
 .hero .bg { font-family: 'Cormorant Garamond', serif; font-size: 27px; font-weight: 300; letter-spacing: .12em; margin-top: 8px; opacity: 0; animation: up .9s .75s var(--ease) both; }
 .hero .bg i { font-style: italic; color: var(--accent); padding: 0 .18em; }
 .hero .ln { width: 1px; height: 0; background: var(--accent-light); margin: 26px auto 24px; animation: grow .8s 1.05s var(--ease) forwards; }
 .hero h1 { font-size: 21px; font-weight: 500; line-height: 1.55; letter-spacing: -0.03em; opacity: 0; animation: up .7s 1.3s var(--ease) both; word-break: keep-all; }
-.hero p { font-size: 14px; color: var(--ink-soft); line-height: 1.8; margin-top: 10px; opacity: 0; animation: up .7s 1.45s var(--ease) both; word-break: keep-all; }
+.hero p { font-size: 14px; color: var(--ink-soft); line-height: 1.85; margin-top: 12px; opacity: 0; animation: up .7s 1.45s var(--ease) both; word-break: keep-all; }
 .hero .dday { display: inline-block; margin-top: 22px; padding: 8px 16px; border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(28,26,23,.04), 0 8px 24px rgba(28,26,23,.05); font-size: 13px; color: var(--ink); opacity: 0; animation: up .7s 1.6s var(--ease) both; }
 .hero .dday b { font-family: 'Jost', sans-serif; font-weight: 400; color: var(--accent); margin-right: 8px; letter-spacing: .04em; }
 
@@ -272,6 +273,23 @@ a.note .go { margin-left: auto; color: var(--accent); font-size: 18px; align-sel
 .sum-row .v.empty { color: #cfc7ba; }
 .sum-row .ed { flex: 0 0 auto; font-size: 12px; color: var(--accent); padding-top: 2px; }
 
+/* 예식 정보가 달라요 */
+.diff-btn { display: block; margin: 16px 0 0 auto; border: none; background: none; font-family: inherit; font-size: 13px; color: var(--accent); cursor: pointer; padding: 4px 0; }
+/* 한 줄에 칸 두 개 (업체 · 구성) */
+.field .two { display: flex; gap: 14px; }
+.field .two input { flex: 1; min-width: 0; font-size: 19px; }
+.field .two input.narrow { flex: 0 0 38%; }
+/* 끝 화면 (꽃) */
+.screen[data-s="done"].on { position: fixed; inset: 0; z-index: 15; background: #D8D3C9; overflow-y: auto; }
+.thanks { min-height: 100%; max-width: 480px; margin: 0 auto; padding: 12vh 30px 40px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.thanks h2 { font-size: 18px; font-weight: 500; color: #2a2724; letter-spacing: -0.02em; line-height: 1.6; opacity: 0; animation: up .8s .2s var(--ease) both; word-break: keep-all; }
+.thanks p { font-size: 13.5px; color: #4d4842; line-height: 1.9; margin-top: 14px; opacity: 0; animation: up .8s .4s var(--ease) both; word-break: keep-all; }
+.thanks .soon { margin-top: 14px; font-size: 14px; color: #2a2724; opacity: 0; animation: up .8s .6s var(--ease) both; }
+.thanks .lily { width: 118px; height: auto; margin: 44px 0 40px; opacity: 0; animation: up 1s .85s var(--ease) both; }
+.thanks .sign { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 24px; color: #2a2724; letter-spacing: .02em; opacity: 0; animation: up .8s 1.15s var(--ease) both; }
+.thanks .edit { margin-top: auto; padding-top: 48px; border: none; background: none; font-family: inherit; font-size: 12.5px; color: #6f685f; cursor: pointer; opacity: 0; animation: up .8s 1.4s var(--ease) both; }
+.thanks .edit small { display: block; font-size: 11.5px; color: #8b8479; margin-top: 4px; }
+
 /* 저장 알림 */
 .toast { position: fixed; left: 50%; top: 66px; z-index: 50; transform: translate(-50%, -10px); background: var(--ink); color: var(--warm-white); font-size: 13px; padding: 10px 16px; border-radius: 20px; opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s var(--ease); white-space: nowrap; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
@@ -293,19 +311,19 @@ a.note .go { margin-left: auto; color: var(--accent); font-size: 18px; align-sel
     <!-- 0. 시작 -->
     <section class="screen" data-s="hello">
       <div class="hero">
-        <div class="be">Be</div>
-        <div class="lg"><span>L</span><span>O</span><span>T</span><span>V</span></div>
+        <div class="lg"><span>B</span><span>e</span><span class="sp"></span><span>L</span><span>O</span><span>T</span><span>V</span></div>
         <div class="bg">Bride<i>&amp;</i>Groom</div>
         <div class="ln"></div>
-        <h1 id="helloTitle">예식 전 몇 가지만<br>여쭤볼게요</h1>
-        <p id="helloSub">더 예쁜 하루를 담기 위한 간단한 설문이에요 · 약 3분</p>
+        <div class="nm" id="helloNames"></div>
+        <h1>진정한 로토브의<br>신랑과 신부가 되어주세요.</h1>
+        <p>더욱 섬세한 기록을 위해 예식 전 몇 가지 사항을 확인하고자 합니다.<br>두 분의 취향과 소중한 순간들을 미리 알려주세요!</p>
         <div class="dday" id="helloDday" style="display:none"></div>
       </div>
     </section>
 
     <!-- 1. 모바일 청첩장 -->
     <section class="screen" data-s="invite">
-      <div class="title">모바일 청첩장 링크를<br>알려주세요</div>
+      <div class="title">모바일 청첩장을<br>보내주세요</div>
       <div class="sub">예식 일정과 장소를 한 번 더 확인할게요</div>
       <div class="field" id="inviteField">
         <label>모바일 청첩장 링크</label>
@@ -314,12 +332,13 @@ a.note .go { margin-left: auto; color: var(--accent); font-size: 18px; align-sel
       <div class="card st" style="animation-delay:.15s">
         <div class="big-date" id="evDate"></div>
         <div class="venue-line"><span class="ic">◎</span><span><span id="evVenue"></span><span class="ev-addr" id="evAddr"></span></span></div>
+        <button type="button" class="diff-btn" onclick="F.sheet(true)">예식 정보가 달라요 ›</button>
       </div>
       <div class="travel-card show st" id="inviteOkCard" style="animation-delay:.3s" onclick="F.toggleInviteOk()">
         <span class="tc-circle"><svg viewBox="0 0 14 14"><path d="M2.5 7.5l3 3 6-6.5"/></svg></span>
         <div class="tc-body">
           <b>청첩장과 예식 정보가 같아요</b>
-          <span>날짜 · 시간 · 장소가 다르면 아래 '달라요'를 눌러 알려 주세요</span>
+          <span>날짜 · 시간 · 장소를 확인하고 눌러 주세요</span>
         </div>
       </div>
     </section>
@@ -333,18 +352,18 @@ a.note .go { margin-left: auto; color: var(--accent); font-size: 18px; align-sel
 
     <!-- 3. 식 특이사항 -->
     <section class="screen" data-s="special">
-      <div class="title">예식에 이런 순서가<br>있나요?</div>
+      <div class="title">예식 특이사항</div>
       <div class="sub">해당하는 것을 모두 골라 주세요</div>
       <div class="chips" id="specialChips"></div>
       <div class="area-label">그 밖에 알려주실 내용</div>
-      <textarea class="area" id="specialNote" maxlength="500" placeholder="예) 축가는 신랑 친구 2명, 2부 드레스 있어요"></textarea>
+      <textarea class="area" id="specialNote" maxlength="500" placeholder="예) 축가는 제가 해요! 남편의 놀라는 표정이 담긴 영상이 가지고 싶어요."></textarea>
     </section>
 
     <!-- 4. 선택 이유 -->
     <section class="screen" data-s="reason">
-      <div class="title">로토브를 선택하신<br>이유가 궁금해요</div>
-      <div class="sub">편하게 적어 주세요. 두 분의 하루를 담는 데 큰 힘이 돼요</div>
-      <textarea class="area" id="reasonInp" maxlength="500" placeholder="예) 인스타에서 본 자연스러운 분위기가 좋았어요"></textarea>
+      <div class="title">로토브와 함께하기로 한<br>이유가 궁금해요</div>
+      <div class="sub">기대하고 계신 촬영의 모습이나 꼭 남기고 싶은 순간, 로토브에게 바라는 점까지 편하게 작성해주세요!</div>
+      <textarea class="area" id="reasonInp" maxlength="500"></textarea>
       <div class="count" id="reasonCount">0 / 500</div>
     </section>
 
@@ -357,7 +376,7 @@ a.note .go { margin-left: auto; color: var(--accent); font-size: 18px; align-sel
 
     <!-- 6. 홀 도착 시간 -->
     <section class="screen" data-s="arrive">
-      <div class="title">두 분은 홀에<br>몇 시에 도착하시나요?</div>
+      <div class="title">식장에 도착하시는<br>예상 시간을 알려주세요.</div>
       <div class="sub" id="arriveSub">신랑 · 신부님이 예식장에 도착하시는 시간이에요</div>
       <div class="field" id="arriveField">
         <label>홀 도착 시간</label>
@@ -376,11 +395,15 @@ a.note .go { margin-left: auto; color: var(--accent); font-size: 18px; align-sel
 
     <!-- 8. 신부님 인스타그램 -->
     <section class="screen" data-s="insta">
-      <div class="title">신부님 인스타그램<br>아이디를 알려주세요</div>
-      <div class="sub">좋아하시는 사진 분위기를 미리 살펴볼게요</div>
+      <div class="title">조금 더 알고 싶어요!</div>
+      <div class="sub">신부님의 인스타그램 계정과 블로그가 있다면 함께 공유해주세요. 평소 좋아하시는 사진의 분위기나 취향을 미리 살펴보고 원하시는 방향에 더 가까운 기록을 남겨드리고 싶어요. 블로그에 담긴 두 분의 이야기도 궁금하답니다 🤍<br><br>계정 공유가 부담스러우시다면 편하게 생략해주셔도 됩니다.</div>
       <div class="field" id="instaField">
-        <label>인스타그램 아이디</label>
-        <div class="pre"><em>@</em><input type="text" id="instaInp" placeholder="lotv.snap" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" enterkeyhint="done"></div>
+        <label>인스타그램</label>
+        <div class="pre"><em>@</em><input type="text" id="instaInp" placeholder="아이디" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" enterkeyhint="next"></div>
+      </div>
+      <div class="field" id="blogField">
+        <label>블로그</label>
+        <input type="url" id="blogInp" placeholder="https://" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" enterkeyhint="done">
       </div>
     </section>
 
@@ -394,12 +417,13 @@ a.note .go { margin-left: auto; color: var(--accent); font-size: 18px; align-sel
 
     <!-- 10. 끝 -->
     <section class="screen" data-s="done">
-      <div class="done">
-        <svg class="mark" viewBox="0 0 84 84"><circle cx="42" cy="42" r="38"/><path d="M27 43 l10 10 l20 -21"/></svg>
-        <div class="ty">Thank you</div>
-        <h2 id="doneTitle">설문 작성이 끝났어요</h2>
-        <button type="button" class="view-btn" onclick="F.edit()">답변 수정하기</button>
-        <div class="next-list" id="nextList"></div>
+      <div class="thanks">
+        <h2>두 분의 이야기를 들려주셔서 감사합니다.</h2>
+        <p>이제 두 분의 소중한 하루를 함께 기록할 날이 더욱 기다려지네요.<br>보내주신 이야기를 바탕으로 그날의 순간들을 더욱 세심하게 담아보겠습니다.</p>
+        <div class="soon">우리 곧 만나요.</div>
+        <svg class="lily" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 944 1280"><path fill="#2a2724" fill-rule="evenodd" d="M451,1208C447,1206 447,1204 446,1173C446,1147 446,1143 444,1136C442,1128 441,1123 439,1098C437,1072 436,1066 434,1056C432,1047 432,1042 432,1026L432,1008L436,1001C443,987 445,973 447,944C448,933 449,920 449,914C450,907 450,895 451,885C452,868 453,857 455,849C456,844 456,830 455,826C454,822 452,824 450,830C447,839 437,867 436,870C434,874 428,887 421,901C419,906 415,914 413,918C411,923 408,929 407,932C406,934 403,941 400,947C395,958 387,984 385,993C385,995 384,1002 382,1008C378,1024 377,1034 377,1044C377,1072 370,1107 364,1113C359,1117 353,1117 351,1111C348,1107 349,1106 352,1086C354,1077 356,1066 357,1062C358,1058 359,1052 360,1049C360,1046 361,1040 362,1035C362,1031 363,1025 364,1021C365,1017 366,1010 367,1006C368,997 372,980 377,966C382,953 386,941 387,939C388,937 392,930 395,921C399,913 405,900 409,892C413,885 416,878 416,878C416,877 417,874 419,870C428,850 430,845 431,840C433,833 441,814 443,810C445,808 447,803 449,798C451,794 453,790 453,788C456,785 459,773 458,771C458,771 457,770 455,770C453,770 451,771 432,789C429,792 424,797 420,801C417,805 411,811 408,815C405,818 401,823 400,826C398,828 395,833 392,836C388,842 386,845 384,850C384,852 381,857 376,862C368,870 363,873 350,880C347,881 343,883 342,884C340,885 337,887 334,888C331,889 326,891 324,892C319,894 303,899 289,901C284,902 275,903 264,903C242,903 231,904 212,909C203,911 194,913 192,914C185,915 168,921 161,924C157,926 154,928 153,928C153,928 149,930 146,933C120,949 111,960 92,991C87,999 84,1001 80,998C73,994 81,978 102,955C106,951 109,946 111,943C113,937 113,937 131,924C135,921 139,918 142,916C144,914 152,910 159,906C166,903 172,899 173,899C174,898 200,889 206,888C208,887 214,885 218,883C226,880 227,880 236,880C264,881 282,880 290,878C294,877 303,875 310,874C323,871 335,866 348,857C353,853 365,842 370,836C371,834 374,831 376,828C378,824 382,819 384,817C386,814 389,810 390,807C392,805 395,800 397,796C402,788 416,773 423,769C425,768 429,765 431,764C433,762 436,761 438,761C443,759 447,755 444,752C439,748 422,755 399,771C379,785 381,783 368,792C357,799 351,802 342,808C340,809 337,811 335,812C324,819 300,825 282,826C267,826 260,825 250,821C246,819 241,817 237,817C222,813 207,799 201,784C200,779 196,758 196,753C196,738 205,711 212,702C213,701 217,696 219,693C230,680 246,669 263,664C267,663 274,661 278,659C291,655 295,656 324,663C363,674 367,675 377,680C384,683 392,686 396,688C400,689 409,693 415,696C421,699 428,703 431,704C434,705 437,707 439,708C445,712 450,711 448,706C446,699 417,667 402,655C389,645 348,627 327,622C303,617 283,606 261,587C247,574 229,549 224,533C223,531 221,527 219,523C218,519 214,511 211,505C197,477 183,460 164,446C151,437 125,428 112,428C103,428 98,421 104,416C106,414 108,414 129,414C154,414 172,416 183,420C186,421 192,423 196,424C208,426 234,437 244,445C246,447 249,448 250,448C250,448 253,450 255,451C258,453 261,455 262,456C266,458 281,468 282,469C282,470 285,471 287,473C290,474 294,476 295,477C301,481 319,494 323,496C337,505 346,512 359,523C377,540 399,563 410,578C421,594 438,626 442,638C443,640 444,644 445,646C446,648 448,652 448,656C451,665 458,682 460,682C462,682 463,678 463,673C463,670 463,652 463,632C462,595 461,558 459,512C458,497 457,477 456,466C454,435 450,419 442,412C438,408 437,408 433,408C430,409 428,410 424,413C422,415 420,418 420,419C420,420 423,424 426,427C436,436 438,446 434,463C432,472 432,474 433,478C434,485 433,488 429,491C424,494 422,494 417,492C412,489 408,488 403,491C398,493 394,492 389,489C383,484 380,483 376,483C373,484 370,483 367,482C363,480 361,478 360,474C360,470 360,470 365,465C371,459 371,459 373,446C375,438 377,434 382,428C387,423 395,418 400,417C406,416 407,415 414,407C420,398 432,393 437,396C443,400 448,397 446,391C436,351 430,333 420,320C416,316 408,310 400,307C387,303 370,309 361,322C357,328 357,331 363,338C367,344 370,351 370,357C370,362 367,373 365,377C361,384 360,388 361,394C362,402 361,406 357,408C352,411 349,410 344,408C339,406 337,406 331,408C326,410 321,409 318,405C315,400 309,397 304,397C298,397 291,393 289,390C287,386 288,382 293,377C297,374 298,371 298,368C301,355 303,348 308,342C316,330 327,324 335,326C342,326 344,325 348,319C354,309 367,298 374,295C383,292 392,292 401,295C406,297 410,298 411,298C412,296 409,289 405,285C403,282 399,277 396,274C388,263 365,244 358,241C356,241 352,239 349,238C340,234 338,235 331,240C324,244 324,248 331,255C335,260 335,260 336,268C336,277 334,283 328,290C324,295 320,296 306,296C298,296 296,295 292,287C288,278 288,268 293,259C296,253 297,252 302,249C311,245 318,238 316,235C314,231 305,233 291,239C280,244 273,250 265,260C256,270 256,272 263,279C269,287 271,290 272,297C272,304 271,311 268,316C266,318 265,322 264,324C262,330 261,332 258,330C255,327 255,324 258,315C262,304 260,292 253,286C250,283 239,280 235,280C229,282 220,294 218,304C218,307 217,312 216,315C214,322 214,324 219,324C221,325 224,327 227,330C231,335 231,335 243,332C245,332 246,332 249,335C256,341 255,347 248,345C245,344 242,344 237,345C229,346 226,345 224,342C221,338 218,337 209,336C202,336 201,336 197,332C191,326 192,324 198,318C204,312 206,309 206,301C206,285 221,268 237,267C244,267 244,267 248,261C259,244 281,227 298,222C311,219 338,220 350,224C365,230 374,235 386,245C411,265 423,280 432,306C434,310 436,315 437,318C445,337 447,342 448,348C449,352 451,357 453,360C454,363 456,370 457,377C457,383 459,389 459,390C461,393 464,394 465,391C466,387 469,357 469,350C469,334 471,310 473,304C476,293 479,279 480,274C480,271 481,266 483,262C484,258 487,250 489,243C495,221 498,215 502,204C510,185 517,173 528,158C532,152 537,144 539,141C548,126 559,114 571,104C582,94 591,89 606,83C617,79 618,79 632,78C648,77 653,78 658,82C660,84 664,86 667,88C673,90 684,101 689,108C691,112 692,113 697,113C709,115 716,120 722,131C726,138 726,141 727,146C727,156 728,158 731,162C735,166 735,171 733,173C730,177 724,179 720,178C715,178 709,180 706,184C703,187 700,187 695,185C692,184 689,184 685,184C676,185 673,181 679,177C688,172 690,171 695,172C699,174 702,173 704,170C706,168 707,167 710,166C715,166 717,164 715,160C715,158 714,153 713,149C712,131 703,124 688,129C684,130 683,131 680,137C678,142 677,145 676,151C676,155 675,158 675,159C673,160 667,152 666,148C666,142 669,132 675,125C680,120 681,117 679,113C676,108 666,99 657,95L649,91L636,91C625,91 623,91 621,92C617,96 619,100 627,103C629,104 633,107 636,110C641,115 642,117 644,123L646,130L644,135C640,143 639,145 633,146C630,146 627,147 625,149C618,154 611,150 604,138C600,131 600,127 604,120C609,111 610,109 606,105C602,101 599,102 584,111C572,118 561,129 554,142C552,145 547,151 541,158C534,165 537,171 545,166C558,159 566,158 580,165C589,169 598,177 600,183C603,189 605,190 610,190C622,188 622,188 628,190C638,196 648,212 648,224C648,231 649,234 653,238C660,244 654,252 640,254C637,254 635,255 631,259C626,263 622,265 618,264C611,262 610,262 604,264C595,268 591,268 587,264C585,262 585,261 586,258C587,252 586,248 583,239C579,229 579,224 582,214C584,208 585,205 588,201C594,195 593,190 584,182C576,174 568,173 548,176C543,177 541,178 536,182C526,192 515,212 509,234C504,254 504,258 517,264C521,266 525,269 528,271C535,278 536,278 543,278C550,277 555,279 561,286C569,294 571,299 571,309L571,317L575,322C582,329 581,334 573,339C570,341 566,342 562,342C557,343 555,343 553,345C548,350 544,351 538,348C533,345 531,345 525,349C518,353 512,350 513,343C515,337 521,335 536,335C544,335 545,334 549,332C552,330 555,328 557,327C561,325 560,326 558,307C557,299 548,288 542,288C541,288 538,290 535,291C533,293 529,296 526,297C522,299 521,300 520,307C519,310 520,313 521,318C522,325 522,325 521,327C515,333 511,325 511,310C511,300 512,296 517,292C523,286 523,282 517,278C510,274 502,277 495,287C486,298 484,311 481,351C479,403 478,409 477,416C473,432 472,488 475,530C477,558 477,597 475,611C474,621 474,625 475,633C477,645 476,654 475,666C474,675 474,682 476,680C477,679 478,673 478,662C479,646 479,644 481,639C485,632 485,628 488,607C488,598 490,587 491,582C492,577 493,569 494,564C497,545 500,533 506,524C510,519 511,516 512,512C512,509 514,504 515,502C517,499 519,495 520,492C520,488 522,483 524,481C525,479 526,474 527,470C528,467 529,462 531,459C532,456 534,452 535,450C536,448 539,442 543,438C550,428 551,426 562,406C578,378 588,367 614,353C641,338 646,337 682,333C695,331 705,333 715,338C726,343 748,367 752,376C754,382 755,383 762,384C778,385 790,399 790,419C791,427 791,428 794,432C802,442 798,449 783,450C776,451 775,451 770,454C765,458 761,459 754,457C751,456 747,455 745,455C738,455 738,453 743,448C748,442 750,442 755,443C762,446 764,445 768,442C769,440 771,439 773,439C780,439 782,437 779,431C778,429 777,424 777,419C776,408 774,404 769,400C764,395 763,395 752,399C738,403 737,406 736,422C736,433 736,436 733,435C729,433 727,429 728,418C728,404 728,403 737,394C746,385 746,385 736,373C727,361 720,355 707,351C692,345 682,344 680,347C678,349 682,353 691,359C700,365 706,376 706,387C706,394 704,398 699,404L694,409L682,409C674,409 669,408 667,408C665,406 658,390 658,385C658,380 663,371 668,366C671,363 671,363 671,360C668,346 647,350 618,370C596,384 574,407 576,413C577,415 580,415 586,413C595,409 609,409 619,412C639,419 653,431 659,447C660,450 662,454 664,456C667,458 667,458 672,457C681,455 691,461 699,474L704,482L705,492C705,502 706,503 709,507C714,513 713,518 706,523C702,526 701,526 696,525C691,525 691,525 682,532C677,536 672,536 667,533C663,529 657,529 655,532C650,537 641,537 637,533C634,529 634,526 637,521C641,515 641,515 638,505C634,490 636,478 646,469C652,463 652,460 649,455C648,454 647,451 646,449C641,438 627,427 616,424C607,423 604,423 595,425C584,428 560,440 553,447C547,452 538,467 536,475C535,477 534,482 532,484C530,487 529,492 528,494C528,496 527,500 525,503C520,511 523,514 533,512C540,511 541,511 545,513C547,514 553,519 557,523C565,531 565,531 571,532C579,533 585,536 590,542C598,550 600,555 601,564C601,568 601,572 601,573C601,574 603,576 604,578C609,583 610,586 608,590C606,594 598,598 592,599C589,599 584,601 580,603L574,606L569,604C563,602 560,602 554,605C548,609 545,609 541,605C540,604 539,602 539,600C539,597 540,596 544,596C546,595 549,594 550,593C552,591 561,590 565,591C570,593 573,592 576,589C578,587 581,586 584,586C589,585 590,582 588,576C588,574 587,570 587,566C587,557 581,546 573,544C572,544 569,544 566,545C564,545 560,546 559,546C558,547 554,550 551,553C545,560 543,566 545,572C548,582 547,584 542,583C538,582 537,577 537,566C537,556 540,549 546,541C550,537 552,533 550,531C549,530 539,523 537,523C535,523 523,531 521,533C518,537 514,544 511,552C506,566 506,567 505,576C504,581 503,591 502,598C500,606 499,617 498,622C497,628 496,639 495,646C494,654 493,665 493,670C492,675 491,682 490,687C487,699 487,702 491,705C493,707 495,708 497,708C500,708 509,703 520,696C524,693 531,689 534,687C537,685 542,682 544,680C547,679 551,677 554,675C564,668 569,665 580,660C586,657 592,654 593,653C600,648 629,633 634,632C635,631 639,630 642,628C649,624 669,617 694,610C698,609 704,609 715,609C730,609 731,609 741,612C756,617 764,621 771,631C787,653 784,692 763,724C761,727 760,730 760,730C760,731 758,734 757,737C755,740 753,744 752,747C751,749 749,753 748,756C746,759 745,764 744,766C740,781 722,804 711,808C708,808 703,810 701,812C685,820 661,819 639,811C629,806 613,798 610,796C609,795 607,793 605,792C603,792 600,790 599,788C597,787 593,785 591,784C589,783 586,781 584,780C582,778 563,768 561,768C561,768 558,766 555,765C548,760 516,750 510,750C506,750 505,751 505,753C505,756 506,757 513,761C534,774 545,785 552,800C557,810 568,824 579,835C592,846 603,854 616,862C621,865 642,870 654,871C659,872 665,872 667,873C669,874 677,874 685,875C693,876 700,876 700,877C700,877 706,877 712,878C720,879 725,880 733,882C739,884 746,887 749,888C757,890 773,897 778,900C780,902 785,906 789,909C792,913 798,918 803,922C808,926 814,930 816,933C819,935 822,937 822,937C822,937 825,940 828,943C830,946 835,952 838,955C844,961 852,971 857,978C859,980 862,985 865,988C873,999 875,1005 871,1009C867,1014 861,1010 857,1001C854,996 847,988 827,968C813,953 807,948 790,938C787,937 783,934 781,933C778,931 774,929 760,922C751,917 745,914 740,913C738,912 733,910 730,909C720,905 693,899 688,900C686,901 676,900 664,898C646,896 642,895 630,892C618,887 602,880 595,875C594,874 592,873 591,873C591,873 586,869 581,865C571,856 565,849 556,836C547,822 532,802 526,797C523,795 516,788 511,783C506,777 501,773 500,773C498,773 497,777 498,780C498,781 500,786 501,790C503,793 505,799 506,802C506,806 508,812 510,816C513,825 517,836 520,848C522,852 524,857 524,860C525,862 527,867 529,870C530,874 532,878 532,879C533,881 536,888 539,895C545,908 549,916 563,943C586,987 592,1003 601,1034C603,1040 605,1045 605,1047C606,1048 607,1052 608,1056C609,1063 618,1084 620,1088C627,1098 626,1111 619,1114C612,1117 609,1113 607,1102C606,1098 604,1090 602,1084C600,1079 599,1072 598,1069C597,1065 596,1061 595,1059C595,1057 593,1051 591,1045C590,1039 587,1032 586,1030C585,1027 583,1022 582,1018C580,1015 578,1009 576,1004C573,999 570,992 569,988C564,976 558,964 552,953C549,948 545,941 544,938C542,934 540,930 539,929C538,928 536,924 535,922C534,919 533,916 532,914C530,912 529,909 528,907C526,903 521,891 516,878C511,868 500,833 496,818C495,813 492,805 491,801C489,797 487,792 487,790C485,779 482,779 481,789C481,795 481,798 483,804C485,809 487,818 488,825C489,840 491,849 495,866C496,873 498,883 499,888C499,893 501,902 503,908C504,915 505,922 506,925C506,928 507,935 509,940C511,950 513,961 516,975C516,981 518,990 518,994C519,1000 520,1015 520,1034C520,1078 521,1075 517,1080C515,1083 514,1086 513,1091C511,1106 510,1109 507,1112C504,1115 501,1116 498,1114C495,1111 495,1108 496,1099C497,1094 498,1086 499,1081C500,1069 502,1056 503,1048C504,1042 502,988 501,979C499,968 494,942 492,936C491,933 489,925 488,917C486,910 485,902 484,900C484,897 483,892 483,888C483,885 482,879 482,875C481,871 479,859 479,848C477,826 476,822 474,822C472,822 467,827 467,830C466,832 466,850 466,870C465,891 465,912 464,916C464,920 463,933 462,944C461,963 459,978 455,996C454,1002 454,1011 453,1036C453,1072 453,1069 460,1113C461,1119 463,1131 464,1138C465,1145 467,1156 467,1161C470,1177 470,1187 467,1192C465,1194 464,1199 463,1201C461,1208 457,1210 451,1208ZM306,802C326,795 339,789 364,774C371,770 379,765 384,763C389,761 397,755 402,752C413,744 425,739 436,737C448,735 449,729 439,725C436,724 430,722 426,721C423,719 418,717 416,716C415,715 412,714 409,713C406,712 395,707 379,700C375,698 370,696 368,696C356,692 331,685 322,682C295,673 260,680 240,700C223,716 216,732 216,756C216,768 217,772 223,782C233,796 242,801 271,806C279,808 293,806 306,802ZM689,793C701,789 714,780 722,769C726,764 733,746 736,738C736,734 738,729 740,727C741,725 743,721 744,719C745,717 747,713 749,709C751,706 752,702 752,701C752,700 753,697 755,695C757,691 758,686 760,679C763,661 759,649 748,637C743,632 739,631 720,630C703,630 694,631 686,634C683,635 676,637 670,639C664,641 656,643 653,645C650,646 646,648 645,648C643,649 626,657 622,659C620,660 617,661 614,663C612,664 609,666 608,667C605,669 596,675 586,680C583,681 579,684 578,684C577,685 571,689 564,692C557,696 548,701 544,704C540,706 533,710 528,712C510,721 505,725 505,729C505,733 507,734 516,734C536,735 549,739 571,750C592,760 593,761 608,771C611,773 615,775 618,776C620,778 628,782 634,785C650,793 656,795 670,795C678,795 682,795 689,793ZM426,639C426,636 423,628 419,622C412,609 388,575 380,567C379,566 374,560 370,556C365,551 358,544 354,541C327,518 322,514 313,508C310,506 305,503 302,501C300,499 296,497 294,496C292,496 288,493 285,491C279,487 263,477 259,474C258,473 252,470 247,466C242,463 237,460 236,459C234,458 231,456 229,455C226,454 223,452 221,451C219,449 215,448 214,450C213,451 221,459 228,464C234,469 272,503 275,506C280,512 318,544 334,556C339,561 348,567 352,572C357,576 363,580 365,582C377,591 394,608 406,622C419,636 422,640 425,640C426,640 426,640 426,639ZM400,632C398,627 359,591 341,577C337,574 332,570 330,569C327,567 317,558 302,545C298,541 292,536 288,534C279,527 272,520 262,510C257,505 251,500 248,498C246,496 242,492 238,489C233,484 217,469 206,461C202,457 198,456 198,459C198,460 198,461 199,461C203,464 230,503 231,509C233,515 249,546 253,552C263,565 281,584 284,584C285,584 291,587 298,591C315,600 322,603 338,608C362,615 378,622 388,629C392,633 397,635 400,635C401,635 401,634 400,632ZM680,517C682,513 685,512 690,511C693,510 695,507 693,504C692,503 691,498 691,493C690,486 690,484 687,480C684,475 678,471 674,471C672,471 658,476 654,478C649,481 647,492 650,503C651,506 652,509 651,513L651,519L654,519C661,517 665,517 668,519C673,522 677,521 680,517ZM404,477C406,476 409,476 414,476C419,477 420,477 420,476C420,475 420,472 420,468C421,465 421,459 421,455C423,443 420,437 411,432C397,426 387,434 385,453C384,459 384,462 382,464C379,468 380,469 385,471C388,472 391,473 392,475C395,479 398,480 404,477ZM687,396C693,395 694,393 694,386C693,382 693,379 690,375C685,368 682,366 677,368C672,370 668,382 671,390C673,396 676,398 679,398C681,397 684,397 687,396ZM349,395C349,394 349,392 349,390C349,386 350,381 355,368C358,359 358,358 357,354C355,349 350,344 342,340C334,336 330,337 322,344C316,350 313,356 312,364C312,370 311,372 307,378C305,381 307,383 311,384C317,384 319,385 321,389L324,393L333,392C340,392 341,392 344,394C347,396 348,396 349,395ZM319,279C325,274 325,267 319,260C317,257 313,256 309,258C306,260 301,272 302,275C302,278 306,282 309,283C311,284 316,282 319,279ZM606,251C610,249 613,248 617,250C620,252 621,251 625,246C626,244 629,242 630,242C637,240 639,235 636,230C635,229 634,226 634,224C634,219 631,211 627,207C620,199 615,198 608,203C606,205 602,207 600,208C594,210 593,213 593,224C593,230 593,234 595,238C597,242 597,245 596,248C595,253 600,255 606,251ZM627,137C633,131 633,124 628,117C625,115 624,114 621,114C618,114 616,116 614,123C612,128 613,132 617,136C621,140 623,140 627,137Z"/></svg>
+        <div class="sign">With love, LOTV</div>
+        <button type="button" class="edit" onclick="F.edit()">답변 수정하기 ›<small>예식 전까지 언제든 고칠 수 있어요</small></button>
       </div>
     </section>
   </div>
@@ -452,28 +476,30 @@ const FACES = [
   { v: '오른쪽', ic: '◑', t: '오른쪽 얼굴', s: '오른쪽 얼굴이 더 마음에 들어요' },
   { v: '상관없음', ic: '○', t: '상관없어요', s: '자연스럽게 담아 주세요' }
 ];
-const SPECIALS = ['축사', '축가', '화동', '혼인서약 낭독', '성혼선언문', '부모님 편지', '양가 인사', '2부 드레스', '폐백', '특별한 순서 없음'];
+const SPECIALS = ['축사', '축가', '화동', '없음'];
 const REVIEWS = [
   { v: '참여', ic: '🤍', t: '참여할게요', s: '촬영 후 후기를 남겨 드릴게요' },
   { v: '고민 중', ic: '…', t: '아직 고민 중이에요', s: '나중에 정해도 괜찮아요' },
   { v: '미참여', ic: '–', t: '참여하지 않을게요', s: '' }
 ];
+/* 업체 — 한 단계씩 위로 쌓임 (칸이 두 개면 '업체 · 구성'처럼 한 줄에) */
 const VENDOR = [
-  { k: 'snap', label: '본식스냅 / DVD 업체', title: '본식스냅 · DVD 업체를\n알려주세요', sub: '1인 2캠 등 촬영 구성도 함께 적어 주세요', ph: '예) OO스냅 1인 2캠 / OO필름' },
-  { k: 'dress', label: '드레스 업체', title: '드레스 업체는\n어디인가요?', sub: '', ph: '예) OO드레스' },
-  { k: 'hair', label: '헤어 · 메이크업 업체', title: '헤어 · 메이크업 업체를\n알려주세요', sub: '담당 선생님 인스타그램도 함께 적어 주세요', ph: '예) OO뷰티 / @담당 인스타' },
-  { k: 'planner', label: '플래너 (선택)', title: '함께하는 플래너가\n있으신가요?', sub: '없으시면 비워 두고 넘어가셔도 돼요', ph: '예) OO웨딩 OOO 플래너', optional: true }
+  { label: '본식스냅', title: '본식스냅 업체를\n알려주세요', fields: [{ k: 'snap', ph: '업체명' }, { k: 'snapSet', ph: '1인 2캠', narrow: true }] },
+  { label: 'DVD', title: 'DVD 업체를\n알려주세요', fields: [{ k: 'dvd', ph: '업체명' }, { k: 'dvdSet', ph: '1인 2캠', narrow: true }] },
+  { label: '드레스', title: '드레스 업체를\n알려주세요', fields: [{ k: 'dress', ph: '업체명' }] },
+  { label: '헤어 · 메이크업', title: '헤어 · 메이크업 업체를\n알려주세요', fields: [{ k: 'hair', ph: '헤어' }, { k: 'makeup', ph: '메이크업' }] },
+  { label: '플래너 (선택)', title: '함께하는 플래너가\n있으신가요?', fields: [{ k: 'planner', ph: '업체명 · 담당 플래너' }] }
 ];
 
 /* ───────── 상태 ───────── */
 const ORDER = ['hello', 'invite', 'face', 'special', 'reason', 'vendor', 'arrive', 'review', 'insta', 'confirm', 'done'];
 const st = {
-  idx: 0, view: {}, names: { bride: '', groom: '' },
+  idx: 0, view: {}, names: { bride: '', groom: '' }, lotvArrive: '',
   saved: '',          // 저장된 상태: '' (없음) | 'draft' | 'done'
   savedStep: '',
   editing: false,     // 확인 화면에서 한 항목만 고치러 간 경우
   vStep: 0, dirty: false,
-  a: { invite: '', inviteNone: false, inviteOk: false, face: '', specials: [], specialNote: '', reason: '', snap: '', dress: '', hair: '', planner: '', arrive: '', review: '', insta: '' }
+  a: { invite: '', inviteNone: false, inviteOk: false, face: '', specials: [], specialNote: '', reason: '', snap: '', snapSet: '', dvd: '', dvdSet: '', dress: '', hair: '', makeup: '', planner: '', arrive: '', review: '', insta: '', blog: '' }
 };
 
 /* ───────── 화면 전환 ───────── */
@@ -511,7 +537,7 @@ function nextLabel() { return st.editing ? '수정 완료' : '다음'; }
 
 const ENTER = {
   hello() {
-    document.querySelectorAll('.hero .lg span').forEach((s, n) => s.style.animationDelay = (0.25 + n * 0.09) + 's');
+    document.querySelectorAll('.hero .lg span').forEach((s, n) => s.style.animationDelay = (0.15 + n * 0.08) + 's');
     if (st.saved === 'draft' && st.savedStep && ORDER.indexOf(st.savedStep) > 0) {
       cta('이어서 작성하기', { onClick: () => show(st.savedStep), sub: '처음부터', onSub: () => show('invite') });
     } else cta('시작하기', { onClick: () => show('invite') });
@@ -547,17 +573,21 @@ const ENTER = {
     renderVendor(true);
   },
   arrive() {
+    // 로토브 도착 시간: 보관함에서 따로 정한 시간이 있으면 그 시간, 없으면 식 시작 1시간 전
     const p = parseDT(st.view.dateText);
-    if (p && p.h != null) {
+    if (p && p.h != null) $('arriveSub').textContent = `예식은 ${p.timeText}에 시작해요`;
+    const custom = String(st.lotvArrive || '').match(/^(\d{2}):(\d{2})/);
+    if (custom) {
+      $('arriveNote').innerHTML = `<b>로토브스냅은 ${esc(timeText(+custom[1], +custom[2]))}에 도착해요</b>`;
+    } else if (p && p.h != null) {
       const lotv = new Date(2000, 0, 1, p.h, p.mi - 60);
-      $('arriveSub').textContent = `예식은 ${p.timeText}에 시작해요`;
       $('arriveNote').innerHTML = `<b>로토브스냅은 식 시작 1시간 전에 도착해요</b><br>${esc(timeText(lotv.getHours(), lotv.getMinutes()))} 도착 예정이에요`;
     }
     $('arriveInp').value = st.a.arrive;
     refreshArrive();
   },
   review() { renderChoices('reviewList', REVIEWS, 'review', 'insta'); refreshChoice('review', 'insta'); },
-  insta() { $('instaInp').value = st.a.insta; refreshInsta(); },
+  insta() { $('instaInp').value = st.a.insta; $('blogInp').value = st.a.blog; refreshInsta(); },
   confirm() { renderSummary(); },
   done() {}
 };
@@ -580,12 +610,19 @@ function toggleInviteOk() {
   refreshInvite();
   if (st.a.inviteOk && st.a.invite) pulse();
 }
+function needInviteOk() {
+  const c = $('inviteOkCard');
+  c.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  c.classList.add('shake'); setTimeout(() => c.classList.remove('shake'), 500);
+  toast('예식 정보가 같은지 먼저 체크해 주세요');
+}
 function refreshInvite() {
   if (st.a.invite) {
-    cta(st.a.inviteOk ? nextLabel() : '예식 정보를 확인해 주세요', { onClick: () => next('face'), disabled: !st.a.inviteOk, sub: '달라요', onSub: () => sheet(true) });
+    cta(st.a.inviteOk ? nextLabel() : '예식 정보를 체크해 주세요', { onClick: () => st.a.inviteOk ? next('face') : needInviteOk() });
   } else {
+    // 링크가 아직 없으면 '아직 없어요' → 예식 정보 체크가 안 됐으면 알려 줌
     cta('링크를 넣어 주세요', { disabled: true, sub: '아직 없어요', onSub: () => {
-      if (!st.a.inviteOk) { const c = $('inviteOkCard'); c.classList.add('shake'); setTimeout(() => c.classList.remove('shake'), 500); return; }
+      if (!st.a.inviteOk) { needInviteOk(); return; }
       st.a.invite = ''; st.a.inviteNone = true; st.dirty = true; next('face');
     } });
   }
@@ -610,7 +647,7 @@ function refreshChoice(key, after) {
 
 /* ───────── 3. 식 특이사항 ───────── */
 function toggleSpecial(v) {
-  const none = '특별한 순서 없음';
+  const none = '없음';
   let list = st.a.specials.slice();
   if (list.includes(v)) list = list.filter(x => x !== v);
   else if (v === none) list = [none];
@@ -649,7 +686,7 @@ function renderVendor(fresh, goingBack) {
   const stack = $('vendorStack');
   const step = VENDOR[st.vStep];
   if (fresh) prevTitle = '';
-  setTitle($('vendorTitle'), $('vendorSub'), step.title, step.sub);
+  setTitle($('vendorTitle'), $('vendorSub'), step.title, '');
   const before = {};
   if (!fresh) stack.querySelectorAll('.field').forEach(f => before[f.dataset.i] = f.getBoundingClientRect().top);
   stack.innerHTML = '';
@@ -658,16 +695,20 @@ function renderVendor(fresh, goingBack) {
     const f = document.createElement('div');
     f.className = 'field';
     f.dataset.i = i;
-    f.innerHTML = `<label>${esc(it.label)}</label><input type="text" placeholder="${esc(it.ph)}" enterkeyhint="next" autocomplete="off" maxlength="200">`;
-    const inp = f.querySelector('input');
-    inp.value = st.a[it.k];
-    inp.addEventListener('focus', () => f.classList.add('focus'));
-    inp.addEventListener('blur', () => f.classList.remove('focus'));
-    inp.addEventListener('input', () => { st.a[it.k] = inp.value.trim(); st.dirty = true; refreshVendor(); });
-    inp.addEventListener('keydown', e => {
-      if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
-      e.preventDefault();
-      if (i === st.vStep) vendorNext(); else inp.blur();
+    const inputs = it.fields.map(fd => `<input type="text" data-k="${fd.k}" class="${fd.narrow ? 'narrow' : ''}" placeholder="${esc(fd.ph)}" enterkeyhint="next" autocomplete="off" maxlength="200">`).join('');
+    f.innerHTML = `<label>${esc(it.label)}</label>` + (it.fields.length > 1 ? `<div class="two">${inputs}</div>` : inputs);
+    const ins = Array.from(f.querySelectorAll('input'));
+    ins.forEach((inp, n) => {
+      inp.value = st.a[inp.dataset.k];
+      inp.addEventListener('focus', () => f.classList.add('focus'));
+      inp.addEventListener('blur', () => f.classList.remove('focus'));
+      inp.addEventListener('input', () => { st.a[inp.dataset.k] = inp.value.trim(); st.dirty = true; refreshVendor(); });
+      inp.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+        e.preventDefault();
+        if (ins[n + 1]) ins[n + 1].focus();
+        else if (i === st.vStep) vendorNext(); else inp.blur();
+      });
     });
     stack.appendChild(f);
     if (i === st.vStep && !goingBack && (fresh || before[i] === undefined)) f.classList.add('new');
@@ -687,19 +728,13 @@ function renderVendor(fresh, goingBack) {
   }
   refreshVendor();
 }
-function vendorValid() { return VENDOR.slice(0, st.vStep + 1).every(it => it.optional || st.a[it.k].length > 0); }
 function refreshVendor() {
   const last = st.vStep === VENDOR.length - 1;
-  const step = VENDOR[st.vStep];
-  const label = last ? (st.editing ? '수정 완료' : (step.optional && !st.a[step.k] ? '없어요, 다음' : '다음')) : '다음';
-  cta(label, { onClick: vendorNext, disabled: !vendorValid() });
+  const empty = VENDOR[st.vStep].fields.every(fd => !st.a[fd.k]);
+  const label = last && st.editing ? '수정 완료' : empty ? '없어요, 다음' : '다음';
+  cta(label, { onClick: vendorNext });
 }
 function vendorNext() {
-  if (!vendorValid()) {
-    const bad = $('vendorStack').querySelector('.field input');
-    bad.classList.add('shake'); setTimeout(() => bad.classList.remove('shake'), 500);
-    return;
-  }
   if (st.vStep < VENDOR.length - 1) { st.vStep++; autoSave(); renderVendor(false); return; }
   document.activeElement && document.activeElement.blur();
   next('arrive');
@@ -719,10 +754,14 @@ function refreshArrive() {
 $('instaInp').addEventListener('input', e => { e.target.value = e.target.value.replace(/^@+/, '').replace(/\s/g, ''); st.a.insta = e.target.value; st.dirty = true; refreshInsta(); });
 $('instaInp').addEventListener('focus', () => $('instaField').classList.add('focus'));
 $('instaInp').addEventListener('blur', () => $('instaField').classList.remove('focus'));
-$('instaInp').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.target.blur(); if (st.a.insta) next('confirm'); } });
+$('instaInp').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('blogInp').focus(); } });
+$('blogInp').addEventListener('input', e => { st.a.blog = e.target.value.trim(); st.dirty = true; refreshInsta(); });
+$('blogInp').addEventListener('focus', () => $('blogField').classList.add('focus'));
+$('blogInp').addEventListener('blur', () => $('blogField').classList.remove('focus'));
+$('blogInp').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.target.blur(); } });
 function refreshInsta() {
-  const ok = st.a.insta.length > 0;
-  cta(nextLabel(), { onClick: () => next('confirm'), disabled: !ok, sub: ok || st.editing ? '' : '없어요', onSub: () => { st.a.insta = ''; st.dirty = true; next('confirm'); } });
+  const any = st.a.insta.length > 0 || st.a.blog.length > 0;
+  cta(st.editing ? '수정 완료' : any ? '다음' : '생략하고 다음', { onClick: () => next('confirm') });
 }
 
 /* ───────── 9. 확인 ───────── */
@@ -735,13 +774,15 @@ function summaryRows() {
     ['face', '얼굴 방향', a.face === '상관없음' ? '상관없어요' : a.face ? a.face + ' 얼굴' : ''],
     ['special', '식 특이사항', [a.specials.join(', '), a.specialNote.trim()].filter(Boolean).join('\n')],
     ['reason', '선택하신 이유', a.reason.trim()],
-    ['vendor', '본식스냅 / DVD', a.snap],
-    ['vendor', '드레스', a.dress],
-    ['vendor', '헤어 · 메이크업', a.hair],
+    ['vendor', '본식스냅', a.snap ? a.snap + (a.snapSet ? ' · ' + a.snapSet : '') : '없음'],
+    ['vendor', 'DVD', a.dvd ? a.dvd + (a.dvdSet ? ' · ' + a.dvdSet : '') : '없음'],
+    ['vendor', '드레스', a.dress || '없음'],
+    ['vendor', '헤어 · 메이크업', [a.hair && '헤어 ' + a.hair, a.makeup && '메이크업 ' + a.makeup].filter(Boolean).join('\n') || '없음'],
     ['vendor', '플래너', a.planner || '없음'],
     ['arrive', '홀 도착 시간', arriveText(a.arrive)],
     ['review', '리뷰 이벤트', a.review],
-    ['insta', '신부님 인스타', a.insta ? '@' + a.insta : '없음']
+    ['insta', '신부님 인스타', a.insta ? '@' + a.insta : '없음'],
+    ['insta', '블로그', a.blog || '없음']
   ];
 }
 function renderSummary() {
@@ -759,8 +800,9 @@ function payload(state) {
     answers: {
       invite: cut(a.invite, 500), inviteNone: !!a.inviteNone, inviteOk: !!a.inviteOk,
       face: cut(a.face, 20), specials: a.specials.slice(0, 12).map(x => cut(x, 30)), specialNote: cut(a.specialNote, 500),
-      reason: cut(a.reason, 500), snap: cut(a.snap, 200), dress: cut(a.dress, 200), hair: cut(a.hair, 200), planner: cut(a.planner, 200),
-      arrive: cut(a.arrive, 5), review: cut(a.review, 20), insta: cut(a.insta, 60)
+      reason: cut(a.reason, 500), snap: cut(a.snap, 200), snapSet: cut(a.snapSet, 60), dvd: cut(a.dvd, 200), dvdSet: cut(a.dvdSet, 60),
+      dress: cut(a.dress, 200), hair: cut(a.hair, 200), makeup: cut(a.makeup, 200), planner: cut(a.planner, 200),
+      arrive: cut(a.arrive, 5), review: cut(a.review, 20), insta: cut(a.insta, 60), blog: cut(a.blog, 300)
     },
     state,
     step: ORDER[st.idx] || 'hello',
@@ -807,31 +849,10 @@ async function submit() {
 
 /* ───────── 10. 끝 ───────── */
 function showDone(fresh) {
-  const b = st.names.bride, g = st.names.groom;
-  $('doneTitle').innerHTML = (b && g ? `${esc(b)} · ${esc(g)}님<br>` : b ? `${esc(b)}님<br>` : '') + (fresh ? '설문 작성이 끝났어요' : '설문을 작성해 주셨어요');
-  $('nextList').innerHTML =
-    `<div class="next-item" style="animation:up .6s 1.9s var(--ease) both"><div class="ni">📷</div><div><b>예식 1~2일 전에 LOTV가 확인해요</b><span>적어 주신 내용을 바탕으로 두 분의 하루를 준비할게요.</span></div></div>` +
-    `<div class="next-item" style="animation:up .6s 2.08s var(--ease) both"><div class="ni">✎</div><div><b>그 전까지 언제든 수정할 수 있어요</b><span>바뀐 내용이 생기면 이 링크에서 '답변 수정하기'를 눌러 주세요.</span></div></div>`;
   show('done');
   cta('', { hide: true });
-  if (fresh) petals();
 }
 function edit() { show('confirm', 'l'); }
-function petals() {
-  for (let i = 0; i < 22; i++) {
-    const p = document.createElement('i');
-    p.className = 'petal';
-    p.style.left = Math.random() * 100 + 'vw';
-    p.style.setProperty('--dx', (Math.random() * 120 - 60) + 'px');
-    p.style.setProperty('--r', (Math.random() * 540 - 270) + 'deg');
-    p.style.animationDuration = (4 + Math.random() * 3) + 's';
-    p.style.animationDelay = (0.9 + Math.random() * 2.2) + 's';
-    const s = 0.7 + Math.random() * 0.7; p.style.transform = `scale(${s})`;
-    document.body.appendChild(p);
-    setTimeout(() => p.remove(), 9000);
-  }
-}
-
 /* ───────── 기타 ───────── */
 function parseDT(t) {
   const m = String(t || '').match(/(\d{4})\.(\d{2})\.(\d{2})(?:\s*\([^)]*\))?(?:\s+(\d{1,2}):(\d{2}))?/);
@@ -858,12 +879,12 @@ function showState(html) {
 }
 function fillHello() {
   const b = st.names.bride, g = st.names.groom;
+  $('helloNames').textContent = b && g ? `${b} · ${g}님` : b ? `${b}님` : '';
+  $('helloNames').style.display = b ? '' : 'none';
   const p = parseDT(st.view.dateText);
-  let left = null;
-  if (p) { const t = new Date(); t.setHours(0, 0, 0, 0); left = Math.round((p.date - t) / 86400000); }
-  $('helloTitle').innerHTML = (b && g ? `${esc(b)} · ${esc(g)}님<br>` : b ? `${esc(b)}님<br>` : '') +
-    (left != null && left >= 0 && left <= 45 ? '예식이 얼마 남지 않았어요' : '예식 전 몇 가지만 여쭤볼게요');
   if (p) {
+    const t = new Date(); t.setHours(0, 0, 0, 0);
+    const left = Math.round((p.date - t) / 86400000);
     $('helloDday').style.display = '';
     $('helloDday').innerHTML = `<b>${left > 0 ? 'D-' + left : left === 0 ? 'D-DAY' : 'D+' + (-left)}</b>${p.m}월 ${p.d}일 ${p.dow}${st.view.venue ? ' · ' + esc(st.view.venue) : ''}`;
   }
@@ -886,6 +907,7 @@ async function init() {
   if (DEMO) {
     document.body.insertAdjacentHTML('beforeend', '<div class="demo-badge">시험 화면 · 저장 안 됨</div>');
     st.view = DEMO_VIEW; st.names = { bride: '김로토', groom: '이브이' };
+    if (params.get('arrive')) st.lotvArrive = params.get('arrive');
     fillHello(); show('hello'); return;
   }
   if (!/^[A-Za-z0-9]{20,64}$/.test(token)) { showState('링크가 올바르지 않아요.<br>LOTV에서 받은 링크를 다시 확인해 주세요.'); return; }
@@ -896,11 +918,13 @@ async function init() {
       catch (e) { if (e && e.code === 'permission-denied') return null; throw e; }
     };
     let req = await tryGet('signRequests'), names = null;
+    const key = await tryGet('surveyKeys');   // 설문 전용 열쇠 + 로토브 도착 시간
+    if (key && key.lotvArrive) st.lotvArrive = key.lotvArrive;
     if (req) {
       const c = req.checks && !Array.isArray(req.checks) ? req.checks : null;
       if (c) names = { bride: (c.bride && c.bride.name) || '', groom: (c.groom && c.groom.name) || '' };
     } else {
-      req = await tryGet('surveyKeys');
+      req = key;
       if (req && req.names) names = { bride: req.names.bride || '', groom: req.names.groom || '' };
     }
     if (!req) { showState(EXPIRED_MSG); return; }

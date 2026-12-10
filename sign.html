@@ -238,7 +238,7 @@ body { background: var(--warm-white); color: var(--ink); font-family: 'Noto Sans
 /* 끝 화면: 휴대폰 한 화면에 다 보이게 */
 .done { padding-top: 1vh; }
 .done .mark { width: 60px; height: 60px; margin-bottom: 14px; }
-.done .ty { font-size: 32px; line-height: 1.2; }
+.done .ty { font-size: 39px; line-height: 1.2; margin-top: 4vh; }
 .done h2 { font-size: 19px; margin-top: 4px; }
 .view-btn { margin-top: 14px; height: 42px; font-size: 14px; }
 .next-list { margin-top: 18px; }
@@ -346,7 +346,6 @@ a.next-item.sv-go:active { transform: scale(.98); }
     <!-- 6. 끝 -->
     <section class="screen" data-s="done">
       <div class="done">
-        <svg class="mark" viewBox="0 0 84 84"><circle cx="42" cy="42" r="38"/><path d="M27 43 l10 10 l20 -21"/></svg>
         <div class="ty">Thank you</div>
         <h2 id="doneTitle"></h2>
         <button type="button" class="view-btn" id="viewBtn" onclick="F.toggleImg()">작성한 계약서 보기</button>
@@ -870,16 +869,15 @@ function showDone(names) {
   $('doneTitle').innerHTML = b && g ? `${esc(b)} · ${esc(g)}님<br>계약서 작성이 끝났어요` : '계약서 작성이 끝났어요';
   const acct = st.view.account || '';
   $('nextList').innerHTML =
-    `<div class="next-item" style="animation:up .6s 1.9s var(--ease) both"><div class="ni">🤍</div><div style="flex:1;min-width:0"><b>계약금 입금 후 예약이 확정돼요</b>` +
-      (acct ? `<div class="acct-copy" onclick="F.copyAcct(this.querySelector('.cp'))"><span class="num">${esc(acct)}</span><button type="button" class="cp">복사</button></div>` : '') +
+    `<div class="next-item" style="animation:up .6s 1.9s var(--ease) both"><div class="ni">🤍</div><div style="flex:1;min-width:0"><b>계약금 입금 후 예약이 확정됩니다.</b>` +
+      (acct ? `<div class="acct-copy" onclick="F.copyAcct(this.querySelector('.cp'))"><span class="num">${esc(acct).replace(/\s*(\([^)]*\))\s*$/, '<br>$1')}</span><button type="button" class="cp">복사</button></div>` : '') +
       `<span>입금이 확인되면 따로 연락드릴게요.</span></div></div>` +
-    `<a class="next-item sv-go" href="${esc(surveyUrl())}" style="animation:up .6s 2.08s var(--ease) both"><div class="ni">✉︎</div><div style="flex:1;min-width:0"><b>예식 전 설문, 지금 바로 작성할 수 있어요</b><span>식 한 달 전에도 다시 보내 드려요. 미리 써 두셔도 되고, 예식 전까지 언제든 수정할 수 있어요.</span><em>설문 작성하기 ›</em></div></a>`;
+    `<a class="next-item sv-go" href="${esc(surveyUrl())}" style="animation:up .6s 2.08s var(--ease) both"><div class="ni">✉︎</div><div style="flex:1;min-width:0"><b>Be LOTV Bride &amp; Groom</b><span>로토브와 함께할 하루를 위해<br>예식 전, 두 분의 이야기를 들려주세요.</span><em>설문 작성하기 ›</em></div></a>`;
   $('doneImgBox').classList.remove('on'); $('viewBtn').classList.remove('on');
   if (st.image) { $('doneImg').src = st.image; $('viewBtn').style.display = ''; }
   else $('viewBtn').style.display = 'none';
   show('done');
   cta('', { hide: true });
-  petals();
 }
 function petals() {
   for (let i = 0; i < 22; i++) {
