@@ -3,7 +3,7 @@
 // 계산 기준은 contract.html 보관함과 같음
 //  · 대상: 계약완 + 잔금 남음 + '잔금 받음' 체크 안 됨
 //  · 안내일(잔금 정산일)은 계약마다 다름
-//     - 새 계약(payRule: 'month', 2026-12-09부터): 본식 30일 전
+//     - 새 계약(payRule: 'month', 2026-12-11 13시 이후 작성): 본식 30일 전
 //     - 기존 계약(payRule 없음): 예식이 속한 주(월~일)의 전주 금요일
 //  · 금요일: 지금처럼 묶음 알림 (기존 계약 / 오늘이 30일 전 안내일인 새 계약 / 못 받은 새 계약 따로 구분)
 //  · 다른 요일: 오늘이 30일 전 안내일인 새 계약이 있을 때만 보냄
@@ -36,13 +36,19 @@ function addDays(date, n) {
 }
 function dow(date) { return DAY_KO[new Date(date + 'T00:00:00Z').getUTCDay()]; }
 const PAY_RULE_NEW = 'month';
-function isNew(c) { return c.payRule === PAY_RULE_NEW; }
+// 2026-12-11 13:00(한국 시간) 전에 만든 계약은 모두 '전주 금요일' 기준, 그 뒤 계약부터 30일 전
+const PAY_RULE_CUTOFF = Date.parse('2026-12-11T13:00:00+09:00');
+function isNew(c) {
+  if (c.payRule !== PAY_RULE_NEW) return false;
+  const t = c.createdAt ? Date.parse(c.createdAt) : NaN;
+  return isNaN(t) || t >= PAY_RULE_CUTOFF;
+}
 function noticeDateOf(date, rule) {
   if (rule === PAY_RULE_NEW) return addDays(date, -30);
   const dow = new Date(date + 'T00:00:00Z').getUTCDay();
   return addDays(date, -((dow + 6) % 7) - 3);
 }
-const noticeOf = c => noticeDateOf(c.date, c.payRule);
+const noticeOf = c => noticeDateOf(c.date, isNew(c) ? PAY_RULE_NEW : '');
 function shortDate(date) { return `${date.slice(5, 7)}.${date.slice(8, 10)}(${dow(date)})`; }
 
 function priceNum(v) { const n = String(v || '').replace(/[^\d]/g, ''); return n ? Number(n) : 0; }

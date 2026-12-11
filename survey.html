@@ -343,6 +343,20 @@ a.note .go { margin-left: auto; color: var(--accent); font-size: 18px; align-sel
       </div>
     </section>
 
+    <!-- 1-2. 영문 이름 -->
+    <section class="screen" data-s="eng">
+      <div class="title">두 분의 영문 이름을<br>알려주세요</div>
+      <div class="sub">여권에 적힌 영문 이름처럼 적어 주세요</div>
+      <div class="field" id="engBrideField">
+        <label>신부님 영문 이름</label>
+        <input type="text" id="engBrideInp" placeholder="예) KIM LOTO" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60" enterkeyhint="next" lang="en">
+      </div>
+      <div class="field" id="engGroomField">
+        <label>신랑님 영문 이름</label>
+        <input type="text" id="engGroomInp" placeholder="예) LEE BUI" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60" enterkeyhint="done" lang="en">
+      </div>
+    </section>
+
     <!-- 2. 얼굴 방향 -->
     <section class="screen" data-s="face">
       <div class="title">더 좋아하시는<br>얼굴 방향이 있나요?</div>
@@ -492,14 +506,14 @@ const VENDOR = [
 ];
 
 /* ───────── 상태 ───────── */
-const ORDER = ['hello', 'invite', 'face', 'special', 'reason', 'vendor', 'arrive', 'review', 'insta', 'confirm', 'done'];
+const ORDER = ['hello', 'invite', 'eng', 'face', 'special', 'reason', 'vendor', 'arrive', 'review', 'insta', 'confirm', 'done'];
 const st = {
   idx: 0, view: {}, names: { bride: '', groom: '' }, lotvArrive: '',
   saved: '',          // 저장된 상태: '' (없음) | 'draft' | 'done'
   savedStep: '',
   editing: false,     // 확인 화면에서 한 항목만 고치러 간 경우
   vStep: 0, dirty: false,
-  a: { invite: '', inviteNone: false, inviteOk: false, face: '', specials: [], specialNote: '', reason: '', snap: '', snapSet: '', dvd: '', dvdSet: '', dress: '', hair: '', makeup: '', planner: '', arrive: '', review: '', insta: '', blog: '' }
+  a: { invite: '', inviteNone: false, inviteOk: false, face: '', specials: [], specialNote: '', reason: '', snap: '', snapSet: '', dvd: '', dvdSet: '', dress: '', hair: '', makeup: '', planner: '', arrive: '', review: '', insta: '', blog: '', engBride: '', engGroom: '' }
 };
 
 /* ───────── 화면 전환 ───────── */
@@ -552,6 +566,7 @@ const ENTER = {
     $('inviteOkCard').classList.toggle('on', !!st.a.inviteOk);
     refreshInvite();
   },
+  eng() { $('engBrideInp').value = st.a.engBride; $('engGroomInp').value = st.a.engGroom; refreshEng(); },
   face() { renderChoices('faceList', FACES, 'face', 'special'); refreshChoice('face', 'special'); },
   special() {
     $('specialChips').innerHTML = SPECIALS.map(t => `<button type="button" class="chip${st.a.specials.includes(t) ? ' on' : ''}" data-v="${esc(t)}">${esc(t)}</button>`).join('');
@@ -623,14 +638,37 @@ function needInviteOk() {
 }
 function refreshInvite() {
   if (st.a.invite) {
-    cta(st.a.inviteOk ? nextLabel() : '예식 정보를 체크해 주세요', { onClick: () => st.a.inviteOk ? next('face') : needInviteOk() });
+    cta(st.a.inviteOk ? nextLabel() : '예식 정보를 체크해 주세요', { onClick: () => st.a.inviteOk ? next('eng') : needInviteOk() });
   } else {
     // 링크가 아직 없으면 '아직 없어요' → 예식 정보 체크가 안 됐으면 알려 줌
     cta('링크를 넣어 주세요', { disabled: true, sub: '아직 없어요', onSub: () => {
       if (!st.a.inviteOk) { needInviteOk(); return; }
-      st.a.invite = ''; st.a.inviteNone = true; st.dirty = true; next('face');
+      st.a.invite = ''; st.a.inviteNone = true; st.dirty = true; next('eng');
     } });
   }
+}
+
+/* ───────── 1-2. 영문 이름 (영문·띄어쓰기·하이픈만) ───────── */
+[['engBrideInp', 'engBrideField', 'engBride'], ['engGroomInp', 'engGroomField', 'engGroom']].forEach(([id, fid, k]) => {
+  const inp = $(id);
+  inp.addEventListener('input', e => {
+    if (e.isComposing) return;
+    const v = e.target.value.replace(/[^A-Za-z \-'.]/g, '').replace(/\s{2,}/g, ' ').toUpperCase();
+    if (v !== e.target.value) e.target.value = v;
+    st.a[k] = v.trim(); st.dirty = true; refreshEng();
+  });
+  inp.addEventListener('compositionend', () => inp.dispatchEvent(new Event('input')));
+  inp.addEventListener('focus', () => $(fid).classList.add('focus'));
+  inp.addEventListener('blur', () => $(fid).classList.remove('focus'));
+  inp.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault();
+    if (k === 'engBride') $('engGroomInp').focus(); else e.target.blur();
+  });
+});
+function refreshEng() {
+  const both = st.a.engBride && st.a.engGroom, any = st.a.engBride || st.a.engGroom;
+  cta(st.editing ? '수정 완료' : both ? '다음' : any ? '한 분만 적고 다음' : '다음', { onClick: () => next('face'), disabled: !any && !st.editing, sub: any || st.editing ? '' : '나중에 알려 드릴게요', onSub: () => next('face') });
 }
 
 /* ───────── 고르는 카드 (얼굴 방향 · 리뷰) ───────── */
@@ -776,6 +814,8 @@ function summaryRows() {
   const a = st.a;
   return [
     ['invite', '모바일 청첩장', a.inviteNone ? '아직 없어요' : a.invite],
+    ['eng', '신부님 영문 이름', a.engBride],
+    ['eng', '신랑님 영문 이름', a.engGroom],
     ['face', '얼굴 방향', a.face === '상관없음' ? '상관없어요' : a.face ? a.face + ' 얼굴' : ''],
     ['special', '식 특이사항', [a.specials.join(', '), a.specialNote.trim()].filter(Boolean).join('\n')],
     ['reason', '선택하신 이유', a.reason.trim()],
@@ -807,7 +847,8 @@ function payload(state) {
       face: cut(a.face, 20), specials: a.specials.slice(0, 12).map(x => cut(x, 30)), specialNote: cut(a.specialNote, 500),
       reason: cut(a.reason, 500), snap: cut(a.snap, 200), snapSet: cut(a.snapSet, 60), dvd: cut(a.dvd, 200), dvdSet: cut(a.dvdSet, 60),
       dress: cut(a.dress, 200), hair: cut(a.hair, 200), makeup: cut(a.makeup, 200), planner: cut(a.planner, 200),
-      arrive: cut(a.arrive, 5), review: cut(a.review, 20), insta: cut(a.insta, 60), blog: cut(a.blog, 300)
+      arrive: cut(a.arrive, 5), review: cut(a.review, 20), insta: cut(a.insta, 60), blog: cut(a.blog, 300),
+      eng: { bride: cut(a.engBride, 60), groom: cut(a.engGroom, 60) }
     },
     state,
     step: ORDER[st.idx] || 'hello',
@@ -896,7 +937,9 @@ function fillHello() {
 }
 function applyAnswers(ans) {
   if (!ans) return;
+  if (ans.eng && typeof ans.eng === 'object') { st.a.engBride = String(ans.eng.bride || ''); st.a.engGroom = String(ans.eng.groom || ''); }
   Object.keys(st.a).forEach(k => {
+    if (k === 'engBride' || k === 'engGroom') return;
     if (ans[k] === undefined) return;
     if (k === 'specials') st.a.specials = Array.isArray(ans.specials) ? ans.specials.filter(x => SPECIALS.includes(x)) : [];
     else if (typeof st.a[k] === 'boolean') st.a[k] = !!ans[k];
