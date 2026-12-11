@@ -1043,6 +1043,9 @@ body {
 }
 .rv-btn.yes.on { background: #2b5ea7; border-color: #2b5ea7; color: #fff; }
 .rv-btn.no.on { background: #8a8580; border-color: #8a8580; color: #fff; }
+/* 설문 답으로 표시된 리뷰(직접 누르지 않음): 테두리 점선 */
+.rv-btn.on.sv { border-style: dashed; border-color: rgba(255,255,255,0.8); box-shadow: 0 0 0 1px currentColor inset; }
+.rv-maybe { font-size: 10.5px; color: #b07d2b; border: 1px dashed #b07d2b; border-radius: 12px; padding: 4px 8px; white-space: nowrap; }
 .c-memo-mark { font-size: 10px; color: var(--accent); flex-shrink: 0; }
 /* 고객 동의 표시 */
 .sign-mark {
@@ -3874,9 +3877,23 @@ function arriveOf(c) {
   if (/^\d{2}:\d{2}/.test(c.lotvArrive || '')) return c.lotvArrive.slice(0, 5);
   return minusMin(c.time, 60);
 }
-function arriveLabel(c) {
-  if (Number(c.arriveBefore) > 0) { const o = ARRIVE_OPTS.find(x => x[0] === String(c.arriveBefore)); return o ? o[1] : ''; }
-  return arriveCustom(c) ? '직접 지정' : '1시간 전';
+function arriveLabel(c) { return arriveOf(c); }
+/* 보관함 '로토브 도착' 고르기: 10분 단위 시각 목록 (기본은 식 1시간 전)
+   식 시간이 있으면 식 5시간 전 ~ 식 시작까지, 없으면 06:00 ~ 22:00 */
+function arriveSelectHtml(c) {
+  const cur = arriveCustom(c) ? arriveOf(c) : '';
+  const t = String(c.time || '').match(/^(\d{1,2}):(\d{2})/);
+  let from = 6 * 60, to = 22 * 60;
+  if (t) { const m = (+t[1]) * 60 + (+t[2]); to = m; from = Math.max(0, m - 300); }
+  const opts = [`<option value=""${cur ? '' : ' selected'}>${t ? minusMin(c.time, 60) + ' (기본 · 식 1시간 전)' : '기본 (식 1시간 전)'}</option>`];
+  const seen = new Set();
+  for (let v = Math.ceil(from / 10) * 10; v <= to; v += 10) {
+    const hm = `${pad2(Math.floor(v / 60))}:${pad2(v % 60)}`;
+    seen.add(hm);
+    opts.push(`<option value="${hm}"${cur === hm ? ' selected' : ''}>${hm}</option>`);
+  }
+  if (cur && !seen.has(cur)) opts.push(`<option value="${cur}" selected>${cur}</option>`);
+  return `<select data-k="lotvArrive">${opts.join('')}</select>`;
 }
 function svTokenOf(c) { return (c && (c.signToken || c.surveyToken)) || ''; }
 function surveyOf(c) { const t = svTokenOf(c); return t ? surveys[t] || null : null; }
@@ -3906,6 +3923,16 @@ async function ensureSurveyToken(c) {
     c.surveyToken = token;
   }
   return token;
+}
+/* 리뷰 이벤트: 보관함에서 직접 누른 값이 우선, 없으면 설문 답(참여 · 미참여 · 고민 중)을 따름 */
+function reviewOf(c) {
+  if (c.review === 'yes' || c.review === 'no') return { v: c.review, from: 'manual' };
+  const s = surveyOf(c);
+  const r = s && s.answers ? String(s.answers.review || '') : '';
+  if (r === '참여') return { v: 'yes', from: 'survey' };
+  if (r === '미참여') return { v: 'no', from: 'survey' };
+  if (r) return { v: 'maybe', from: 'survey' };
+  return { v: '', from: '' };
 }
 function surveyMark(c) {
   if (c.status === 'fail') return '';
@@ -4126,7 +4153,7 @@ function renderArchive() {
 
   const cnt = { pending: 0, done: 0, fail: 0 };
   contracts.forEach(c => cnt[c.status || 'pending']++);
-  const rvYes = contracts.filter(c => c.review === 'yes').length;
+  const rvYes = contracts.filter(c => reviewOf(c).v === 'yes').length;
   const unpaid = contracts.filter(isUnpaid);
   const unpaidSum = unpaid.reduce((s, c) => s + balanceOf(c), 0);
   document.getElementById('archiveCount').innerHTML =
@@ -4184,10 +4211,11 @@ function itemHtml(c) {
       ${c.memo ? '<span class="c-memo-mark" title="' + escHtml(c.memo) + '">메모</span>' : ''}
       ${balanceOf(c) > 0 && !c.balancePaid ? `<button type="button" class="pay-msg-btn" data-act="payMsg">잔금 안내</button>` : ''}
       ${balanceOf(c) > 0 ? `<button type="button" class="pay-btn${c.balancePaid ? ' on' : ''}" data-act="paid">${c.balancePaid ? '잔금 받음' : '잔금 미수'}</button>` : ''}
-      <div class="rv-btns">
-        <button type="button" class="rv-btn yes${c.review === 'yes' ? ' on' : ''}" data-act="rvyes">리뷰 참</button>
-        <button type="button" class="rv-btn no${c.review === 'no' ? ' on' : ''}" data-act="rvno">리뷰 불</button>
-      </div>
+      ${(() => { const rv = reviewOf(c); const sv = rv.from === 'survey' ? ' sv' : ''; return `<div class="rv-btns">
+        ${rv.v === 'maybe' ? '<span class="rv-maybe" title="설문 답">리뷰 고민 중</span>' : ''}
+        <button type="button" class="rv-btn yes${rv.v === 'yes' ? ' on' + sv : ''}" data-act="rvyes" title="${rv.from === 'survey' ? '설문에서 고객이 고른 답' : ''}">리뷰 참</button>
+        <button type="button" class="rv-btn no${rv.v === 'no' ? ' on' + sv : ''}" data-act="rvno" title="${rv.from === 'survey' ? '설문에서 고객이 고른 답' : ''}">리뷰 불</button>
+      </div>`; })()}
       <div class="st-btns">
         <button type="button" class="st-btn done${st === 'done' ? ' on' : ''}" data-act="done">계약완</button>
         <button type="button" class="st-btn del" data-act="delete">삭제</button>
@@ -4199,7 +4227,7 @@ function itemHtml(c) {
         ${f('name', '성함', 'text')}
         ${f('date', '예식일', 'date')}
         ${f('time', '시간', 'time')}
-        <div class="c-field"><label>로토브 도착${c.time ? ' · ' + escHtml(arriveOf(c)) : ''}</label><select data-k="arriveBefore">${ARRIVE_OPTS.map(([v, t]) => `<option value="${v}"${String(c.arriveBefore || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+        <div class="c-field"><label>로토브 도착 시간</label>${arriveSelectHtml(c)}</div>
         ${f('venue', '장소', 'text')}
         ${f('product', '상품', 'text')}
         ${f('price', '금액', 'text')}
@@ -4336,7 +4364,7 @@ document.getElementById('archiveList').addEventListener('click', async e => {
     changeStatus(c, act);
   } else if (act === 'rvyes' || act === 'rvno') {
     const v = act === 'rvyes' ? 'yes' : 'no';
-    const next = c.review === v ? '' : v;
+    const next = c.review === v ? '' : v;   // 직접 누른 값만 끄고 켬 (끄면 다시 설문 답을 따름)
     try {
       await db.collection('contracts').doc(id).set({ review: next }, { merge: true });
       toast(next === 'yes' ? '리뷰 이벤트 참여로 표시했습니다' : next === 'no' ? '리뷰 이벤트 불참으로 표시했습니다' : '리뷰 표시를 해제했습니다');
@@ -4346,7 +4374,7 @@ document.getElementById('archiveList').addEventListener('click', async e => {
   } else if (act === 'save') {
     const data = {};
     item.querySelectorAll('.c-field input[data-k], .c-field textarea[data-k], .c-field select[data-k]').forEach(inp => data[inp.dataset.k] = inp.value.trim());
-    if ('arriveBefore' in data) data.lotvArrive = '';   // 예전 방식(시각 직접 입력)은 '몇 분 전' 선택으로 대체
+    if ('lotvArrive' in data) data.arriveBefore = '';   // 도착 시간은 시각으로 직접 지정 (예전 '몇 분 전' 방식은 비움)
     if (c.status === 'done' && data.date && data.date !== c.date) {
       const dup = doneOnDate(data.date, c.id);
       if (dup.length) {
@@ -4358,7 +4386,7 @@ document.getElementById('archiveList').addEventListener('click', async e => {
       await db.collection('contracts').doc(id).set(Object.assign(data, { updatedAt: firebase.firestore.FieldValue.serverTimestamp() }), { merge: true });
       // 설문에 보이는 로토브 도착 시간 · 예식 정보도 같이 맞춤 (이미 설문 열쇠가 있거나 도착 시간을 정한 경우)
       const merged = Object.assign({}, c, data);
-      if (merged.status !== 'fail' && (merged.arriveBefore || c.arriveBefore || c.lotvArrive || merged.surveyToken || merged.signToken)) {
+      if (merged.status !== 'fail' && (merged.lotvArrive || merged.arriveBefore || c.arriveBefore || c.lotvArrive || merged.surveyToken || merged.signToken)) {
         try { await ensureSurveyToken(merged); } catch (e2) { console.warn('설문 정보 맞추기 실패', e2); }
       }
       toast('수정했습니다');
