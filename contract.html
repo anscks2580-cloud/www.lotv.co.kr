@@ -1377,7 +1377,8 @@ body {
 /* 도착 시간 표시 */
 .arr { color: #2e8b57; }
 .arr.custom { color: #c0392b; font-weight: 400; }
-.cal-ev .ev-a { color: #c0392b; }
+/* 달력 칸: 예식 시간 줄과 구분되게 로토브 도착 시간은 이름 아래 줄에 따로 */
+.cal-ev .ev-a { display: block; margin-top: 1px; color: #c0392b; font-family: 'Jost', 'Noto Sans KR', sans-serif; }
 .cal-day-ev { align-items: baseline; flex-wrap: wrap; }
 .cal-day-ev .a { font-family: 'Jost', sans-serif; font-size: 11.5px; color: var(--ink-soft); width: 92px; }
 .cal-day-ev .a.custom { color: #c0392b; }
@@ -4971,7 +4972,7 @@ function renderCalendar() {
     html += `<div class="${cls.join(' ')}" data-date="${ds}">
       <span class="cal-num">${d.getDate()}</span>
       ${evs.length > 1 ? `<span class="dup-badge">${evs.length}건</span>` : ''}
-      ${evs.map(c => `<span class="cal-ev" title="${escHtml([c.time, c.venue, c.name].filter(Boolean).join(' '))}"><span class="ev-t">${escHtml(c.time || '')}</span>${arriveCustom(c) && c.time ? ` <span class="ev-a">도착 ${escHtml(arriveOf(c))}</span>` : ''} <span class="ev-v">${escHtml(shortVenue(c.venue))}</span> <span class="ev-n">${escHtml(c.name || '')}</span></span>`).join('')}
+      ${evs.map(c => `<span class="cal-ev" title="${escHtml([c.time, c.venue, c.name].filter(Boolean).join(' '))}"><span class="ev-t">${escHtml(c.time || '')}</span><span class="ev-v">${escHtml(shortVenue(c.venue))}</span> <span class="ev-n">${escHtml(c.name || '')}</span>${arriveCustom(c) && c.time ? `<span class="ev-a">도착 ${escHtml(arriveOf(c))}</span>` : ''}</span>`).join('')}
     </div>`;
   }
   grid.innerHTML = html;
