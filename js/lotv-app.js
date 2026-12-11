@@ -17,6 +17,8 @@
     try {
       var vp = document.querySelector('meta[name="viewport"]');
       if (vp && !/viewport-fit/.test(vp.content)) vp.content += ', viewport-fit=cover';
+      // 입력칸을 누를 때 화면이 저절로 확대되고 다시 못 줄이는 문제 방지 → 앱에서는 화면 확대 고정
+      if (vp && !/maximum-scale/.test(vp.content)) vp.content += ', maximum-scale=1, user-scalable=no';
       var st = document.createElement('style');
       st.textContent =
         'html.lotv-app body{padding-top:env(safe-area-inset-top)!important;}' +
