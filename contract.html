@@ -895,6 +895,9 @@ body {
   cursor: pointer;
 }
 .chip-btn.on { background: var(--ink); color: var(--cream); border-color: var(--ink); }
+.month-pick { align-items: center; }
+.month-pick .mp-arrow { min-width: 36px; font-size: 16px; line-height: 1; }
+.month-pick .mp-input { flex: 0 0 auto; width: auto; min-width: 150px; }
 .search-input {
   flex: 1;
   min-width: 140px;
@@ -1979,19 +1982,16 @@ body {
       <div class="notice-box" id="archiveNotice" style="display:none;"></div>
       <div class="pay-alert" id="payAlert" style="display:none;"></div>
 
-      <div class="tool-row">
-        <button type="button" class="chip-btn on" data-filter="all">전체</button>
-        <button type="button" class="chip-btn" data-filter="pending">미확정</button>
-        <button type="button" class="chip-btn" data-filter="done">계약완</button>
-        <button type="button" class="chip-btn" data-filter="signwait">동의 대기</button>
-        <button type="button" class="chip-btn" data-filter="signed">고객 동의</button>
-        <button type="button" class="chip-btn" data-filter="unpaid">잔금 미수</button>
-        <button type="button" class="chip-btn" data-filter="svwait">설문 미완료</button>
-        <button type="button" class="chip-btn" data-filter="deleted">삭제된 계약서</button>
-        <input type="text" class="search-input" id="archiveSearch" placeholder="이름 · 홀 검색">
+      <!-- 처음엔 이번 달만 · 다른 달은 달을 바꾸거나 검색해서 조회 -->
+      <div class="tool-row month-pick">
+        <button type="button" class="chip-btn mp-arrow" data-mstep="-1" aria-label="이전 달">‹</button>
+        <input type="month" class="search-input mp-input" id="archiveMonth" aria-label="조회할 달">
+        <button type="button" class="chip-btn mp-arrow" data-mstep="1" aria-label="다음 달">›</button>
+        <button type="button" class="chip-btn" id="monthNow">이번 달</button>
+        <input type="text" class="search-input" id="archiveSearch" placeholder="이름 · 홀 검색 (모든 달)">
       </div>
       <div class="tool-row">
-        <button type="button" class="chip-btn" id="pastToggle">지난 예식 보기</button>
+        <button type="button" class="chip-btn" id="deletedToggle">삭제된 계약서</button>
         <button type="button" class="chip-btn" onclick="document.getElementById('bulkInput').click()">계약서 사진 추가</button>
         <input type="file" id="bulkInput" accept="image/*,.json" multiple style="display:none;">
       </div>
@@ -4109,22 +4109,31 @@ function agreedText(c) {
 
 /* ─── 보관함 화면 ─── */
 let archiveFilter = 'all';
-let showPast = false;
+let archiveMonth = todayStr().slice(0, 7);   // 보관함에서 보고 있는 달 (처음엔 이번 달)
 const openMonths = new Set();
 const openItems = new Set();
 
-document.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => {
-  archiveFilter = b.dataset.filter;
-  document.querySelectorAll('[data-filter]').forEach(x => x.classList.toggle('on', x === b));
-  renderArchive();
-}));
-document.getElementById('archiveSearch').addEventListener('input', () => renderArchive());
-document.getElementById('pastToggle').addEventListener('click', function () {
-  showPast = !showPast;
-  this.classList.toggle('on', showPast);
-  this.textContent = showPast ? '지난 예식 숨기기' : '지난 예식 보기';
+document.getElementById('deletedToggle').addEventListener('click', function () {
+  archiveFilter = archiveFilter === 'deleted' ? 'all' : 'deleted';
+  this.classList.toggle('on', archiveFilter === 'deleted');
   renderArchive();
 });
+document.getElementById('archiveSearch').addEventListener('input', () => renderArchive());
+function setArchiveMonth(ym) {
+  if (!/^\d{4}-\d{2}$/.test(ym || '')) return;
+  archiveMonth = ym;
+  document.getElementById('archiveMonth').value = ym;
+  openMonths.add(ym);
+  renderArchive();
+}
+document.getElementById('archiveMonth').value = archiveMonth;
+document.getElementById('archiveMonth').addEventListener('change', e => setArchiveMonth(e.target.value));
+document.querySelectorAll('[data-mstep]').forEach(b => b.addEventListener('click', () => {
+  const [y, m] = archiveMonth.split('-').map(Number);
+  const d = new Date(y, m - 1 + Number(b.dataset.mstep), 1);
+  setArchiveMonth(`${d.getFullYear()}-${pad2(d.getMonth() + 1)}`);
+}));
+document.getElementById('monthNow').addEventListener('click', () => setArchiveMonth(todayStr().slice(0, 7)));
 
 function renderArchive() {
   const box = document.getElementById('archiveList');
@@ -4147,22 +4156,28 @@ function renderArchive() {
     else if (archiveFilter === 'unpaid') { if (!isUnpaid(c)) return false; }
     else if (archiveFilter === 'svwait') { if (!(c.status !== 'fail' && surveyState(c) !== 'done')) return false; }
     else if (archiveFilter !== 'all' && (c.status || 'pending') !== archiveFilter) return false;
-    if (!showPast && c.date && c.date < today && !q) return false;
+    // 검색어가 없으면 고른 달만 (날짜 미입력 계약은 이번 달 화면에서 같이 보여 줌)
+    if (!q) {
+      if (c.date) { if (c.date.slice(0, 7) !== archiveMonth) return false; }
+      else if (archiveMonth !== today.slice(0, 7)) return false;
+    }
     if (q && !compact((c.name || '') + (c.venue || '') + codeOf(c.date)).includes(q)) return false;
     return true;
   });
 
+  // 위쪽 요약: 지금 보이는 계약서(고른 달 또는 검색 결과) 기준
   const cnt = { pending: 0, done: 0, fail: 0 };
-  contracts.forEach(c => cnt[c.status || 'pending']++);
-  const rvYes = contracts.filter(c => reviewOf(c).v === 'yes').length;
-  const unpaid = contracts.filter(isUnpaid);
+  list.forEach(c => cnt[c.status || 'pending']++);
+  const rvYes = list.filter(c => reviewOf(c).v === 'yes').length;
+  const unpaid = list.filter(isUnpaid);
   const unpaidSum = unpaid.reduce((s, c) => s + balanceOf(c), 0);
-  document.getElementById('archiveCount').innerHTML =
-    `전체 ${contracts.length}건 · ${moneyLine(contracts)}  |  계약완 ${cnt.done} · 미확정 ${cnt.pending}  |  잔금 미수 ${unpaid.length}건 ${won(unpaidSum)}  |  리뷰 참 ${rvYes}` +
-    (list.length !== contracts.length ? `  —  표시 ${list.length}건 · ${moneyLine(list)}` : '');
+  const head = q ? `검색 결과 ${list.length}건` : `${archiveMonth.slice(0, 4)}년 ${Number(archiveMonth.slice(5))}월 ${list.length}건`;
+  document.getElementById('archiveCount').innerHTML = list.length
+    ? `${head} · ${moneyLine(list)}  |  계약완 ${cnt.done} · 미확정 ${cnt.pending}  |  잔금 미수 ${unpaid.length}건 ${won(unpaidSum)}  |  리뷰 참 ${rvYes}`
+    : head;
 
   if (!list.length) {
-    box.innerHTML = `<div class="empty-line">${contracts.length ? '조건에 맞는 계약서가 없습니다' : '아직 저장된 계약서가 없습니다'}</div>`;
+    box.innerHTML = `<div class="empty-line">${!contracts.length ? '아직 저장된 계약서가 없습니다' : q ? '검색에 맞는 계약서가 없습니다' : '이 달에는 계약서가 없습니다'}</div>`;
     return;
   }
 
@@ -4181,7 +4196,7 @@ function renderArchive() {
       openMonths.add('_init_' + k);
       if (k === '미정' || k >= thisMonth) openMonths.add(k);
     }
-    const isOpen = openMonths.has(k) || !!q;
+    const isOpen = openMonths.has(k) || !!q || k === archiveMonth || k === '미정';
     html += `<div class="month-group${isOpen ? ' open' : ''}" data-month="${k}">
       <button type="button" class="month-head" data-act="month">${label} <span class="cnt">${items.length}건</span><span class="sum">${moneyLine(items)}</span><span class="arrow">▼</span></button>
       <div class="month-body">${items.map(itemHtml).join('')}</div>
