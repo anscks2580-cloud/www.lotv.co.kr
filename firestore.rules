@@ -8,15 +8,9 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email == 'staff@lotv.co.kr';
     }
 
-    // 잔금 알림용 계정(notify@lotv.co.kr) — 보관함 읽기만 가능
-    function isNotify() {
-      return request.auth != null && request.auth.token.email == 'notify@lotv.co.kr';
-    }
-
-    // 계약서 보관함 · 달력 — 직원만 (알림용 계정은 읽기만)
+    // 계약서 보관함 · 달력 — 직원만
     match /contracts/{id} {
-      allow read: if isStaff() || isNotify();
-      allow write: if isStaff();
+      allow read, write: if isStaff();
     }
 
     // 계약서 이미지 — 직원만

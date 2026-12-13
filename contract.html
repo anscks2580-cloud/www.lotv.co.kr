@@ -3766,11 +3766,14 @@ function payLine(c) {
 }
 function renderPayAlert() {
   const due = payDueList(), soon = paySoonList();
+  // 아직 미확정(계약금 확인 전)인데 안내일이 이미 지난 예식 — 계약완 누르면 바로 잔금 알림
+  const today = todayStr();
+  const waitDue = contracts.filter(c => (c.status || 'pending') === 'pending' && c.date && c.date >= today && balanceOf(c) > 0 && !c.balancePaid && noticeDateOf(c.date, ruleOf(c)) <= today);
   const cnt = document.getElementById('payCnt');
   if (cnt) { cnt.style.display = due.length ? 'inline' : 'none'; cnt.textContent = '잔금 ' + due.length; }
   const box = document.getElementById('payAlert');
   if (!box) return;
-  if (!due.length && !soon.length) { box.style.display = 'none'; return; }
+  if (!due.length && !soon.length && !waitDue.length) { box.style.display = 'none'; return; }
   let html = '';
   if (due.length) {
     html += `<div class="pa-title">💰 잔금 안내·확인할 예식 ${due.length}건 · ${won(due.reduce((s, c) => s + balanceOf(c), 0))}</div>`;
@@ -3779,26 +3782,52 @@ function renderPayAlert() {
   if (soon.length) {
     html += `<div class="pa-sub">다음 7일 안에 안내할 예식: ` + soon.map(c => escHtml(`${shortDate(c.date)} ${c.name || ''}`)).join(', ') + `</div>`;
   }
+  if (waitDue.length) {
+    html += `<div class="pa-sub">안내일이 이미 지났지만 아직 미확정인 예식 (계약금 확인 후 계약완을 누르면 바로 잔금 알림): ` + waitDue.map(c => escHtml(`${shortDate(c.date)} ${c.name || ''}`)).join(', ') + `</div>`;
+  }
   html += `<div class="pa-sub">잔금을 받으면 해당 예식의 [잔금 미수] 버튼을 눌러 '잔금 받음'으로 바꿔 주세요.</div>`;
   box.innerHTML = html;
   box.style.display = 'block';
 }
-/* 들어올 때 하루 한 번 알림 창 */
-let payPopupChecked = false;
+/* 잔금 알림 창
+   · 들어올 때 하루 한 번: 안내할 예식 전체
+   · 그 뒤로도 새로 안내 대상이 된 예식이 생기면 바로 한 번 더 (예: 안내일이 이미 지난 예식을 방금 계약완 처리) */
+const PAY_SEEN_KEY = 'lotv_pay_popup_seen';
+function paySeen() {
+  try {
+    const o = JSON.parse(localStorage.getItem(PAY_SEEN_KEY) || '{}');
+    return o.day === todayStr() ? new Set(o.ids || []) : new Set();
+  } catch (e) { return new Set(); }
+}
+function markPaySeen(ids) {
+  const set = paySeen();
+  ids.forEach(id => set.add(id));
+  try { localStorage.setItem(PAY_SEEN_KEY, JSON.stringify({ day: todayStr(), ids: Array.from(set) })); } catch (e) {}
+}
+let payPopupOpen = false;
 function maybePayPopup() {
-  if (payPopupChecked) return;
-  payPopupChecked = true;
+  if (payPopupOpen) return;
   const due = payDueList();
-  if (!due.length) return;
-  const key = 'lotv_pay_popup_day';
-  let shown = '';
-  try { shown = localStorage.getItem(key) || ''; } catch (e) {}
-  if (shown === todayStr()) return;
-  try { localStorage.setItem(key, todayStr()); } catch (e) {}
+  const seen = paySeen();
+  const fresh = due.filter(c => !seen.has(c.id));
+  if (!fresh.length) return;
+  const first = !seen.size;
+  markPaySeen(due.map(c => c.id));
+  const list = first ? due : fresh;
+  payPopupOpen = true;
   askConfirm({
-    title: `잔금 안내할 예식 ${due.length}건`, tone: '', ok: '보관함에서 보기', cancel: '닫기',
-    msg: due.map(payLine).join('\n') + `\n\n합계 ${won(due.reduce((s, c) => s + balanceOf(c), 0))}`
-  }).then(go => { if (go) showView('archive'); });
+    title: first ? `잔금 안내할 예식 ${list.length}건` : `잔금 안내일이 이미 지난 예식 ${list.length}건`,
+    tone: '', ok: list.length === 1 ? '안내 문구 복사' : '보관함에서 보기', cancel: '닫기',
+    msg: list.map(payLine).join('\n') + `\n\n합계 ${won(list.reduce((s, c) => s + balanceOf(c), 0))}` +
+      (list.length === 1 ? '\n\n[안내 문구 복사]를 누르면 카카오톡에 붙여넣을 잔금 안내 문구가 복사됩니다.' : '')
+  }).then(async go => {
+    payPopupOpen = false;
+    if (!go) return;
+    if (list.length === 1) {
+      await copyText(payMsgOf(list[0]));
+      toast(`잔금 안내 문구를 복사했습니다 · ${list[0].name || ''} 잔금 ${won(balanceOf(list[0]))}`);
+    } else showView('archive');
+  });
 }
 
 /* 잔금 안내 문구 — [잔금 안내] 버튼을 누르면 복사 (카카오톡에 붙여넣기)
