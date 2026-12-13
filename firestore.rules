@@ -83,6 +83,11 @@ service cloud.firestore {
       );
     }
 
+    // 식장 검색 학습 사전 (식장 이름 · 주소) — 직원만, 어느 기기에서든 공유
+    match /venues/{id} {
+      allow read, write: if isStaff();
+    }
+
     // 그 밖의 모든 경로는 막음
     match /{document=**} {
       allow read, write: if false;

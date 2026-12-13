@@ -391,6 +391,28 @@ body {
   white-space: nowrap;
 }
 .btn-naver:hover { background: #03C75A; color: #fff; }
+.venue-search { position: relative; flex: 1; min-width: 0; }
+.venue-search input { width: 100%; }
+.venue-suggest {
+  display: none;
+  position: absolute;
+  left: 0; right: 0; top: 100%;
+  z-index: 50;
+  margin-top: 4px;
+  max-height: 320px;
+  overflow-y: auto;
+  background: #fff;
+  border: 0.5px solid var(--accent-light);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+  font-family: 'Noto Sans KR', sans-serif;
+}
+.venue-suggest.show { display: block; }
+.vs-item { padding: 10px 12px; border-bottom: 0.5px solid var(--border); cursor: pointer; }
+.vs-item:last-child { border-bottom: none; }
+.vs-item:hover, .vs-item.on { background: rgba(196,184,168,0.18); }
+.vs-name { font-size: 13px; color: var(--ink); }
+.vs-addr { font-size: 11px; color: var(--ink-soft); margin-top: 2px; }
+.vs-none { color: var(--accent); }
 .learned-bar {
   font-size: 10px;
   color: var(--ink-soft);
@@ -1853,14 +1875,17 @@ body {
         <label>식장 이름</label>
         <div class="venue-row">
           <input type="hidden" id="f_venue">
-          <input type="text" id="f_venue_main" placeholder="예: 더채플앳논현" autocomplete="off" oninput="joinVenue()">
+          <div class="venue-search">
+            <input type="text" id="f_venue_main" placeholder="식장 검색 (예: 라따, 신라, ㄹㅂㄷㅅ)" autocomplete="off" oninput="joinVenue()">
+            <div class="venue-suggest" id="venueSuggest"></div>
+          </div>
           <button type="button" class="btn-naver" onclick="openNaverMap()">네이버 지도</button>
         </div>
         <label style="margin-top:18px;">상세 주소</label>
         <input type="text" id="f_venue_addr" placeholder="예: 서울 강남구 학동로 ○○○" autocomplete="off">
         <label style="margin-top:18px;">홀 이름</label>
         <input type="text" id="f_venue_hall" placeholder="예: 라퓨젤홀 (없으면 비워두세요)" autocomplete="off" oninput="joinVenue()">
-        <div class="venue-hint" id="venueHint">네이버 지도에서 식장 이름 복사 → 붙여넣기</div>
+        <div class="venue-hint" id="venueHint">앞 글자만 쳐도 식장·주소가 뜹니다 · 처음 보는 곳은 이름·주소를 입력하면 자동 학습 (모든 기기 공유)</div>
         <div class="learned-bar"><span id="learnedCount"></span><button type="button" onclick="toggleLearnedList()">목록</button></div>
         <div class="learned-list" id="learnedList"></div>
       </div>
@@ -2259,6 +2284,17 @@ function lookupLearned(main) {
   const map = loadLearned();
   const c = compact(main);
   if (!c) return null;
+  // 파이어베이스 학습 사전 + 기본 사전 (어느 기기에서든)
+  const all = typeof allVenues === 'function' ? allVenues() : [];
+  for (const v of all) if (compact(v.name) === c || v.keys.includes(c)) return v.name;
+  let hitV = null, hitLen = 0;
+  for (const v of all) {
+    for (const k of [compact(v.name)].concat(v.keys)) {
+      if (k.length < 3) continue;
+      if ((c.includes(k) || (c.length >= 3 && k.includes(c))) && k.length > hitLen) { hitV = v.name; hitLen = k.length; }
+    }
+  }
+  if (hitV) return hitV;
   if (map[c]) return map[c];
   let best = null, bestLen = 0;
   for (const k in map) {
@@ -2281,23 +2317,26 @@ function learnVenue() {
   }
   saveLearned(map);
   renderLearnedList();
+  if (typeof saveVenueToServer === 'function') saveVenueToServer(finalMain, document.getElementById('f_venue_addr').value, lastVenueRawMain);
 }
 
 function renderLearnedList() {
-  const map = loadLearned();
-  const keys = Object.keys(map).sort((a, b) => map[a].localeCompare(map[b], 'ko'));
-  const names = new Set(keys.map(k => map[k]));
   const cnt = document.getElementById('learnedCount');
-  if (cnt) cnt.textContent = `학습된 장소 ${names.size}곳`;
   const list = document.getElementById('learnedList');
+  let sv = [];
+  try { sv = serverVenues.slice(); } catch (e) { sv = []; }
+  sv = sv
+    .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ko'));
+  const total = typeof allVenues === 'function' ? allVenues().length : 0;
+  if (cnt) cnt.textContent = `검색되는 식장 ${total}곳 (학습 ${sv.length}곳)`;
   if (!list) return;
-  if (!keys.length) {
-    list.innerHTML = '<div class="ll-empty">아직 없음 — 계약서를 임시저장하거나 다운로드하면 장소 표기가 저장됩니다</div>';
+  if (!sv.length) {
+    list.innerHTML = '<div class="ll-empty">아직 학습된 식장이 없습니다 — 식장 이름·주소를 입력하면 저장됩니다</div>';
     return;
   }
-  list.innerHTML = keys.map(k =>
-    `<div class="ll-row"><span><span class="ll-key">${escHtml(k)}</span> → <span class="ll-val">${escHtml(map[k])}</span></span>` +
-    `<button type="button" class="ll-del" data-k="${escHtml(k)}">삭제</button></div>`
+  list.innerHTML = sv.map(v =>
+    `<div class="ll-row"><span><span class="ll-val">${escHtml(v.name || '')}</span><br><span class="ll-key">${escHtml(v.address || '주소 없음')}</span></span>` +
+    `<button type="button" class="ll-del" data-id="${escHtml(v.id)}" data-name="${escHtml(v.name || '')}">삭제</button></div>`
   ).join('');
 }
 
@@ -2634,6 +2673,10 @@ function applyQuickFill() {
   updateDateTime();
   if (r.venue) { document.getElementById('f_venue').value = r.venue.text; markFilled('f_venue'); }
   splitVenueToFields();
+  if (r.venue && !document.getElementById('f_venue_addr').value.trim()) {
+    const hit = allVenues().find(v => compact(v.name) === compact(document.getElementById('f_venue_main').value));
+    if (hit && hit.address) { document.getElementById('f_venue_addr').value = hit.address; markFilled('f_venue_addr'); }
+  }
   if (r.venue) { markFilled('f_venue_main'); if (document.getElementById('f_venue_hall').value) markFilled('f_venue_hall'); }
 
   const productSel = document.getElementById('f_product');
@@ -2738,11 +2781,283 @@ document.addEventListener('input', e => {
 document.getElementById('learnedList').addEventListener('click', e => {
   const b = e.target.closest('.ll-del');
   if (!b) return;
+  if (!confirm(`'${b.dataset.name}' 학습 기록을 지울까요?\n(모든 기기에서 지워집니다)`)) return;
+  // 이 기기에 남은 예전 표기도 같이 지움
   const map = loadLearned();
-  delete map[b.dataset.k];
+  for (const k in map) if (map[k] === b.dataset.name || k === compact(b.dataset.name)) delete map[k];
   saveLearned(map);
+  if (FB_READY && db) db.collection('venues').doc(b.dataset.id).delete().catch(err => alert('삭제 실패: ' + err.code));
   renderLearnedList();
 });
+
+/* ═══════════════════════════════════════════════
+   식장 검색 (자동완성) — "라따"만 쳐도 라시따시어터 + 주소
+   · 기본 사전(주요 웨딩홀·호텔) + 지금까지 쓴 계약서 + 파이어베이스 학습 사전(venues)
+   · 식장 이름·주소를 입력하면 파이어베이스에 저장돼 어떤 기기에서든 검색됨
+   ═══════════════════════════════════════════════ */
+const VENUE_DB = [
+  // [식장 이름, 주소, 다른 이름(띄어쓰기 무시, | 로 구분)]
+  ['라시따시어터', '서울 서초구 매헌로 16 하이브랜드 패션관 1~2층', '라따시어터|라따|lacitta|양재'],
+  ['더채플앳논현', '서울 강남구 논현로 549', '채플논현|더채플논현|thechapel'],
+  ['더채플앳청담', '서울 강남구 선릉로 757', '채플청담|더채플청담'],
+  ['크레스트72', '서울 중구 장충단로 72', 'crest72|크레스트'],
+  ['웨딩여율리', '서울 영등포구 국제금융로6길 26 한국노총빌딩 5층', '여율리|여의도여율리'],
+  ['은덕문화원', '서울 종로구 창덕궁길 51', '은덕'],
+  ['H스퀘어웨딩홀', '서울 성동구 마조로 22-2 한양대학교 동문회관', '에이치스퀘어|h스퀘어|한양대동문회관'],
+  ['라비두스', '서울 중구 필동로5길 7', 'laviedouce|라비'],
+  ['남산 한남웨딩가든', '서울 용산구 소월로 323', '한남웨딩가든|한남스카이|남산한남'],
+  ['남산 장충 웨딩가든', '서울 중구 동호로 257-8', '장충웨딩가든|장충하우스'],
+  ['락고재 서울', '서울 종로구 계동길 49-23', '락고재'],
+  ['두가헌', '서울 종로구 삼청로 14', ''],
+  ['한국의집', '서울 중구 퇴계로36길 10', ''],
+  ['삼청각', '서울 성북구 대사관로 3', ''],
+  ['석파랑', '서울 종로구 자하문로 309', ''],
+  ['용산가족공원', '서울 용산구 서빙고로 185', ''],
+  ['서울동부지방법원', '서울 송파구 법원로 101', '동부지방법원|동부지법'],
+  ['아펠가모 반포', '서울 서초구 반포대로 235', '아펠가모반포|apelgamo'],
+  ['포레스트원 웨딩', '서울 성북구 동소문로 47 4층', '포레스트원'],
+  ['더라움', '서울 강남구 언주로 564', ''],
+  ['엘타워', '서울 서초구 강남대로 213', 'ltower'],
+  ['세빛섬', '서울 서초구 올림픽대로 2085-14', '가빛섬|세빛둥둥섬'],
+  ['월드컵컨벤션', '서울 마포구 월드컵로 240', ''],
+  ['국방컨벤션', '서울 용산구 이태원로 22', ''],
+  ['르와지르 호텔 서울 명동', '서울 중구 퇴계로 115', '온즈드룸|르와지르'],
+  // 호텔
+  ['서울신라호텔', '서울 중구 동호로 249', '신라호텔|신라'],
+  ['웨스틴조선 서울', '서울 중구 소공로 106', '웨스틴조선|조선호텔|westin'],
+  ['더그랜드롯데 서울', '서울 중구 을지로 30', '롯데호텔서울|롯데호텔|그랜드롯데'],
+  ['시그니엘 서울', '서울 송파구 올림픽로 300 롯데월드타워', '시그니엘|signiel'],
+  ['롯데호텔 월드', '서울 송파구 올림픽로 240', '롯데월드호텔'],
+  ['더 플라자', '서울 중구 소공로 119', '플라자호텔|theplaza'],
+  ['포시즌스 호텔 서울', '서울 종로구 새문안로 97', '포시즌스|fourseasons'],
+  ['그랜드 하얏트 서울', '서울 용산구 소월로 322', '그랜드하얏트|하얏트'],
+  ['파크 하얏트 서울', '서울 강남구 테헤란로 606', '파크하얏트'],
+  ['그랜드 인터컨티넨탈 서울 파르나스', '서울 강남구 테헤란로 521', '파르나스|그랜드인터컨티넨탈'],
+  ['인터컨티넨탈 서울 코엑스', '서울 강남구 봉은사로 524', '인터컨티넨탈코엑스|코엑스인터컨'],
+  ['조선팰리스 서울 강남', '서울 강남구 테헤란로 231', '조선팰리스'],
+  ['JW 메리어트 호텔 서울', '서울 서초구 신반포로 176', 'jw메리어트|메리어트반포|jw반포'],
+  ['JW 메리어트 동대문 스퀘어 서울', '서울 종로구 청계천로 279', '메리어트동대문|jw동대문'],
+  ['반얀트리 클럽 앤 스파 서울', '서울 중구 장충단로 60', '반얀트리'],
+  ['콘래드 서울', '서울 영등포구 국제금융로 10', '콘래드|conrad'],
+  ['페어몬트 앰배서더 서울', '서울 영등포구 여의대로 108', '페어몬트|fairmont'],
+  ['그랜드 워커힐 서울', '서울 광진구 워커힐로 177', '워커힐'],
+  ['소피텔 앰배서더 서울', '서울 송파구 잠실로 209', '소피텔'],
+  ['앰배서더 서울 풀만', '서울 중구 동호로 287', '풀만|그랜드앰배서더'],
+  ['노보텔 앰배서더 서울 강남', '서울 강남구 봉은사로 130', '노보텔강남'],
+  ['서울 드래곤시티', '서울 용산구 청파로20길 95', '드래곤시티'],
+  ['라마다 서울 신도림', '서울 구로구 경인로 624', '라마다신도림|라마다'],
+  ['임피리얼 팰리스 서울', '서울 강남구 언주로 640', '임피리얼팰리스'],
+  ['호텔 리베라 청담', '서울 강남구 영동대로 737', '리베라'],
+  ['엘리에나 호텔', '서울 강남구 논현로 645', '엘리에나'],
+  ['안다즈 서울 강남', '서울 강남구 논현로 854', '안다즈|andaz'],
+  ['메이필드호텔 서울', '서울 강서구 방화대로 94', '메이필드'],
+  ['네스트호텔', '인천 중구 영종해안남로 19-5', '네스트|nest'],
+  ['파라다이스시티', '인천 중구 영종해안남로321번길 186', '파라다이스'],
+  ['그랜드 하얏트 인천', '인천 중구 영종해안남로 208', '하얏트인천'],
+  ['쉐라톤 그랜드 인천', '인천 연수구 컨벤시아대로 153', '쉐라톤인천|쉐라톤'],
+  // 경기
+  ['W스퀘어컨벤션', '경기 성남시 분당구 판교역로226번길 16', 'w스퀘어|더블유스퀘어'],
+  ['더포레스트 웨딩', '경기 용인시 수지구 동천로 425-2', '더포레스트'],
+  ['라포레웨딩홀', '경기 부천시 원미구 길주로 125 7~8층', '라포레'],
+];
+
+const VENUE_COL = 'venues';
+let serverVenues = [];      // 파이어베이스 학습 사전
+let venueListening = false;
+
+function venueId(name) { return compact(name).replace(/[\/.#$\[\]]/g, '_').slice(0, 120) || '_'; }
+
+/* 초성 */
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+function chosung(s) {
+  return Array.from(s || '').map(ch => {
+    const c = ch.charCodeAt(0) - 0xAC00;
+    return (c >= 0 && c < 11172) ? CHO[Math.floor(c / 588)] : ch;
+  }).join('');
+}
+function isAllCho(s) { return !!s && /^[ㄱ-ㅎ]+$/.test(s); }
+function inOrder(q, t) {   // q의 글자가 t에 순서대로 다 들어있는지 (라따 → 라시따시어터)
+  let i = 0;
+  for (const ch of t) { if (ch === q[i]) i++; if (i === q.length) return true; }
+  return false;
+}
+
+/* 세 가지 출처 합치기 — 같은 식장은 하나로 (주소: 학습 > 계약서 > 기본 사전) */
+function allVenues() {
+  const map = new Map();
+  const put = (name, address, keys, src, uses) => {
+    name = (name || '').trim();
+    if (!name || name.length < 2) return;
+    const id = venueId(name);
+    const cur = map.get(id) || { name, address: '', keys: new Set(), src, uses: 0 };
+    if (address && (!cur.address || src === 'server' || (src === 'contract' && cur.src === 'base'))) {
+      cur.address = address; cur.src = src;
+    }
+    (keys || []).forEach(k => k && cur.keys.add(compact(k)));
+    cur.uses += uses || 0;
+    map.set(id, cur);
+  };
+  VENUE_DB.forEach(([n, a, k]) => put(n, a, (k || '').split('|'), 'base', 0));
+  let cs = [];
+  try { cs = contracts || []; } catch (e) { cs = []; }   // 계약 목록을 아직 못 불러온 경우
+  cs.forEach(c => {
+    if (!c.venue) return;
+    put(splitVenueInput(c.venue).main, (c.address || '').trim(), [], 'contract', 1);
+  });
+  serverVenues.forEach(v => put(v.name, v.address, v.keys || [], 'server', v.uses || 0));
+  // 예전 이 기기에만 저장된 학습 표기
+  const lm = loadLearned();
+  for (const k in lm) put(lm[k], '', [k], 'local', 0);
+  return Array.from(map.values()).map(v => Object.assign(v, { keys: Array.from(v.keys) }));
+}
+
+function searchVenues(q, limit) {
+  const cq = compact(q);
+  if (!cq) return [];
+  const cho = isAllCho(cq);
+  const out = [];
+  allVenues().forEach(v => {
+    const cn = compact(v.name);
+    const texts = [cn].concat(v.keys);
+    let score = 0;
+    for (const t of texts) {
+      let s = 0;
+      if (cho) { if (chosung(t).includes(cq)) s = 60; }
+      else if (t === cq) s = 100;
+      else if (t.startsWith(cq)) s = 90;
+      else if (t.includes(cq)) s = 75;
+      else if (cq.length >= 2 && inOrder(cq, t)) s = 50;
+      if (t !== cn) s -= 2;
+      score = Math.max(score, s);
+    }
+    if (!score && cq.length >= 2 && compact(v.address).includes(cq)) score = 30;   // 동네 이름으로도 검색
+    if (score) out.push({ v, score: score + Math.min(v.uses, 20) * 0.5 + (v.address ? 1 : 0) });
+  });
+  out.sort((a, b) => b.score - a.score || a.v.name.localeCompare(b.v.name, 'ko'));
+  return out.slice(0, limit || 8).map(o => o.v);
+}
+
+/* 주소 → 출장비 권역 */
+function travelZoneOf(addr) {
+  const a = (addr || '').replace(/\s+/g, ' ');
+  if (!a) return '';
+  if (/^서울/.test(a)) return '서울';
+  if (/영종|운서동|운남동|중산동|인천\s?중구\s?(영종|공항|운서)/.test(a) || /영종해안|공항로|운서/.test(a)) return '경기 3권역';
+  if (/(부천|광명|과천|안양|군포|의왕|성남|하남)/.test(a)) return '경기 1권역';
+  if (/(수원|용인|고양|김포|시흥|안산)/.test(a)) return '경기 2권역';
+  return '';
+}
+
+/* ─── 자동완성 화면 ─── */
+let vsItems = [], vsIdx = -1;
+function vsBox() { return document.getElementById('venueSuggest'); }
+function vsHide() { const b = vsBox(); if (b) b.classList.remove('show'); vsIdx = -1; }
+function vsRender() {
+  const b = vsBox();
+  const q = document.getElementById('f_venue_main').value;
+  vsItems = searchVenues(q, 8);
+  if (!q.trim() || !vsItems.length) { vsHide(); return; }
+  b.innerHTML = vsItems.map((v, i) =>
+    `<div class="vs-item${i === vsIdx ? ' on' : ''}" data-i="${i}">` +
+      `<div class="vs-name">${escHtml(v.name)}</div>` +
+      `<div class="vs-addr">${v.address ? escHtml(v.address) : '<span class="vs-none">주소 없음 — 선택 후 입력하면 학습됩니다</span>'}</div>` +
+    `</div>`).join('');
+  b.classList.add('show');
+}
+function pickVenue(v) {
+  if (!v) return;
+  document.getElementById('f_venue_main').value = v.name;
+  const addrEl = document.getElementById('f_venue_addr');
+  if (v.address) { addrEl.value = v.address; addrEl.classList.remove('autofilled'); }
+  joinVenue();
+  // 출장비 권역이 아직 '선택 안 함'이면 주소로 자동 선택 (출장비 무료 제휴는 건너뜀)
+  const zone = travelZoneOf(v.address);
+  const pt = typeof partnerOf === 'function' ? partnerOf() : {};
+  if (zone && !travelOf().zone && !(pt && pt.freeTravel) && typeof setTravel === 'function') setTravel(zone);
+  vsHide();
+  if (!v.address) addrEl.focus();
+  else document.getElementById('f_venue_hall').focus();
+}
+function initVenueSearch() {
+  const inp = document.getElementById('f_venue_main');
+  const box = vsBox();
+  if (!inp || !box) return;
+  inp.addEventListener('input', () => { vsIdx = -1; vsRender(); });
+  inp.addEventListener('focus', () => { if (inp.value.trim()) vsRender(); });
+  inp.addEventListener('keydown', e => {
+    if (!box.classList.contains('show')) return;
+    if (e.key === 'ArrowDown') { vsIdx = Math.min(vsIdx + 1, vsItems.length - 1); vsRender(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { vsIdx = Math.max(vsIdx - 1, 0); vsRender(); e.preventDefault(); }
+    else if (e.key === 'Enter') { pickVenue(vsItems[vsIdx >= 0 ? vsIdx : 0]); e.preventDefault(); }
+    else if (e.key === 'Escape') vsHide();
+  });
+  // 휴대폰: 누르는 순간 선택 (blur 보다 먼저)
+  box.addEventListener('pointerdown', e => {
+    const it = e.target.closest('.vs-item');
+    if (!it) return;
+    e.preventDefault();
+    pickVenue(vsItems[+it.dataset.i]);
+  });
+  inp.addEventListener('blur', () => setTimeout(vsHide, 150));
+  // 이름·주소를 입력하고 칸을 벗어나면 바로 학습 (파이어베이스)
+  ['f_venue_main', 'f_venue_addr'].forEach(id =>
+    document.getElementById(id).addEventListener('change', () => saveVenueToServer()));
+}
+
+/* ─── 파이어베이스 학습 사전 ─── */
+function startVenueListener() {
+  if (!FB_READY || venueListening) return;
+  venueListening = true;
+  db.collection(VENUE_COL).onSnapshot(snap => {
+    serverVenues = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+    renderLearnedList();
+    migrateLocalLearned();
+  }, err => { console.warn('식장 학습 사전 불러오기 실패', err); venueListening = false; });
+}
+
+/* 지금 화면의 식장 이름·주소를 학습 (이름만 있어도 저장, 주소는 빈칸이면 기존 값 유지) */
+async function saveVenueToServer(nameArg, addrArg, rawArg) {
+  if (!FB_READY || !db || !(fbAuth && fbAuth.currentUser)) return;
+  const name = (nameArg != null ? nameArg : document.getElementById('f_venue_main').value).trim().replace(/\s+/g, ' ');
+  const address = (addrArg != null ? addrArg : document.getElementById('f_venue_addr').value).trim().replace(/\s+/g, ' ');
+  if (!name || name.length < 2) return;
+  const raw = rawArg != null ? rawArg : lastVenueRawMain;
+  const FV = firebase.firestore.FieldValue;
+  const id = venueId(name);
+  const prev = serverVenues.find(v => v.id === id);
+  const rawNew = raw && compact(raw) !== compact(name) && !(prev && (prev.keys || []).includes(compact(raw)));
+  if (prev && (!address || prev.address === address) && !rawNew) return;   // 바뀐 게 없으면 저장 안 함
+  const data = { name, updatedAt: FV.serverTimestamp() };
+  if (address) data.address = address;
+  const keys = [compact(name)];
+  if (raw && compact(raw) !== compact(name)) keys.push(compact(raw));
+  data.keys = FV.arrayUnion.apply(FV, keys);
+  if (!prev || (address && prev.address !== address)) data.uses = FV.increment(1);
+  try { await db.collection(VENUE_COL).doc(id).set(data, { merge: true }); }
+  catch (e) { console.warn('식장 학습 저장 실패', e); }
+}
+
+/* 예전에 이 기기에만 저장된 표기를 한 번 파이어베이스로 옮김 */
+let migrated = false;
+function migrateLocalLearned() {
+  if (migrated || !(fbAuth && fbAuth.currentUser)) return;
+  migrated = true;
+  const lm = loadLearned();
+  const byName = {};
+  for (const k in lm) (byName[lm[k]] = byName[lm[k]] || []).push(k);
+  Object.keys(byName).forEach(name => {
+    const id = venueId(name);
+    const prev = serverVenues.find(v => v.id === id);
+    const need = byName[name].filter(k => !prev || !(prev.keys || []).includes(k));
+    if (!need.length) return;
+    const FV = firebase.firestore.FieldValue;
+    db.collection(VENUE_COL).doc(id).set({
+      name, keys: FV.arrayUnion.apply(FV, need.concat([compact(name)])), updatedAt: FV.serverTimestamp()
+    }, { merge: true }).catch(() => {});
+  });
+}
+
+initVenueSearch();
 renderLearnedList();
 
 /* ─── 임시저장 / 불러오기 ─── */
@@ -3531,6 +3846,7 @@ function startContractsListener() {
   }
   startSignListener();
   startSurveyListener();
+  startVenueListener();
   db.collection('contracts').onSnapshot(snap => {
     const all = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
     contracts = all.filter(c => !c.deleted);
