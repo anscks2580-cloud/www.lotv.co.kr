@@ -69,7 +69,7 @@ service cloud.firestore {
         linkAlive()
         && request.resource.data.keys().hasOnly(['answers', 'state', 'step', 'updatedAt', 'submittedAt'])
         && request.resource.data.answers is map
-        && request.resource.data.answers.size() <= 20
+        && request.resource.data.answers.size() <= 30
         && request.resource.data.state in ['draft', 'done']
         && request.resource.data.step is string
         && request.resource.data.step.size() <= 20
@@ -80,6 +80,40 @@ service cloud.firestore {
     // 식장 검색 학습 사전 (식장 이름 · 주소) — 직원만, 어느 기기에서든 공유
     match /venues/{id} {
       allow read, write: if isStaff();
+    }
+
+    // ══════════ 페이퍼토브 계약 관리 · 일정 달력 (www.papertov.com/admin) ══════════
+    // 페이퍼토브 관리자 계정(admin@papertov.com)만 — LOTV 직원 계정과 따로
+    function isPtv() {
+      return request.auth != null && request.auth.token.email == 'admin@papertov.com';
+    }
+    match /ptvContracts/{id} { allow read, write: if isPtv(); }
+    match /ptvEvents/{id}    { allow read, write: if isPtv(); }
+    match /ptvSettings/{id}  { allow read, write: if isPtv(); }
+
+    // 페이퍼토브 고객 서명 링크 — 고객은 링크 주소를 아는 한 건만 열람, 서명 전 한 번만 서명 칸 저장
+    match /ptvSignRequests/{token} {
+      allow get: if isPtv()
+        || !('expireAt' in resource.data)
+        || request.time < resource.data.expireAt;
+      allow list, create, delete: if isPtv();
+      allow update: if isPtv() || (
+        resource.data.agreed == false
+        && (!('expireAt' in resource.data) || request.time < resource.data.expireAt)
+        && request.resource.data.agreed == true
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['agreed', 'agreeName', 'agreedAt', 'checks', 'signature', 'client'])
+        && request.resource.data.agreedAt == request.time
+        && request.resource.data.agreeName is string
+        && request.resource.data.agreeName.size() > 0
+        && request.resource.data.agreeName.size() <= 40
+        && request.resource.data.signature is string
+        && request.resource.data.signature.size() < 300000
+        && request.resource.data.checks is list
+        && request.resource.data.checks.size() <= 60
+        && request.resource.data.client is map
+        && request.resource.data.client.size() <= 8
+      );
     }
 
     // 그 밖의 모든 경로는 막음

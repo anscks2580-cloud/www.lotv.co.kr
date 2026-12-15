@@ -4326,6 +4326,13 @@ function surveySections(a) {
       ['모바일 청첩장', a.inviteNone ? '아직 없음' : (a.invite || ''), 'link'],
       ['예식 정보', a.inviteOk ? '청첩장과 같음 (고객 확인)' : '']
     ]],
+    ['입장곡 · 퇴장곡', [
+      ['신랑 입장곡', (a.music && a.music.groomIn) || '미정'],
+      ['신부 입장곡', (a.music && a.music.brideIn) || '미정'],
+      ...(a.music && a.music.outSame
+        ? [['퇴장곡 (함께)', a.music.groomOut || '미정']]
+        : [['신랑 퇴장곡', (a.music && a.music.groomOut) || '미정'], ['신부 퇴장곡', (a.music && a.music.brideOut) || '미정']])
+    ]],
     ['함께하는 업체', [
       ['본식스냅', set(a.snap, a.snapSet) || '없음'],
       ['DVD', set(a.dvd, a.dvdSet) || '없음'],

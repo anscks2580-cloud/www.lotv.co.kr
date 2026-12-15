@@ -249,6 +249,10 @@ body { background: var(--warm-white); color: var(--ink); font-family: 'Noto Sans
 .area { width: 100%; min-height: 120px; border: none; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(28,26,23,.04), 0 8px 24px rgba(28,26,23,.05); padding: 16px 18px; font-family: 'Noto Sans KR', sans-serif; font-size: 15.5px; line-height: 1.75; color: var(--ink); outline: none; resize: none; }
 .area::placeholder { color: #cfc7ba; }
 .area-label { font-size: 13px; color: var(--accent); margin-bottom: 8px; }
+.music-head { font-family: 'Jost'; font-size: 11px; letter-spacing: .22em; color: var(--ink-soft); margin: 6px 0 14px; display: flex; align-items: center; gap: 10px; }
+.music-head::after { content: ''; flex: 1; height: 1px; background: rgba(28,26,23,.1); }
+#mBrideOutField { transition: opacity .3s; }
+#mBrideOutField.hid { display: none; }
 .count { text-align: right; font-size: 11.5px; color: var(--accent-light); margin-top: 6px; }
 
 /* 앞에 글자가 붙는 입력 칸 */
@@ -269,7 +273,7 @@ a.note .go { margin-left: auto; color: var(--accent); font-size: 18px; align-sel
 .sum-row { display: flex; gap: 14px; align-items: flex-start; padding: 13px 0; border-bottom: 1px solid #f1ede6; cursor: pointer; opacity: 0; }
 .sum-row:last-child { border-bottom: none; }
 .sum-row .k { flex: 0 0 96px; font-size: 12.5px; color: var(--accent); line-height: 1.6; padding-top: 1px; }
-.sum-row .v { flex: 1; font-size: 14.5px; line-height: 1.6; word-break: break-all; white-space: pre-line; }
+.sum-row .v { flex: 1; font-size: 14.5px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; white-space: pre-line; }
 .sum-row .v.empty { color: #cfc7ba; }
 .sum-row .ed { flex: 0 0 auto; font-size: 12px; color: var(--accent); padding-top: 2px; }
 
@@ -371,6 +375,37 @@ a.note .go { margin-left: auto; color: var(--accent); font-size: 18px; align-sel
       <div class="chips" id="specialChips"></div>
       <div class="area-label">그 밖에 알려주실 내용</div>
       <textarea class="area" id="specialNote" maxlength="500" placeholder="예) 축가는 제가 해요! 남편의 놀라는 표정이 담긴 영상이 가지고 싶어요."></textarea>
+    </section>
+
+    <!-- 3-2. 입장곡 · 퇴장곡 -->
+    <section class="screen" data-s="music">
+      <div class="title">입장곡과 퇴장곡을<br>알려주세요</div>
+      <div class="sub">음악에 맞춰 입장과 퇴장 순간을 놓치지 않고 담을게요. 아직 정하지 않았다면 비워 두셔도 돼요</div>
+      <div class="music-head">입장곡</div>
+      <div class="field" id="mGroomInField">
+        <label>신랑님 입장곡</label>
+        <input type="text" id="mGroomInInp" placeholder="가수 - 곡 제목" autocomplete="off" spellcheck="false" maxlength="100" enterkeyhint="next">
+      </div>
+      <div class="field" id="mBrideInField">
+        <label>신부님 입장곡</label>
+        <input type="text" id="mBrideInInp" placeholder="가수 - 곡 제목" autocomplete="off" spellcheck="false" maxlength="100" enterkeyhint="next">
+      </div>
+      <div class="music-head">퇴장곡</div>
+      <div class="travel-card show" id="outSameCard" onclick="F.toggleOutSame()">
+        <span class="tc-circle"><svg viewBox="0 0 14 14"><path d="M2.5 7.5l3 3 6-6.5"/></svg></span>
+        <div class="tc-body">
+          <b>두 분이 함께 퇴장해요</b>
+          <span>퇴장곡을 한 곡만 적어 주세요</span>
+        </div>
+      </div>
+      <div class="field" id="mGroomOutField">
+        <label id="mGroomOutLabel">신랑님 퇴장곡</label>
+        <input type="text" id="mGroomOutInp" placeholder="가수 - 곡 제목" autocomplete="off" spellcheck="false" maxlength="100" enterkeyhint="next">
+      </div>
+      <div class="field" id="mBrideOutField">
+        <label>신부님 퇴장곡</label>
+        <input type="text" id="mBrideOutInp" placeholder="가수 - 곡 제목" autocomplete="off" spellcheck="false" maxlength="100" enterkeyhint="done">
+      </div>
     </section>
 
     <!-- 4. 선택 이유 -->
@@ -506,14 +541,14 @@ const VENDOR = [
 ];
 
 /* ───────── 상태 ───────── */
-const ORDER = ['hello', 'invite', 'eng', 'face', 'special', 'reason', 'vendor', 'arrive', 'review', 'insta', 'confirm', 'done'];
+const ORDER = ['hello', 'invite', 'eng', 'face', 'special', 'music', 'reason', 'vendor', 'arrive', 'review', 'insta', 'confirm', 'done'];
 const st = {
   idx: 0, view: {}, names: { bride: '', groom: '' }, lotvArrive: '',
   saved: '',          // 저장된 상태: '' (없음) | 'draft' | 'done'
   savedStep: '',
   editing: false,     // 확인 화면에서 한 항목만 고치러 간 경우
   vStep: 0, dirty: false,
-  a: { invite: '', inviteNone: false, inviteOk: false, face: '', specials: [], specialNote: '', reason: '', snap: '', snapSet: '', dvd: '', dvdSet: '', dress: '', hair: '', makeup: '', planner: '', arrive: '', review: '', insta: '', blog: '', engBride: '', engGroom: '' }
+  a: { invite: '', inviteNone: false, inviteOk: false, face: '', specials: [], specialNote: '', reason: '', snap: '', snapSet: '', dvd: '', dvdSet: '', dress: '', hair: '', makeup: '', planner: '', arrive: '', review: '', insta: '', blog: '', engBride: '', engGroom: '', songGroomIn: '', songBrideIn: '', songGroomOut: '', songBrideOut: '', songOutSame: false }
 };
 
 /* ───────── 화면 전환 ───────── */
@@ -567,6 +602,11 @@ const ENTER = {
     refreshInvite();
   },
   eng() { $('engBrideInp').value = st.a.engBride; $('engGroomInp').value = st.a.engGroom; refreshEng(); },
+  music() {
+    $('mGroomInInp').value = st.a.songGroomIn; $('mBrideInInp').value = st.a.songBrideIn;
+    $('mGroomOutInp').value = st.a.songGroomOut; $('mBrideOutInp').value = st.a.songBrideOut;
+    paintOutSame(); refreshMusic();
+  },
   face() { renderChoices('faceList', FACES, 'face', 'special'); refreshChoice('face', 'special'); },
   special() {
     $('specialChips').innerHTML = SPECIALS.map(t => `<button type="button" class="chip${st.a.specials.includes(t) ? ' on' : ''}" data-v="${esc(t)}">${esc(t)}</button>`).join('');
@@ -703,7 +743,38 @@ function toggleSpecial(v) {
 $('specialNote').addEventListener('input', e => { st.a.specialNote = e.target.value; st.dirty = true; refreshSpecial(); });
 function refreshSpecial() {
   const ok = st.a.specials.length > 0 || st.a.specialNote.trim().length > 0;
-  cta(ok ? nextLabel() : '하나 이상 골라 주세요', { onClick: () => next('reason'), disabled: !ok });
+  cta(ok ? nextLabel() : '하나 이상 골라 주세요', { onClick: () => next('music'), disabled: !ok });
+}
+
+/* ───────── 3-2. 입장곡 · 퇴장곡 ───────── */
+const SONG_INPUTS = [['mGroomInInp', 'mGroomInField', 'songGroomIn'], ['mBrideInInp', 'mBrideInField', 'songBrideIn'], ['mGroomOutInp', 'mGroomOutField', 'songGroomOut'], ['mBrideOutInp', 'mBrideOutField', 'songBrideOut']];
+SONG_INPUTS.forEach(([id, fid, k], n) => {
+  const inp = $(id);
+  inp.addEventListener('input', e => { st.a[k] = e.target.value.trim(); st.dirty = true; refreshMusic(); });
+  inp.addEventListener('focus', () => $(fid).classList.add('focus'));
+  inp.addEventListener('blur', () => $(fid).classList.remove('focus'));
+  inp.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault();
+    const nx = SONG_INPUTS.slice(n + 1).map(x => $(x[0])).find(x => !x.closest('.field').classList.contains('hid'));
+    if (nx) nx.focus(); else e.target.blur();
+  });
+});
+function paintOutSame() {
+  const same = !!st.a.songOutSame;
+  $('outSameCard').classList.toggle('on', same);
+  $('mBrideOutField').classList.toggle('hid', same);
+  $('mGroomOutLabel').textContent = same ? '두 분 퇴장곡' : '신랑님 퇴장곡';
+  $('mGroomOutInp').setAttribute('enterkeyhint', same ? 'done' : 'next');
+}
+function toggleOutSame() {
+  st.a.songOutSame = !st.a.songOutSame; st.dirty = true;
+  paintOutSame(); refreshMusic();
+}
+function refreshMusic() {
+  const keys = st.a.songOutSame ? ['songGroomIn', 'songBrideIn', 'songGroomOut'] : ['songGroomIn', 'songBrideIn', 'songGroomOut', 'songBrideOut'];
+  const any = keys.some(k => st.a[k]);
+  cta(nextLabel(), { onClick: () => next('reason'), disabled: !any && !st.editing, sub: any || st.editing ? '' : '아직 정하지 않았어요', onSub: () => next('reason') });
 }
 
 /* ───────── 4. 선택 이유 ───────── */
@@ -818,6 +889,9 @@ function summaryRows() {
     ['eng', '신랑님 영문 이름', a.engGroom],
     ['face', '얼굴 방향', a.face === '상관없음' ? '상관없어요' : a.face ? a.face + ' 얼굴' : ''],
     ['special', '식 특이사항', [a.specials.join(', '), a.specialNote.trim()].filter(Boolean).join('\n')],
+    ['music', '신랑님 입장곡', a.songGroomIn || '미정'],
+    ['music', '신부님 입장곡', a.songBrideIn || '미정'],
+    ...(a.songOutSame ? [['music', '두 분 퇴장곡', a.songGroomOut || '미정']] : [['music', '신랑님 퇴장곡', a.songGroomOut || '미정'], ['music', '신부님 퇴장곡', a.songBrideOut || '미정']]),
     ['reason', '선택하신 이유', a.reason.trim()],
     ['vendor', '본식스냅', a.snap ? a.snap + (a.snapSet ? ' · ' + a.snapSet : '') : '없음'],
     ['vendor', 'DVD', a.dvd ? a.dvd + (a.dvdSet ? ' · ' + a.dvdSet : '') : '없음'],
@@ -848,7 +922,8 @@ function payload(state) {
       reason: cut(a.reason, 500), snap: cut(a.snap, 200), snapSet: cut(a.snapSet, 60), dvd: cut(a.dvd, 200), dvdSet: cut(a.dvdSet, 60),
       dress: cut(a.dress, 200), hair: cut(a.hair, 200), makeup: cut(a.makeup, 200), planner: cut(a.planner, 200),
       arrive: cut(a.arrive, 5), review: cut(a.review, 20), insta: cut(a.insta, 60), blog: cut(a.blog, 300),
-      eng: { bride: cut(a.engBride, 60), groom: cut(a.engGroom, 60) }
+      eng: { bride: cut(a.engBride, 60), groom: cut(a.engGroom, 60) },
+      music: { groomIn: cut(a.songGroomIn, 100), brideIn: cut(a.songBrideIn, 100), groomOut: cut(a.songGroomOut, 100), brideOut: a.songOutSame ? '' : cut(a.songBrideOut, 100), outSame: !!a.songOutSame }
     },
     state,
     step: ORDER[st.idx] || 'hello',
@@ -938,8 +1013,13 @@ function fillHello() {
 function applyAnswers(ans) {
   if (!ans) return;
   if (ans.eng && typeof ans.eng === 'object') { st.a.engBride = String(ans.eng.bride || ''); st.a.engGroom = String(ans.eng.groom || ''); }
+  if (ans.music && typeof ans.music === 'object') {
+    const m = ans.music;
+    st.a.songGroomIn = String(m.groomIn || ''); st.a.songBrideIn = String(m.brideIn || '');
+    st.a.songGroomOut = String(m.groomOut || ''); st.a.songBrideOut = String(m.brideOut || ''); st.a.songOutSame = !!m.outSame;
+  }
   Object.keys(st.a).forEach(k => {
-    if (k === 'engBride' || k === 'engGroom') return;
+    if (k === 'engBride' || k === 'engGroom' || k.startsWith('song')) return;
     if (ans[k] === undefined) return;
     if (k === 'specials') st.a.specials = Array.isArray(ans.specials) ? ans.specials.filter(x => SPECIALS.includes(x)) : [];
     else if (typeof st.a[k] === 'boolean') st.a[k] = !!ans[k];
@@ -947,7 +1027,7 @@ function applyAnswers(ans) {
   });
 }
 
-window.F = { back, sheet, toggleInviteOk, saveNow, edit };
+window.F = { back, sheet, toggleInviteOk, toggleOutSame, saveNow, edit };
 
 /* ───────── 시작 ───────── */
 async function init() {
