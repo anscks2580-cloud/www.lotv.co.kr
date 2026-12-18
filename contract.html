@@ -620,6 +620,7 @@ body {
   color: #5A5650;
   letter-spacing: 0.03em;
 }
+.cp-venue-addr { font-size: 10.5px; color: #5A5650; margin-top: 3px; line-height: 1.5; word-break: keep-all; }
 .cp-field-value {
   font-size: 12px;
   font-weight: 300;
@@ -3297,6 +3298,17 @@ function setTravel(zone) {
   updateTravel();
 }
 
+/* 계약서 '장소' 칸: 식장 이름 + 아래 줄에 상세 주소 */
+function setVenueCell(el, venue, address) {
+  el.textContent = venue || '—';
+  if (address) {
+    const a = document.createElement('div');
+    a.className = 'cp-venue-addr';
+    a.textContent = address;
+    el.appendChild(a);
+  }
+}
+
 function contractView() {
   const g = id => document.getElementById(id).value.trim();
   const productSel = document.getElementById('f_product').value;
@@ -3329,7 +3341,7 @@ function fillContract() {
   set('cp_name', v.name);
   set('cp_tel', v.tel);
   set('cp_date', v.dateText);
-  set('cp_venue', v.venue);
+  setVenueCell(document.getElementById('cp_venue'), v.venue, v.address);
   set('cp_product', v.product);
   set('cp_option', v.option);
   set('cp_price', v.productPrice);
