@@ -2999,10 +2999,30 @@ function initVenueSearch() {
     e.preventDefault();
     pickVenue(vsItems[+it.dataset.i]);
   });
-  inp.addEventListener('blur', () => setTimeout(vsHide, 150));
+  inp.addEventListener('blur', () => setTimeout(() => { vsHide(); autoFillVenueAddr(); }, 150));
   // 이름·주소를 입력하고 칸을 벗어나면 바로 학습 (파이어베이스)
   ['f_venue_main', 'f_venue_addr'].forEach(id =>
     document.getElementById(id).addEventListener('change', () => saveVenueToServer()));
+}
+
+/* 상세 주소 칸이 비어 있으면 식장 이름으로 사전에서 찾아 채움 (자동완성 목록을 안 눌렀을 때) */
+function autoFillVenueAddr() {
+  const addrEl = document.getElementById('f_venue_addr');
+  if (!addrEl || addrEl.value.trim()) return;
+  const name = document.getElementById('f_venue_main').value.trim();
+  if (!name) return;
+  const all = allVenues();
+  const c = compact(name);
+  let hit = all.find(v => v.address && (compact(v.name) === c || v.keys.includes(c)));
+  if (!hit) {
+    const r = searchVenues(name, 2).filter(v => v.address);
+    if (r.length && (r.length === 1 || compact(r[0].name).includes(c) || c.includes(compact(r[0].name)))) hit = r[0];
+  }
+  if (!hit) return;
+  addrEl.value = hit.address;
+  const zone = travelZoneOf(hit.address);
+  const pt = typeof partnerOf === 'function' ? partnerOf() : {};
+  if (zone && !travelOf().zone && !(pt && pt.freeTravel)) setTravel(zone);
 }
 
 /* ─── 파이어베이스 학습 사전 ─── */
@@ -3310,6 +3330,7 @@ function setVenueCell(el, venue, address) {
 }
 
 function contractView() {
+  try { autoFillVenueAddr(); } catch (e) {}
   const g = id => document.getElementById(id).value.trim();
   const productSel = document.getElementById('f_product').value;
   const productVal = productNameOf();
