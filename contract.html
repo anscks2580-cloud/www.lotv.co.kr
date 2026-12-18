@@ -620,7 +620,7 @@ body {
   color: #5A5650;
   letter-spacing: 0.03em;
 }
-.cp-venue-addr { font-size: 10.5px; color: #5A5650; margin-top: 3px; line-height: 1.5; word-break: keep-all; }
+.cp-venue-addr { font-size: 10.5px; color: #5A5650; margin-left: 8px; word-break: keep-all; }
 .cp-field-value {
   font-size: 12px;
   font-weight: 300;
@@ -3322,7 +3322,7 @@ function setTravel(zone) {
 function setVenueCell(el, venue, address) {
   el.textContent = venue || '—';
   if (address) {
-    const a = document.createElement('div');
+    const a = document.createElement('span');
     a.className = 'cp-venue-addr';
     a.textContent = address;
     el.appendChild(a);

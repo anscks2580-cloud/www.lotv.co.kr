@@ -217,7 +217,7 @@ body { background: var(--warm-white); color: var(--ink); font-family: 'Noto Sans
 .cp-field-row { display: flex; align-items: baseline; padding: 9px 0; border-bottom: 0.5px solid #E0DBD3; }
 .cp-field-row:last-child { border-bottom: none; }
 .cp-field-label { width: 80px; flex-shrink: 0; font-size: 11px; font-weight: 400; color: #5A5650; letter-spacing: 0.03em; }
-.cp-venue-addr { font-size: 10.5px; color: #5A5650; margin-top: 3px; line-height: 1.5; word-break: keep-all; }
+.cp-venue-addr { font-size: 10.5px; color: #5A5650; margin-left: 8px; word-break: keep-all; }
 .cp-field-value { font-size: 12px; font-weight: 300; color: #1C1A17; flex: 1; word-break: break-all; }
 .cp-event-block { border-left: 3px solid #6B5B4E; padding-left: 16px; margin-bottom: 28px; }
 .cp-special-block { border-left: 3px solid #9B8E7A; padding-left: 16px; margin-bottom: 40px; min-height: 80px; }
@@ -801,7 +801,7 @@ function compressCanvas(src, maxW) {
 function setVenueCell(el, venue, address) {
   el.textContent = venue || '—';
   if (address) {
-    const a = document.createElement('div');
+    const a = document.createElement('span');
     a.className = 'cp-venue-addr';
     a.textContent = address;
     el.appendChild(a);
