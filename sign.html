@@ -100,6 +100,19 @@ body { background: var(--warm-white); color: var(--ink); font-family: 'Noto Sans
 .acct { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--warm-white); border-radius: 12px; padding: 12px 14px; margin-top: 14px; font-size: 13px; line-height: 1.5; }
 .acct button { border: none; background: var(--cream-dark); border-radius: 8px; padding: 7px 11px; font-family: inherit; font-size: 12px; color: var(--ink); cursor: pointer; white-space: nowrap; }
 
+/* ── 아이폰 스냅 확인 ── */
+.ip-card { display: flex; gap: 14px; align-items: flex-start; background: #fff; border-radius: 18px; padding: 20px 18px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(28,26,23,.04), 0 8px 24px rgba(28,26,23,.05); cursor: pointer; border: 1.5px solid transparent; transition: border-color .3s; }
+.ip-card .tc-circle { flex: 0 0 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--accent-light); display: flex; align-items: center; justify-content: center; transition: background .3s, border-color .3s; }
+.ip-card .tc-circle svg { width: 14px; height: 14px; stroke: #fff; stroke-width: 2.4; fill: none; stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset .35s .1s ease; }
+.ip-card.on { border-color: var(--accent); }
+.ip-card.on .tc-circle { background: var(--accent); border-color: var(--accent); }
+.ip-card.on .tc-circle svg { stroke-dashoffset: 0; }
+.ip-card .ip-body { flex: 1; min-width: 0; word-break: keep-all; }
+.ip-card b { display: block; font-size: 16px; font-weight: 500; line-height: 1.6; }
+.ip-card p { font-size: 14px; line-height: 1.75; margin-top: 6px; }
+.ip-card small { display: block; font-size: 12.5px; color: var(--ink-soft); line-height: 1.7; margin-top: 8px; }
+.ip-warn { margin-top: 12px; background: #FBEFEB; border-radius: 12px; padding: 12px 14px; font-size: 14px; font-weight: 500; line-height: 1.65; color: #A8432B; }
+
 /* ── 동의 카드 ── */
 .terms-count { font-size: 13px; color: var(--accent); margin: -22px 0 18px; }
 .tcard { background: #fff; border-radius: 18px; margin-bottom: 10px; overflow: hidden; box-shadow: 0 1px 2px rgba(28,26,23,.04), 0 8px 24px rgba(28,26,23,.05); transition: box-shadow .3s; }
@@ -323,6 +336,13 @@ a.next-item.sv-go:active { transform: scale(.98); }
       </div>
     </section>
 
+    <!-- 3-2. 아이폰 스냅 확인 -->
+    <section class="screen" data-s="iphone">
+      <div class="title">아이폰 스냅 예약 전<br>꼭 확인해 주세요</div>
+      <div class="sub">두 가지 모두 확인하셔야 계약을 진행할 수 있어요</div>
+      <div id="ipList"></div>
+    </section>
+
     <!-- 4. 이용 기준 -->
     <section class="screen" data-s="terms">
       <div class="title" id="termsTitle">꼭 확인해 주세요</div>
@@ -401,6 +421,10 @@ a.next-item.sv-go:active { transform: scale(.98); }
     <div class="cp-special-block">
       <div class="cp-special-label">특약사항</div>
       <div class="cp-special-content" id="cp_special"></div>
+    </div>
+    <div class="cp-special-block" id="cp_iphone_block" style="min-height:0;display:none;">
+      <div class="cp-special-label">아이폰 스냅 확인 사항</div>
+      <div class="cp-special-content" id="cp_iphone"></div>
     </div>
     <div class="cp-agree-line">위 계약 사항 및 LOTV SNAP 이용 규정을 확인하였으며 이에 동의합니다.</div>
     <div class="cp-date-row" id="cp_contractDate"></div>
@@ -483,19 +507,40 @@ const TRAVEL_AREAS = {
   '경기 2권역': '수원, 용인, 고양, 김포, 시흥, 안산',
   '경기 3권역': '영종도'
 };
+function afterPackage() { show(needIphone() ? 'iphone' : 'terms'); }
 function toggleTravel() {
   st.travelOk = !st.travelOk;
   $('travelCard').classList.toggle('on', st.travelOk);
-  cta(st.travelOk ? '확인했어요' : '출장비를 확인해 주세요', { onClick: () => show('terms'), disabled: !st.travelOk });
+  cta(st.travelOk ? '확인했어요' : '출장비를 확인해 주세요', { onClick: afterPackage, disabled: !st.travelOk });
   if (st.travelOk) $('ctaMain').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.04)' }, { transform: 'scale(1)' }], { duration: 420 });
 }
 
+/* 아이폰 스냅 확인 (본식 스냅 동의 · 중복 예약 없음) — 돌잔치 상품은 건너뜀 */
+const IPHONE_CHECKS = [
+  { title: '본식 스냅 업체 동의',
+    text: '본식 스냅 업체로부터 아이폰 스냅 촬영에 대한 동의를 받았습니다.',
+    note: '아직 확인 전이라면 본식 스냅 업체에 먼저 확인하신 뒤 진행해 주세요.' },
+  { title: '아이폰 스냅 중복 예약 없음',
+    text: '로토브 스냅 외에 다른 아이폰 스냅을 추가로 예약하지 않았음을 확인합니다.',
+    warn: '중복 예약이 확인될 경우 예식 당일이라도 촬영이 불가하며, 환불 또한 불가능합니다.',
+    note: '본식 스냅 · 웨딩홀 패키지에 포함된 아이폰 스냅도 중복 예약에 해당합니다.' }
+];
+const ipText = c => [c.text, c.warn, c.warn ? c.note : ''].filter(Boolean).join(' ');
+const needIphone = () => !/baby/i.test(st.view.product || '');
+const ipAll = () => IPHONE_CHECKS.every((c, i) => st.ipOk[i]);
+function ipCta() { cta(ipAll() ? '확인했어요' : '두 가지 모두 확인해 주세요', { onClick: () => show('terms'), disabled: !ipAll() }); }
+function toggleIphone(i) {
+  st.ipOk[i] = !st.ipOk[i];
+  $('ipList').children[i].classList.toggle('on', st.ipOk[i]);
+  ipCta();
+}
+
 /* ───────── 상태 ───────── */
-const ORDER = ['hello', 'info', 'event', 'package', 'terms', 'sign', 'done'];
+const ORDER = ['hello', 'info', 'event', 'package', 'iphone', 'terms', 'sign', 'done'];
 const st = {
   view: null, idx: 0,
   bride: { name: '', tel: '' }, groom: { name: '', tel: '' },
-  infoStep: 0, terms: [], termsOpen: 0, signer: 'bride', sigDrawn: false, image: ''
+  infoStep: 0, ipOk: [false, false], terms: [], termsOpen: 0, signer: 'bride', sigDrawn: false, image: ''
 };
 const INFO = [
   { who: 'bride', key: 'name', label: '신부님 성함', title: '신부님 성함을\n알려주세요', sub: '' , ph: '성함' },
@@ -568,7 +613,13 @@ const ENTER = {
       $('tcArea').textContent = TRAVEL_AREAS[v.travelZone] || '';
       $('tcArea').style.display = TRAVEL_AREAS[v.travelZone] ? '' : 'none';
     }
-    cta(hasTravel && !st.travelOk ? '출장비를 확인해 주세요' : '확인했어요', { onClick: () => show('terms'), disabled: hasTravel && !st.travelOk });
+    cta(hasTravel && !st.travelOk ? '출장비를 확인해 주세요' : '확인했어요', { onClick: afterPackage, disabled: hasTravel && !st.travelOk });
+  },
+  iphone() {
+    $('ipList').innerHTML = IPHONE_CHECKS.map((c, i) => `<div class="ip-card st${st.ipOk[i] ? ' on' : ''}" style="animation-delay:${0.1 + i * 0.15}s" onclick="F.toggleIphone(${i})">
+      <span class="tc-circle"><svg viewBox="0 0 14 14"><path d="M2.5 7.5l3 3 6-6.5"/></svg></span>
+      <div class="ip-body"><b>${c.title}</b><p>${c.text}</p>${c.warn ? `<div class="ip-warn">${c.warn}</div>` : ''}<small>${c.note}</small></div></div>`).join('');
+    ipCta();
   },
   terms() { renderTerms(true); },
   sign() {
@@ -581,6 +632,7 @@ const ENTER = {
 function back() {
   const name = ORDER[st.idx];
   if (name === 'info' && st.infoStep > 0) { st.infoStep--; renderInfo(false, true); return; }
+  if (name === 'terms' && !needIphone()) { show('package', 'l'); return; }
   if (st.idx > 0) show(ORDER[st.idx - 1], 'l');
 }
 
@@ -821,6 +873,8 @@ function fillPaper() {
   String(v.special || '').split(/\n\s*\n/).map(t => t.trim()).filter(Boolean).forEach(t => {
     const d = document.createElement('div'); d.className = 'cp-special-para'; d.textContent = t; sp.appendChild(d);
   });
+  $('cp_iphone_block').style.display = needIphone() ? '' : 'none';
+  $('cp_iphone').innerHTML = IPHONE_CHECKS.map(c => `<div class="cp-special-para">✓ ${esc(ipText(c))}</div>`).join('');
   $('cp_contractDate').textContent = v.contractDateText || '';
   $('cp_sig_name').textContent = `${st.bride.name}(신부) · ${st.groom.name}(신랑)`;
   $('cp_sig_tel').textContent = `${st.bride.tel} / ${st.groom.tel}`;
@@ -846,7 +900,7 @@ async function submit() {
     const canvas = await html2canvas($('contractPaper'), { scale: 2.5, useCORS: true, backgroundColor: '#ffffff', width: 595, windowWidth: 595 });
     const image = compressCanvas(canvas, 1240);
     const checks = {
-      items: st.terms.map(t => t.text),
+      items: (needIphone() ? IPHONE_CHECKS.map(ipText) : []).concat(st.terms.map(t => t.text)),
       bride: { name: st.bride.name, tel: st.bride.tel },
       groom: { name: st.groom.name, tel: st.groom.tel },
       signer: 'both'
@@ -939,7 +993,7 @@ function showState(html) {
   cta('', { hide: true });
 }
 
-window.F = { back, sheet, copyAcct, clearSig, saveImage, toggleImg, toggleTravel };
+window.F = { back, sheet, copyAcct, clearSig, saveImage, toggleImg, toggleTravel, toggleIphone };
 
 /* ───────── 시작 ───────── */
 async function init() {
