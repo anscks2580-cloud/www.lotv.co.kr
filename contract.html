@@ -2213,6 +2213,12 @@ body {
       <div class="cp-special-content" id="cp_special"></div>
     </div>
 
+    <!-- 아이폰 스냅 확인 사항 (sign.html 고객 확인 화면과 같은 문구, 돌잔치 상품은 숨김) -->
+    <div class="cp-special-block" id="cp_iphone_block" style="min-height:0;">
+      <div class="cp-special-label">아이폰 스냅 확인 사항</div>
+      <div class="cp-special-content"><div class="cp-special-para">· 본식 스냅 업체로부터 아이폰 스냅 촬영에 대한 동의를 받았습니다.</div><div class="cp-special-para">· 로토브 스냅 외에 다른 아이폰 스냅을 추가로 예약하지 않았음을 확인합니다. 중복 예약이 확인될 경우 예식 당일이라도 촬영이 불가하며, 환불 또한 불가능합니다. 본식 스냅 · 웨딩홀 패키지에 포함된 아이폰 스냅도 중복 예약에 해당합니다.</div></div>
+    </div>
+
     <!-- 동의 문구 -->
     <div class="cp-agree-line">위 계약 사항 및 LOTV SNAP 이용 규정을 확인하였으며 이에 동의합니다.</div>
 
@@ -3165,7 +3171,12 @@ function loadDraft() {
 
   // 특약사항도 저장된 내용으로 최종 덮어씀 (change 이벤트가 기본 문구로 바꾸는 것 방지)
   if (data.f_special !== undefined) {
-    document.getElementById('f_special').value = data.f_special;
+    // 장소 변경 · 중복 예약 환불 조항이 생기기 전에 저장한 기본 특약이면 최신 조항을 채워 넣음
+    const oldStandard = STANDARD_SPECIAL.slice(0, STANDARD_SPECIAL.indexOf('\n\n8. '))
+      .replace(' 단, 아이폰 스냅 중복 예약이 확인된 경우에는 환불되지 않습니다.', '');
+    const newStandard = STANDARD_SPECIAL;
+    document.getElementById('f_special').value = data.f_special.includes('예식 장소가 변경')
+      ? data.f_special : data.f_special.replace(oldStandard, () => newStandard);
   }
 
   status.textContent = '임시저장 내용을 불러왔습니다.';
@@ -3229,7 +3240,7 @@ function updateOptionField() {
 /* 기본 특약 — 홈페이지 이용 규정(policy.html) 내용을 그대로 옮김 */
 const STANDARD_SPECIAL = `1. 계약은 계약금 10만 원 입금 후 확정되며, 잔금은 본식 30일 전에 정산하며, 해당일에 별도 안내합니다. 잔금 결제 이후 현금영수증 발행이 가능합니다.
 
-2. 계약금은 입금일로부터 7일 이내 취소 시 전액 환불되며, 7일이 지나면 환불되지 않습니다. 잔금은 예식 30일 전부터 15일 전까지 취소 시 50%, 14일 전부터 4일 전까지 취소 시 30% 환불되며, 예식 3일 전부터 당일까지는 환불되지 않습니다.
+2. 계약금은 입금일로부터 7일 이내 취소 시 전액 환불되며, 7일이 지나면 환불되지 않습니다. 잔금은 예식 30일 전부터 15일 전까지 취소 시 50%, 14일 전부터 4일 전까지 취소 시 30% 환불되며, 예식 3일 전부터 당일까지는 환불되지 않습니다. 단, 아이폰 스냅 중복 예약이 확인된 경우에는 환불되지 않습니다.
 
 3. LOTV SNAP의 일방적인 취소 또는 노쇼 발생 시 지불 금액의 2배를 보상하며, LOTV SNAP의 귀책으로 원본이 손상되거나 전달이 불가능한 경우 전액 환불합니다.
 
@@ -3239,7 +3250,9 @@ const STANDARD_SPECIAL = `1. 계약은 계약금 10만 원 입금 후 확정되�
 
 6. 아이폰 촬영 특성상 약간의 노이즈, 흔들림, 빛 번짐 등이 발생할 수 있습니다. 단순 변심, 결과물에 대한 주관적인 만족도, 예식장 환경 및 현장 상황으로 인한 사항은 환불 및 보상 대상에 포함되지 않습니다.
 
-7. 촬영본의 저작권은 LOTV SNAP에 있으며, 얼굴 식별이 어렵거나 뒷모습 위주의 일부 사진은 포트폴리오 및 마케팅 용도로 사용될 수 있습니다.`;
+7. 촬영본의 저작권은 LOTV SNAP에 있으며, 얼굴 식별이 어렵거나 뒷모습 위주의 일부 사진은 포트폴리오 및 마케팅 용도로 사용될 수 있습니다.
+
+8. 예식 장소가 변경되는 경우 변경 수수료 10만 원이 추가되며, 변경된 장소의 거리에 따라 출장비가 별도로 발생할 수 있습니다.`;
 
 document.getElementById('f_product').addEventListener('change', function() {
   document.getElementById('productCustomWrap').style.display =
@@ -3382,6 +3395,8 @@ function fillContract() {
   document.getElementById('cp_total').textContent = v.travelZone ? v.price : '';
   set('cp_pay', v.pay);
   set('cp_account', v.account);
+
+  document.getElementById('cp_iphone_block').style.display = /baby/i.test(v.product || '') ? 'none' : '';
 
   const specEl = document.getElementById('cp_special');
   specEl.innerHTML = '';
