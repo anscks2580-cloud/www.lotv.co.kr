@@ -114,6 +114,18 @@
 /* 이 페이지 머리 보조 문구(VAT 안내)도 +2 */
 body[data-page="package"] .page-sub { font-size: calc(13.5px * var(--s, 1)); }
 
+/* 여성 대표 1인 촬영 강조 */
+.solo-box {
+  margin-bottom: clamp(calc(32px * var(--s, 1)), 3.4vw, calc(48px * var(--s, 1)));
+  padding: calc(4px * var(--s, 1)) 0 calc(4px * var(--s, 1)) calc(22px * var(--s, 1));
+  border-left: 2px solid var(--accent);
+}
+.solo-title { font-family: var(--title); font-weight: 400; font-size: clamp(calc(20px * var(--s, 1)), 1.9vw, calc(26px * var(--s, 1))); line-height: 1.5; letter-spacing: 0.01em; word-break: keep-all; }
+.solo-text { margin-top: calc(10px * var(--s, 1)); font-size: calc(14.5px * var(--s, 1)); line-height: 1.9; color: var(--ink-soft); word-break: keep-all; }
+.solo-br { display: none; }
+.pkg-features li.pkg-solo { color: var(--ink); font-weight: 500; }
+@media (max-width: 560px) { .solo-br { display: inline; } }
+
 /* 출장비 */
 .fee-box {
   margin-top: clamp(calc(28px * var(--s, 1)), 3vw, calc(40px * var(--s, 1)));
@@ -192,6 +204,12 @@ body[data-page="package"] .page-sub { font-size: calc(13.5px * var(--s, 1)); }
 
   <section class="packages" aria-label="상품 안내">
     <div class="container">
+      <!-- 여성 대표 1인 촬영 강조 -->
+      <div class="solo-box">
+        <h2 class="solo-title">여성 대표 1인이 <br class="solo-br">모든 촬영을 직접 진행합니다.</h2>
+        <p class="solo-text">작가가 바뀌는 일 없이, <br class="solo-br">하객 맞이부터 플라워샤워까지 <br>신부님 가까이에서 편안하고 섬세하게 담아드립니다.</p>
+      </div>
+
       <div class="pkg-grid">
 
         <!-- 메인 패키지 -->
@@ -202,6 +220,7 @@ body[data-page="package"] .page-sub { font-size: calc(13.5px * var(--s, 1)); }
           <p class="pkg-price-note">VAT 포함</p>
           <div class="pkg-divider"></div>
           <ul class="pkg-features">
+            <li class="pkg-solo">여성 대표 작가 1인 직접 촬영</li>
             <li>예식 시작 약 60분 전 도착, 하객 맞이부터 플라워샤워까지</li>
             <li>Polaroid 5장</li>
             <li>Phone (iPhone 18 PRO) 및 Rico Camera 촬영</li>
@@ -214,7 +233,8 @@ body[data-page="package"] .page-sub { font-size: calc(13.5px * var(--s, 1)); }
           <ul class="pkg-features">
             <li>Polaroid 추가 (5장 기준) &nbsp;+30,000원</li>
             <li>호텔식 2부 추가(케이크 컷팅 및 샴페인 제의) &nbsp;+50,000원<span class="pkg-sub-note">*연회장 인사는 동선상의 이유로 촬영이 불가능합니다.</span></li>
-            <li>첫예식 연출컷 (30분 기준) &nbsp;+50,000원</li>
+            <li>30분 추가 촬영 &nbsp;+50,000원</li>
+            <li>1시간 추가 촬영 &nbsp;+100,000원<span class="pkg-sub-note">*호텔식 또는 야외식의 경우, 메인스냅 촬영 시작에 맞춰 추가해 주시기를 권장드립니다.</span></li>
           </ul>
         </article>
 
@@ -226,6 +246,7 @@ body[data-page="package"] .page-sub { font-size: calc(13.5px * var(--s, 1)); }
           <p class="pkg-price-note">VAT 포함</p>
           <div class="pkg-divider"></div>
           <ul class="pkg-features">
+            <li class="pkg-solo">여성 대표 작가 1인 직접 촬영</li>
             <li>예식 시작 약 60분 전 도착, 하객 맞이부터 플라워샤워까지</li>
             <li>Ricoh High-end Camera 메인 촬영</li>
             <li>Polaroid 5장</li>
@@ -239,7 +260,8 @@ body[data-page="package"] .page-sub { font-size: calc(13.5px * var(--s, 1)); }
           <ul class="pkg-features">
             <li>Polaroid 추가 (5장 기준) &nbsp;+30,000원</li>
             <li>호텔식 2부 추가(케이크 컷팅 및 샴페인 제의) &nbsp;+50,000원<span class="pkg-sub-note">*연회장 인사는 동선상의 이유로 촬영이 불가능합니다.</span></li>
-            <li>첫예식 연출컷 (30분 기준) &nbsp;+50,000원</li>
+            <li>30분 추가 촬영 &nbsp;+50,000원</li>
+            <li>1시간 추가 촬영 &nbsp;+100,000원<span class="pkg-sub-note">*호텔식 또는 야외식의 경우, 메인스냅 촬영 시작에 맞춰 추가해 주시기를 권장드립니다.</span></li>
           </ul>
         </article>
 
@@ -251,6 +273,7 @@ body[data-page="package"] .page-sub { font-size: calc(13.5px * var(--s, 1)); }
           <p class="pkg-price-note">VAT 포함</p>
           <div class="pkg-divider"></div>
           <ul class="pkg-features">
+            <li class="pkg-solo">여성 대표 작가 1인 직접 촬영</li>
             <li>행사 시작 60분 전 도착</li>
             <li>Polaroid 10장</li>
             <li>Phone (iPhone 18 PRO) 및 Rico Camera 촬영</li>
