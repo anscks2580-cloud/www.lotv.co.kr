@@ -355,7 +355,7 @@ html.gift-intro-out .site-header { opacity: 1; transition: opacity 1s ease 0.5s;
 }
 .gift-media-set .gift-media.is-empty { display: flex; aspect-ratio: 4 / 5; }
 @media (max-width: 560px) {
-  .gift-media-set { grid-template-columns: 1fr; max-width: calc(440px * var(--s, 1)); }
+  .gift-media-set { gap: calc(18px * var(--s, 1)) calc(12px * var(--s, 1)); }
 }
 .gift-media.is-empty {
   aspect-ratio: 3 / 4;
@@ -456,14 +456,35 @@ html.gift-intro-out .site-header { opacity: 1; transition: opacity 1s ease 0.5s;
         <div class="doc-label"><h2>Thank you <br>Card</h2><small>땡큐 카드</small></div>
         <div class="doc-body">
           <p>그날의 사진을 담아 <br>함께해 주신 분들께 감사 인사를 전할 수 있는 <br>Thank you 카드를 만들어드립니다.</p>
-          <p>결혼식용과 돌잔치용 두 가지로 준비되어 있어 <br>행사에 맞는 카드로 제작해 드립니다.</p>
+          <p>결혼식용과 돌잔치용으로 나누어 준비되어 있고, <br>결혼식용은 네 가지 디자인 중에서 고르실 수 있습니다.</p>
           <div class="gift-media-set">
             <div>
               <figure class="gift-media" data-empty="Wedding">
                 <img src="gift/thankyou-card.jpg" alt="LOTV Thank you 카드 결혼식용 예시" loading="lazy" data-fade
                      onerror="this.parentNode.classList.add('is-empty'); this.remove();">
               </figure>
-              <p class="gift-cap">Wedding<small>결혼식용</small></p>
+              <p class="gift-cap">Classic<small>결혼식용</small></p>
+            </div>
+            <div>
+              <figure class="gift-media" data-empty="Wedding">
+                <img src="gift/thankyou-card-party.jpg" alt="LOTV Thank you 카드 결혼식용 예시 · 파티 일러스트" loading="lazy" data-fade
+                     onerror="this.parentNode.classList.add('is-empty'); this.remove();">
+              </figure>
+              <p class="gift-cap">Party<small>결혼식용</small></p>
+            </div>
+            <div>
+              <figure class="gift-media" data-empty="Wedding">
+                <img src="gift/thankyou-card-ribbon.jpg" alt="LOTV Thank you 카드 결혼식용 예시 · 리본 장식" loading="lazy" data-fade
+                     onerror="this.parentNode.classList.add('is-empty'); this.remove();">
+              </figure>
+              <p class="gift-cap">Ribbon<small>결혼식용</small></p>
+            </div>
+            <div>
+              <figure class="gift-media" data-empty="Wedding">
+                <img src="gift/thankyou-card-simple.jpg" alt="LOTV Thank you 카드 결혼식용 예시 · 심플" loading="lazy" data-fade
+                     onerror="this.parentNode.classList.add('is-empty'); this.remove();">
+              </figure>
+              <p class="gift-cap">Simple<small>결혼식용</small></p>
             </div>
             <div>
               <figure class="gift-media" data-empty="First Birthday">
