@@ -413,6 +413,7 @@ a.next-item.sv-go:active { transform: scale(.98); }
       <div class="cp-field-row"><div class="cp-field-label">상품명</div><div class="cp-field-value" id="cp_product"></div></div>
       <div class="cp-field-row"><div class="cp-field-label">내용</div><div class="cp-field-value" id="cp_option" style="white-space:pre-wrap;"></div></div>
       <div class="cp-field-row"><div class="cp-field-label">상품 금액</div><div class="cp-field-value" id="cp_price"></div></div>
+      <div class="cp-field-row" id="cp_addon_row" style="display:none;"><div class="cp-field-label">추가 옵션</div><div class="cp-field-value" id="cp_addon" style="white-space:pre-wrap;"></div></div>
       <div class="cp-field-row" id="cp_travel_row" style="display:none;"><div class="cp-field-label">출장비</div><div class="cp-field-value" id="cp_travel"></div></div>
       <div class="cp-field-row" id="cp_total_row" style="display:none;"><div class="cp-field-label">총 금액</div><div class="cp-field-value" id="cp_total" style="font-weight:400;"></div></div>
       <div class="cp-field-row"><div class="cp-field-label">계약금 / 잔금</div><div class="cp-field-value" id="cp_pay"></div></div>
@@ -475,6 +476,8 @@ const DEMO_VIEW = {
   product: 'LOTV Signature Snap with Ricoh',
   option: '- Ricoh High-end Camera 메인 촬영 / 예식 주요 장면 중심 촬영\n- Polaroid Snap 폴라로이드 필름 5장\n- iPhone 서브 촬영\n- 촬영 후 48시간 이내 원본 전체 전달 및 베스트컷 10장 보정 제공\n- Polaroid 추가 (5장 기준) +30,000원',
   productPrice: '380,000원',
+  basePrice: '350,000원',
+  addons: [{ label: 'Polaroid 추가 (5장 기준)', price: '+30,000원' }],
   travelZone: '경기 1권역',
   travelFee: '50,000원',
   price: '430,000원',
@@ -600,10 +603,14 @@ const ENTER = {
       return `<li class="${add ? 'add' : ''}" style="animation:up .5s ${0.3 + n * 0.08}s var(--ease) both">${add && !/^\*/.test(t) ? '<span class="pk-tag">추가</span>' : ''}${txt}</li>`;
     }).join('') || '<li style="opacity:1">—</li>';
     const hasTravel = !!v.travelZone;
-    $('pkRows').innerHTML = hasTravel
-      ? `<div class="pk-row"><span>상품 금액</span><b>${esc(v.productPrice || '')}</b></div><div class="pk-row"><span>출장비 · ${esc(v.travelZone)}</span><b>${esc(v.travelFee || '')}</b></div>`
+    const addons = v.addons || [], hasTotal = hasTravel || addons.length > 0;
+    const pkRow = (k, val) => `<div class="pk-row"><span>${esc(k)}</span><b>${esc(val || '')}</b></div>`;
+    $('pkRows').innerHTML = hasTotal
+      ? pkRow('상품 금액', addons.length ? v.basePrice : v.productPrice)
+        + addons.map(a => pkRow('추가 · ' + a.label, a.price)).join('')
+        + (hasTravel ? pkRow('출장비 · ' + v.travelZone, v.travelFee) : '')
       : '';
-    $('pkTotalLabel').textContent = hasTravel ? '총 금액' : '상품 금액';
+    $('pkTotalLabel').textContent = hasTotal ? '총 금액' : '상품 금액';
     $('pkPrice').textContent = v.price || '—';
     $('pkPay').textContent = v.pay || '';
     const tc = $('travelCard');
@@ -865,11 +872,14 @@ function fillPaper() {
   set('cp_bride', `${st.bride.name}   ${st.bride.tel}`);
   set('cp_groom', `${st.groom.name}   ${st.groom.tel}`);
   set('cp_date', v.dateText); setVenueCell($('cp_venue'), v.venue, v.address); set('cp_product', v.product); set('cp_option', v.option);
-  set('cp_price', v.travelZone ? v.productPrice : v.price); set('cp_pay', v.pay); set('cp_account', v.account);
+  const addons = v.addons || [], hasTotal = !!v.travelZone || addons.length > 0;
+  set('cp_price', addons.length ? v.basePrice : v.travelZone ? v.productPrice : v.price); set('cp_pay', v.pay); set('cp_account', v.account);
   $('cp_travel_row').style.display = v.travelZone ? '' : 'none';
-  $('cp_total_row').style.display = v.travelZone ? '' : 'none';
+  $('cp_addon_row').style.display = addons.length ? '' : 'none';
+  $('cp_addon').textContent = addons.map(a => `${a.label}  ${a.price}`).join('\n');
+  $('cp_total_row').style.display = hasTotal ? '' : 'none';
   $('cp_travel').textContent = v.travelZone ? `${v.travelZone} ${v.travelFee || ''}` : '';
-  $('cp_total').textContent = v.travelZone ? (v.price || '') : '';
+  $('cp_total').textContent = hasTotal ? (v.price || '') : '';
   const sp = $('cp_special'); sp.innerHTML = '';
   String(v.special || '').split(/\n\s*\n/).map(t => t.trim()).filter(Boolean).forEach(t => {
     const d = document.createElement('div'); d.className = 'cp-special-para'; d.textContent = t; sp.appendChild(d);

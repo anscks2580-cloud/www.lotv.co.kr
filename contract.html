@@ -1952,7 +1952,7 @@ body {
 
     <div class="form-row">
       <label>내용</label>
-      <textarea id="f_option" rows="4" placeholder="예: Polaroid 추가 5장&#10;호텔식 2부 추가 등"></textarea>
+      <textarea id="f_option" rows="4" oninput="updateTravel()" placeholder="예: Polaroid 추가 5장&#10;호텔식 2부 추가 등"></textarea>
     </div>
 
 
@@ -1970,9 +1970,9 @@ body {
 
     <div class="form-row-2col">
       <div class="form-row">
-        <label>상품 금액</label>
+        <label>금액 (상품 + 추가 옵션)</label>
         <input type="text" id="f_price" placeholder="000,000원" oninput="formatPrice(this); updateTravel()">
-        <div class="price-hint">VAT 포함 금액으로 입력 · 출장비는 빼고 입력</div>
+        <div class="price-hint">VAT 포함 · 추가 옵션까지 더한 금액으로 입력 · 출장비는 빼고 입력<br>계약서에는 상품 금액과 추가 옵션이 자동으로 나뉘어 표시됩니다</div>
         <div class="price-hint" id="totalHint" style="color:var(--ink);"></div>
       </div>
       <div class="form-row" style="align-self:start">
@@ -2188,6 +2188,10 @@ body {
       <div class="cp-field-row">
         <div class="cp-field-label">상품 금액</div>
         <div class="cp-field-value" id="cp_price"></div>
+      </div>
+      <div class="cp-field-row" id="cp_addon_row" style="display:none;">
+        <div class="cp-field-label">추가 옵션</div>
+        <div class="cp-field-value" id="cp_addon" style="white-space:pre-wrap;"></div>
       </div>
       <div class="cp-field-row" id="cp_travel_row" style="display:none;">
         <div class="cp-field-label">출장비</div>
@@ -3167,6 +3171,7 @@ function loadDraft() {
   // 옵션 내용이 직접 수정되어 있었을 경우를 위해 최종적으로 저장된 f_option으로 덮어씀
   if (data.f_option !== undefined) {
     document.getElementById('f_option').value = data.f_option;
+    updateTravel();
   }
 
   // 특약사항도 저장된 내용으로 최종 덮어씀 (change 이벤트가 기본 문구로 바꾸는 것 방지)
@@ -3235,6 +3240,7 @@ function updateOptionField() {
     combined += (combined ? '\n' : '') + addonLines.join('\n');
   }
   opt.value = combined;
+  updateTravel();
 }
 
 /* 기본 특약 — 홈페이지 이용 규정(policy.html) 내용을 그대로 옮김 */
@@ -3323,6 +3329,20 @@ function travelOf() {
   const fee = Number(r.dataset.fee || 0);
   return { zone: r.value, fee, text: `${r.value} ${fee ? won(fee) : '없음'}` };
 }
+/* 추가 옵션: '내용' 칸에서 '+50,000원'처럼 금액이 붙은 줄을 모아, 입력한 금액을 상품 금액 + 추가 옵션으로 나눔
+   (입력 금액에 추가 옵션이 이미 들어 있으므로 총 금액은 바뀌지 않음) */
+function priceSplitOf() {
+  const price = priceNum(document.getElementById('f_price').value);
+  const addons = [];
+  document.getElementById('f_option').value.split('\n').forEach(line => {
+    const m = line.match(/^\s*-?\s*(.*?)\s*\+\s*([\d,]+)\s*원/);
+    const fee = m ? priceNum(m[2]) : 0;
+    if (fee) addons.push({ label: m[1] || '추가 옵션', price: '+' + won(fee), fee });
+  });
+  const sum = addons.reduce((n, a) => n + a.fee, 0);
+  if (!price || !sum || sum > price) return { addons: [], base: '', over: !!price && sum > price };
+  return { addons: addons.map(a => ({ label: a.label, price: a.price })), base: won(price - sum), sum, over: false };
+}
 function totalPriceStr() {
   const p = document.getElementById('f_price').value.trim();
   const t = travelOf();
@@ -3333,8 +3353,12 @@ function totalPriceStr() {
 function updateTravel() {
   const t = travelOf(), el = document.getElementById('totalHint');
   if (!el) return;
-  el.textContent = t.zone && document.getElementById('f_price').value.trim()
-    ? `총 금액 ${totalPriceStr()} (상품 ${document.getElementById('f_price').value.trim()} + 출장비 ${t.fee ? won(t.fee) : '없음'})` : '';
+  const p = document.getElementById('f_price').value.trim(), s = priceSplitOf();
+  if (s.over) { el.textContent = '입력한 금액이 추가 옵션 합계보다 작습니다. 금액을 확인해 주세요.'; return; }
+  const parts = [`상품 ${s.addons.length ? s.base : p}`];
+  if (s.addons.length) parts.push(`추가 옵션 ${won(s.sum)}`);
+  if (t.zone) parts.push(`출장비 ${t.fee ? won(t.fee) : '없음'}`);
+  el.textContent = p && parts.length > 1 ? `총 금액 ${totalPriceStr()} (${parts.join(' + ')})` : '';
 }
 function setTravel(zone) {
   document.querySelectorAll('.travel-radio').forEach(r => { r.checked = r.value === (zone || ''); });
@@ -3367,6 +3391,8 @@ function contractView() {
     product: productVal,
     option: g('f_option'),
     productPrice: g('f_price'),
+    basePrice: priceSplitOf().base,
+    addons: priceSplitOf().addons,
     travelZone: travelOf().zone,
     travelFee: travelOf().zone ? (travelOf().fee ? won(travelOf().fee) : '없음') : '',
     price: totalPriceStr(),
@@ -3388,11 +3414,14 @@ function fillContract() {
   setVenueCell(document.getElementById('cp_venue'), v.venue, v.address);
   set('cp_product', v.product);
   set('cp_option', v.option);
-  set('cp_price', v.productPrice);
+  const hasAddon = v.addons.length > 0, hasTotal = hasAddon || !!v.travelZone;
+  set('cp_price', hasAddon ? v.basePrice : v.productPrice);
+  document.getElementById('cp_addon_row').style.display = hasAddon ? '' : 'none';
+  document.getElementById('cp_addon').textContent = v.addons.map(a => `${a.label}  ${a.price}`).join('\n');
   document.getElementById('cp_travel_row').style.display = v.travelZone ? '' : 'none';
-  document.getElementById('cp_total_row').style.display = v.travelZone ? '' : 'none';
+  document.getElementById('cp_total_row').style.display = hasTotal ? '' : 'none';
   document.getElementById('cp_travel').textContent = v.travelZone ? `${v.travelZone} ${v.travelFee}` : '';
-  document.getElementById('cp_total').textContent = v.travelZone ? v.price : '';
+  document.getElementById('cp_total').textContent = hasTotal ? v.price : '';
   set('cp_pay', v.pay);
   set('cp_account', v.account);
 
