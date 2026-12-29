@@ -1308,6 +1308,31 @@ body {
   padding: 1px 5px;
   border-radius: 8px;
 }
+/* 예약 불가 날 (개인 일정 등) — 검은색 */
+.cal-ev.block { background: #111; border-left-color: #111; color: #fff; }
+.cal-ev.block .ev-n { color: #fff; }
+.cal-block {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #111;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.6;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+.cal-block b { font-weight: 400; margin-right: 8px; opacity: 0.7; font-size: 11px; }
+.cal-block-btns { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+.cal-block-btns button { border: 0.5px solid rgba(255,255,255,0.5); background: none; color: #fff; font-family: inherit; font-size: 11.5px; padding: 7px 10px; cursor: pointer; }
+.block-form { margin-top: 22px; padding: 16px 14px; border: 0.5px solid var(--border); border-top: 2px solid #111; background: #fff; }
+.block-form .bf-title { font-size: 13px; font-weight: 400; margin-bottom: 12px; }
+.block-form input { display: block; width: 100%; box-sizing: border-box; border: 0.5px solid var(--border); border-radius: 0; background: #fff; color: var(--ink); font-family: inherit; font-size: 16px; padding: 10px; min-height: 44px; }
+.block-form label { display: block; font-size: 11.5px; color: var(--ink-soft); margin: 12px 0 6px; }
+.block-form .bf-save { width: 100%; min-height: 48px; margin-top: 14px; border: none; background: #111; color: #fff; font-family: inherit; font-size: 13.5px; cursor: pointer; }
+.block-form .bf-save:disabled { opacity: 0.5; }
 .cal-day-list { margin-top: 22px; }
 .cal-day-title { font-size: 13px; font-weight: 400; margin-bottom: 10px; }
 .cal-day-ev {
@@ -2049,7 +2074,7 @@ body {
         </div>
       </div>
       <div class="cal-grid" id="calGrid"></div>
-      <div class="cal-legend">계약완으로 체크된 예식만 표시됩니다 · 같은 날 2건 이상이면 빨간색으로 표시됩니다</div>
+      <div class="cal-legend">계약완으로 체크된 예식만 표시됩니다 · 같은 날 2건 이상이면 빨간색으로 표시됩니다<br>검은색은 예약을 받지 않는 날입니다 · 날짜를 누르면 아래에서 입력할 수 있습니다</div>
       <div class="cal-day-list" id="calDayList"></div>
     </div>
   </div>
@@ -3525,6 +3550,7 @@ async function downloadImage() {
   }
 
   const dDate = document.getElementById('f_date_picker').value;
+  if (!(await passBlocked(dDate))) return;
   const dDup = (typeof doneOnDate === 'function') ? doneOnDate(dDate) : [];
   if (dDup.length) {
     const go = await askConfirm({ title: '예식 중복 확인', tone: 'red', msg: `${prettyDate(dDate)}\n\n${dupLines(dDup)}`, warn: DUP_MSG, ok: '확인 후 계속', cancel: '취소' });
@@ -3973,6 +3999,7 @@ function startContractsListener() {
   startSignListener();
   startSurveyListener();
   startVenueListener();
+  startBlockedListener();
   db.collection('contracts').onSnapshot(snap => {
     const all = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
     contracts = all.filter(c => !c.deleted);
@@ -4000,6 +4027,30 @@ function doneOnDate(date, exceptId) {
 function dupLines(list) {
   return list.map(c => `· ${c.time || '시간 미입력'}  ${c.name || ''}${c.venue ? '  ' + c.venue : ''}`).join('\n');
 }
+
+/* ─── 예약 불가 날 (개인 일정 등) ───
+   직원만 읽고 쓸 수 있는 contractImages 안의 문서 하나에 { days: { '2027-01-03': '내용' } } 로 보관
+   (이미 있는 보안 규칙을 그대로 쓰므로 규칙을 새로 올릴 필요가 없음) */
+let blockedDays = {};
+const BLOCK_MSG = '예약을 받지 않기로 한 날입니다.';
+function blockedRef() { return db.collection('contractImages').doc('blocked-days'); }
+function startBlockedListener() {
+  blockedRef().onSnapshot(snap => {
+    blockedDays = (snap.exists && snap.data().days) || {};
+    if (currentView === 'calendar') renderCalendar();
+    updateDupWarn();
+  }, err => {
+    console.error(err);
+    toast('예약 불가 날을 불러오지 못했습니다 (' + err.code + ')');
+  });
+}
+function isBlocked(date) { return !!date && Object.prototype.hasOwnProperty.call(blockedDays, date); }
+function blockedText(date) { return blockedDays[date] || '예약 불가'; }
+/* 예약 불가 날이면 확인 창을 띄움 — 계속하면 true */
+async function passBlocked(date, okText) {
+  if (!isBlocked(date)) return true;
+  return askConfirm({ title: '예약 불가 날', tone: 'red', msg: `${prettyDate(date)}\n\n· ${blockedText(date)}`, warn: BLOCK_MSG, ok: okText || '확인 후 계속', cancel: '취소' });
+}
 const DUP_MSG = '해당 날짜에 예식이 이미 존재합니다. 시간을 확인하여야 합니다.';
 
 /* 작성 화면: 날짜 고르면 바로 중복 확인 */
@@ -4009,9 +4060,15 @@ function updateDupWarn(fromPicker) {
   if (!el) return;
   const date = document.getElementById('f_date_picker').value;
   const list = doneOnDate(date);
-  if (list.length) {
+  const blocked = isBlocked(date);
+  if (list.length || blocked) {
     el.innerHTML = '';
-    el.appendChild(document.createTextNode(DUP_MSG));
+    if (blocked) {
+      const b = document.createElement('div');
+      b.textContent = `${BLOCK_MSG} (${blockedText(date)})`;
+      el.appendChild(b);
+    }
+    if (list.length) el.appendChild(document.createTextNode(DUP_MSG));
     list.forEach(c => {
       const d = document.createElement('div');
       d.textContent = `· ${c.time || '시간 미입력'}  ${c.name || ''}${c.venue ? '  ' + c.venue : ''}`;
@@ -4020,7 +4077,11 @@ function updateDupWarn(fromPicker) {
     el.classList.add('show');
     if (fromPicker && lastWarnedDate !== date) {
       lastWarnedDate = date;
-      askConfirm({ title: '예식 중복 확인', tone: 'red', msg: `${prettyDate(date)}\n\n${dupLines(list)}`, warn: DUP_MSG, ok: '확인했습니다', cancel: '닫기' });
+      askConfirm({
+        title: blocked ? '예약 불가 날' : '예식 중복 확인', tone: 'red',
+        msg: [prettyDate(date), blocked ? '· ' + blockedText(date) : '', list.length ? (blocked ? '같은 날 확정된 예식\n' : '') + dupLines(list) : ''].filter(Boolean).join('\n\n'),
+        warn: blocked ? BLOCK_MSG : DUP_MSG, ok: '확인했습니다', cancel: '닫기'
+      });
     }
   } else {
     el.classList.remove('show');
@@ -4205,6 +4266,7 @@ async function createSignLink() {
   if (!g('f_price')) { alert('상품 금액을 입력해주세요.'); document.getElementById('f_price').focus(); return; }
 
   const dDate = g('f_date_picker');
+  if (!(await passBlocked(dDate))) return;
   const dDup = doneOnDate(dDate);
   if (dDup.length) {
     const go = await askConfirm({ title: '예식 중복 확인', tone: 'red', msg: `${prettyDate(dDate)}\n\n${dupLines(dDup)}`, warn: DUP_MSG, ok: '확인 후 계속', cancel: '취소' });
@@ -4841,6 +4903,7 @@ document.getElementById('archiveList').addEventListener('click', async e => {
     item.querySelectorAll('.c-field input[data-k], .c-field textarea[data-k], .c-field select[data-k]').forEach(inp => data[inp.dataset.k] = inp.value.trim());
     if ('lotvArrive' in data) data.arriveBefore = '';   // 도착 시간은 시각으로 직접 지정 (예전 '몇 분 전' 방식은 비움)
     if (c.status === 'done' && data.date && data.date !== c.date) {
+      if (!(await passBlocked(data.date, '그래도 저장'))) return;
       const dup = doneOnDate(data.date, c.id);
       if (dup.length) {
         const ok = await askConfirm({ title: '예식 중복 확인', tone: 'red', msg: `${prettyDate(data.date)}\n\n${dupLines(dup)}`, warn: DUP_MSG, ok: '그래도 저장', cancel: '취소' });
@@ -4945,8 +5008,8 @@ async function changeStatus(c, target) {
     const dup = doneOnDate(c.date, c.id);
     opt = {
       title: '계약완으로 바꿀까요?', tone: 'green', ok: '계약완 처리',
-      msg: `${head}\n\n계약완으로 바꾸면 이 예식이 달력에 바로 표시됩니다.` + (dup.length ? `\n\n같은 날 이미 확정된 예식\n${dupLines(dup)}` : ''),
-      warn: dup.length ? DUP_MSG : ''
+      msg: `${head}\n\n계약완으로 바꾸면 이 예식이 달력에 바로 표시됩니다.` + (dup.length ? `\n\n같은 날 이미 확정된 예식\n${dupLines(dup)}` : '') + (isBlocked(c.date) ? `\n\n예약 불가 날 · ${blockedText(c.date)}` : ''),
+      warn: [isBlocked(c.date) ? BLOCK_MSG : '', dup.length ? DUP_MSG : ''].filter(Boolean).join(' ')
     };
   } else if (next === 'fail') {
     opt = {
@@ -5436,6 +5499,7 @@ function renderCalendar() {
     html += `<div class="${cls.join(' ')}" data-date="${ds}">
       <span class="cal-num">${d.getDate()}</span>
       ${evs.length > 1 ? `<span class="dup-badge">${evs.length}건</span>` : ''}
+      ${isBlocked(ds) ? `<span class="cal-ev block" title="${escHtml(blockedText(ds))}"><span class="ev-n">${escHtml(blockedText(ds))}</span></span>` : ''}
       ${evs.map(c => `<span class="cal-ev" title="${escHtml([c.time, c.venue, c.name].filter(Boolean).join(' '))}"><span class="ev-t">${escHtml(c.time || '')}</span> <span class="ev-v">${escHtml(shortVenue(c.venue))}</span> <span class="ev-n">${escHtml(c.name || '')}</span>${arriveCustom(c) && c.time ? `<span class="ev-a">도착 ${escHtml(arriveOf(c))}</span>` : ''}</span>`).join('')}
     </div>`;
   }
@@ -5458,14 +5522,109 @@ function renderCalDay(byDate) {
   }
   const evs = byDate[calSel] || [];
   let html = `<div class="cal-day-title">${prettyDate(calSel)}</div>`;
+  if (isBlocked(calSel)) {
+    const run = blockedRun(calSel);
+    html += `<div class="cal-block"><span><b>예약 불가</b>${escHtml(blockedText(calSel))}</span><span class="cal-block-btns"><button type="button" data-unblock="one">${run.length > 1 ? '이 날만 풀기' : '풀기'}</button>${run.length > 1 ? `<button type="button" data-unblock="run">이어진 ${run.length}일 모두 풀기</button>` : ''}</span></div>`;
+  }
   if (evs.length > 1) html += `<div class="dup-warn show">${DUP_MSG}</div>`;
   html += evs.length
     ? evs.map(c => `<div class="cal-day-ev"><span class="t">${escHtml(c.time || '--:--')}</span><span class="a${arriveCustom(c) ? ' custom' : ''}">${c.time ? '도착 ' + escHtml(arriveOf(c)) : ''}</span><span style="color:var(--ink-soft)">${escHtml(c.venue || '')}</span><span>${escHtml(c.name || '')}</span>${surveyOf(c) ? `<button type="button" class="sv${surveyState(c) === 'done' ? ' done' : ''}" data-sv="${escHtml(c.id)}">${surveyState(c) === 'done' ? '설문 보기' : '설문(작성 중)'}</button>` : '<span class="a" style="margin-left:auto;width:auto">설문 전</span>'}</div>`).join('')
     : '<div class="cal-legend">확정된 예식이 없습니다</div>';
+  // 입력하던 내용은 화면이 다시 그려져도 그대로 둠
+  if (blockDraft.date !== calSel) blockDraft = { date: calSel, note: blockedDays[calSel] || '', end: '' };
+  html += `<form class="block-form" id="blockForm">
+    <div class="bf-title">${isBlocked(calSel) ? '예약 불가 내용 고치기' : '이 날 예약 받지 않기'}</div>
+    <input type="text" id="blockNote" maxlength="40" placeholder="내용 (예: 개인 일정, 가족 모임)" aria-label="예약 불가 내용" autocomplete="off" value="${escHtml(blockDraft.note)}">
+    <label for="blockEnd">여러 날이면 마지막 날짜 (하루면 비워 두세요)</label>
+    <input type="date" id="blockEnd" min="${calSel}" value="${blockDraft.end}">
+    <button type="submit" class="bf-save">${isBlocked(calSel) ? '고친 내용 저장' : '예약 불가로 저장'}</button>
+  </form>`;
+  const act = document.activeElement;
+  const focusId = act && box.contains(act) ? act.id : '';
+  const caret = focusId === 'blockNote' ? act.selectionStart : null;
   box.innerHTML = html;
+  if (focusId && document.getElementById(focusId)) {
+    const f = document.getElementById(focusId);
+    f.focus({ preventScroll: true });
+    if (caret !== null) f.setSelectionRange(caret, caret);
+  }
 }
 
+/* ─── 예약 불가 날 입력 ─── */
+let blockDraft = { date: '', note: '', end: '' };
+function shiftDate(date, n) {
+  const d = new Date(date + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+/* 같은 내용으로 이어진 날짜들 */
+function blockedRun(date) {
+  const same = d => isBlocked(d) && blockedDays[d] === blockedDays[date];
+  const out = [date];
+  for (let d = shiftDate(date, -1); same(d); d = shiftDate(d, -1)) out.unshift(d);
+  for (let d = shiftDate(date, 1); same(d); d = shiftDate(d, 1)) out.push(d);
+  return out;
+}
+async function saveBlocked() {
+  const date = calSel;
+  const note = blockDraft.note.trim() || '예약 불가';
+  const end = blockDraft.end || date;
+  if (end < date) { alert('마지막 날짜가 시작 날짜보다 빠릅니다.'); return; }
+  if (end > shiftDate(date, 365)) { alert('한 번에 1년까지만 저장할 수 있습니다.'); return; }
+  const list = [];
+  for (let d = date; d <= end; d = shiftDate(d, 1)) list.push(d);
+
+  const weddings = list.filter(d => doneOnDate(d).length);
+  const others = list.filter(d => d !== date && isBlocked(d) && blockedDays[d] !== note);
+  if (weddings.length || others.length) {
+    const lines = [];
+    if (weddings.length) lines.push('이미 확정된 예식\n' + weddings.map(d => prettyDate(d) + '\n' + dupLines(doneOnDate(d))).join('\n'));
+    if (others.length) lines.push('다른 내용으로 저장된 날 (새 내용으로 바뀝니다)\n' + others.map(d => `· ${prettyDate(d)}  ${blockedText(d)}`).join('\n'));
+    const go = await askConfirm({ title: '저장 전 확인', tone: 'red', msg: lines.join('\n\n'), warn: weddings.length ? '예식이 있는 날입니다. 예식은 그대로 두고 예약 불가만 함께 표시합니다.' : '', ok: '그대로 저장', cancel: '취소' });
+    if (!go) return;
+  }
+  const days = {};
+  list.forEach(d => { days[d] = note; });
+  const btn = document.querySelector('#blockForm .bf-save');
+  if (btn) btn.disabled = true;
+  try {
+    await blockedRef().set({ days, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    blockDraft = { date: '', note: '', end: '' };
+    if (currentView === 'calendar') renderCalendar();
+    toast(list.length > 1 ? `${list.length}일을 예약 불가로 저장했습니다` : '예약 불가로 저장했습니다');
+  } catch (e) {
+    if (btn) btn.disabled = false;
+    alert('저장 실패: ' + e.message);
+  }
+}
+async function removeBlocked(all) {
+  const list = all ? blockedRun(calSel) : [calSel];
+  const ok = await askConfirm({
+    title: '예약 불가를 풀까요?', ok: '풀기', cancel: '취소',
+    msg: `${prettyDate(list[0])}${list.length > 1 ? ' ~ ' + prettyDate(list[list.length - 1]) : ''}\n${blockedText(calSel)}`
+  });
+  if (!ok) return;
+  const days = {};
+  list.forEach(d => { days[d] = firebase.firestore.FieldValue.delete(); });
+  try {
+    await blockedRef().set({ days, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    blockDraft = { date: '', note: '', end: '' };
+    if (currentView === 'calendar') renderCalendar();
+    toast('예약 불가를 풀었습니다');
+  } catch (e) { alert('풀기 실패: ' + e.message); }
+}
+document.getElementById('calDayList').addEventListener('input', e => {
+  if (e.target.id === 'blockNote') blockDraft.note = e.target.value;
+  if (e.target.id === 'blockEnd') blockDraft.end = e.target.value;
+});
+document.getElementById('calDayList').addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'blockForm') saveBlocked();
+});
+
 document.getElementById('calDayList').addEventListener('click', e => {
+  const u = e.target.closest('[data-unblock]');
+  if (u) { removeBlocked(u.dataset.unblock === 'run'); return; }
   const b = e.target.closest('[data-sv]');
   if (!b) return;
   const c = contracts.find(x => x.id === b.dataset.sv);
