@@ -30,7 +30,7 @@ const now=new Date(),p=n=>String(n).padStart(2,'0'),f=d=>`${d.getFullYear()}-${p
 const dt=(m,day)=>f(new Date(now.getFullYear(),now.getMonth()+m,day));const nx=(m,wd,k)=>{const x=new Date(now.getFullYear(),now.getMonth()+m,1);while(x.getDay()!==wd)x.setDate(x.getDate()+1);x.setDate(x.getDate()+7*k);return f(x)};
 const old=T(new Date(+now-40*864e5));let i=0;
 const add=o=>c0('contracts')['c'+(++i)]=Object.assign({status:'done',price:'350,000원',product:'iPhone Package',createdAt:old,tel:'010-0000-0000',payRule:'month'},o);
-[[0,6,0,'11:00','가나연','라시따시어터 양재'],[0,6,1,'12:00','나다은','웨스틴조선 서울 라일락홀'],[0,6,1,'18:00','다라희','엘리에나호텔 서울'],[0,0,2,'13:00','라마영','네스트호텔'],[0,6,3,'14:00','마바솔','라비두스']].forEach(a=>add({date:nx(a[0],a[1],a[2]),time:a[3],name:a[4],venue:a[5],balancePaid:true}));
+[[0,6,0,'11:00','가나연','라시따시어터 양재'],[0,6,1,'12:00','나다은','웨스틴조선 서울 라일락홀'],[0,6,1,'18:00','다라희','엘리에나호텔 서울'],[0,0,2,'13:00','라마영','네스트호텔'],[0,6,3,'14:00','마바솔','라비두스']].forEach(a=>add({date:nx(a[0],a[1],a[2]),time:a[3],name:a[4],venue:a[5],balancePaid:a[4]!=='다라희',memo:a[4]==='나다은'?'2부 호텔식, 정문 주차':''}));
 [[1,6,1,'12:00','바사윤 · 김가람','웨스틴조선 서울 라일락홀'],[1,0,2,'11:00','사아림','노블발렌티 삼성'],[2,6,2,'12:00','아자민','그랜드조선 부산'],[2,6,3,'11:00','자차은','더바실리움']].forEach(a=>add({date:nx(a[0],a[1],a[2]),time:a[3],name:a[4],venue:a[5]}));
 add({status:'pending',date:nx(3,6,1),time:'12:30',name:'차카영 · 이나무',venue:'더 채플앳 논현',signState:'agreed',agreedAt:T(now),createdAt:T(new Date(+now-864e5))});
 add({status:'pending',date:nx(2,6,2),time:'16:00',name:'카타린 · 박바다',venue:'크레스트72',signState:'agreed',agreedAt:T(new Date(+now-3*864e5)),crossCheck:'mismatch'});
@@ -1681,7 +1681,8 @@ body.compact .panel-wrap { border: none; background: transparent; padding: 0; }
 
 /* 확인할 계약서 (보관함 맨 위) */
 .inbox { border: 1px solid #2e8b57; background: #fff; margin-bottom: 12px; }
-.ib-head { background: #2e8b57; color: #fff; font-size: 13px; font-weight: 400; padding: 8px 12px; }
+.ib-head { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 40px; border: none; background: #2e8b57; color: #fff; font-family: inherit; font-size: 13px; font-weight: 400; padding: 0 12px; text-align: left; cursor: pointer; }
+.ib-head .ib-arrow { font-size: 11px; white-space: nowrap; }
 .ib-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 0.5px solid var(--border); }
 .ib-info { flex: 1; min-width: 0; }
 .ib-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
@@ -1701,6 +1702,21 @@ body.compact .panel-wrap { border: none; background: transparent; padding: 0; }
 #view-archive .tool-row .chip-btn { padding: 7px 10px; min-height: 38px; white-space: nowrap; }
 #view-archive .tool-row .search-input { min-width: 0; }
 #view-archive .count-line { margin-bottom: 6px; line-height: 1.6; letter-spacing: 0; }
+/* 펼치지 않아도 보이는 금액 줄 */
+.c-title { flex-wrap: wrap; row-gap: 3px; }
+.c-money { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 1px 10px; font-size: 11.5px; line-height: 1.5; font-weight: 400; color: var(--ink); font-variant-numeric: tabular-nums; }
+.c-money span { white-space: nowrap; }
+.c-money em { font-style: normal; color: var(--ink-soft); margin-right: 3px; }
+.c-money .due { color: #c0392b; }
+.c-money .paid { color: #1f6b41; }
+.c-money .c-memo-line { flex-basis: 100%; white-space: normal; color: var(--ink-soft); overflow-wrap: anywhere; }
+/* 작아도 또렷하게: 연한 글자를 진하게 */
+#view-archive .count-line, #view-archive .c-sub, #view-archive .ib-sub, #view-archive .pay-alert, #view-archive .pay-alert .pa-sub,
+#view-calendar .cal-ev, #view-calendar .cal-keys, #view-calendar .cal-day-ev { color: #3b3833; font-weight: 400; }
+#view-calendar .cal-ev .ev-v { color: #3b3833; }
+#view-calendar .cal-ev.block, #view-calendar .cal-ev.block .ev-n { color: #fff; }
+#view-calendar .cal-num { font-weight: 400; }
+#view-archive .sign-mark:not(.ok):not(.good):not(.bad), #view-archive .rv-btn:not(.on), #view-archive .c-memo-mark { color: var(--ink-soft); }
 .month-group.solo { border-top: 0.5px solid var(--border); }
 .month-group.solo .month-head { display: none; }
 .c-item { scroll-margin-top: 12px; }
@@ -1714,7 +1730,24 @@ body.compact .panel-wrap { border: none; background: transparent; padding: 0; }
   .cal-num { height: 20px; margin-bottom: 1px; }
   .cal-ev { margin-bottom: 2px; }
   .dup-badge { top: 3px; right: 2px; padding: 0 4px; }
-  #view-archive .c-row { padding: 9px 4px; gap: 8px; }
+  #view-archive .c-row { padding: 7px 2px; gap: 5px 3px; }
+  .c-money { font-size: 11px; gap: 0 7px; }
+  .c-money em { margin-right: 2px; }
+  #view-archive .pay-alert .pa-how { display: none; }
+  #view-archive .c-title { gap: 2px 7px; }
+  #view-archive .c-name, #view-archive .c-code { font-size: 13px; }
+  #view-archive .sign-mark { font-size: 10px; padding: 2px 5px; letter-spacing: -0.02em; }
+  #view-archive .pay-btn, #view-archive .pay-msg-btn, #view-archive .rv-btn { font-size: 10.5px; padding: 5px 5px; letter-spacing: -0.02em; }
+  #view-archive .rv-btns { gap: 2px; margin-right: auto; }
+  #view-archive .st-btns { gap: 3px; }
+  #view-archive .st-btn { font-size: 11px; padding: 6px 6px; }
+  #view-archive .count-line { font-size: 11px; line-height: 1.5; }
+  .ib-row { padding: 7px 10px; gap: 8px; }
+  .ib-main { font-size: 13px; }
+  .ib-sub { font-size: 11px; }
+  .ib-tag { font-size: 10px; padding: 1px 6px; }
+  .ib-btns { gap: 4px; }
+  .ib-btns button { font-size: 12px; min-height: 36px; padding: 0 9px; }
 }
 
 /* 테스트용 제안 */
@@ -1726,16 +1759,6 @@ body.compact .panel-wrap { border: none; background: transparent; padding: 0; }
 #demoBar label{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px}
 #demoBar input{width:20px;height:20px}
 body #app{padding-bottom:300px!important}
-/* 1 글자·버튼 */
-.p1 .cal-ev{font-size:10.5px}
-.p1 .cal-dow,.p1 .cal-keys,.p1 .ib-tag,.p1 .sign-mark{font-size:12px}
-.p1 .cal-num{font-size:13px}
-.p1 .count-line{font-size:13px;color:var(--ink-soft)}
-.p1 .c-sub,.p1 .ib-sub{font-size:13px}
-.p1 .c-name,.p1 .c-code,.p1 .ib-main{font-size:15.5px}
-.p1 .pay-btn,.p1 .pay-msg-btn,.p1 .rv-btn,.p1 .st-btn{min-height:40px;font-size:13px;padding:0 12px;border-radius:20px}
-.p1 .st-btn{border-radius:4px}
-.p1 .rv-btn,.p1 .sign-mark:not(.ok):not(.good):not(.bad){color:var(--ink-soft)}
 /* 2 줄 간단히 */
 .p2 .c-item:not(.open) .rv-btns,.p2 .c-item:not(.open) .st-btn.del,.p2 .c-item:not(.open) .pay-btn.on{display:none}
 .p2 .c-item:not(.open) .st-btn.done.on{background:none;border-color:transparent}
@@ -4021,7 +4044,7 @@ function renderPayAlert() {
   if (soon.length) {
     html += `<div class="pa-sub">다음 7일 안에 안내할 예식: ` + soon.map(c => escHtml(`${shortDate(c.date)} ${c.name || ''}`)).join(', ') + `</div>`;
   }
-  if (due.length) html += `<div class="pa-sub">잔금을 받으면 해당 예식의 [잔금 미수] 버튼을 눌러 '잔금 받음'으로 바꿔 주세요.</div>`;
+  if (due.length) html += `<div class="pa-sub pa-how">잔금을 받으면 해당 예식의 [잔금 미수] 버튼을 눌러 '잔금 받음'으로 바꿔 주세요.</div>`;
   box.innerHTML = html;
   box.style.display = 'block';
 }
@@ -4764,6 +4787,8 @@ document.getElementById('monthNow').addEventListener('click', () => setArchiveMo
    · 계약완을 아직 안 누른 계약서: 예식이 남았거나 날짜가 없는 것 (고객 서명이 끝난 것부터)
    · 오늘 들어온 계약서: 오늘 만들었거나 오늘 고객이 서명한 것 (계약완을 눌러도 오늘까지는 보임) */
 let inboxAll = false;
+let inboxFold = false;   // 제목을 누르면 접고, 다시 누르면 펼침 (기기마다 기억)
+try { inboxFold = localStorage.getItem('lotv_inbox_fold') === '1'; } catch (e) {}
 const INBOX_MAX = 5;
 function isTodayTs(t) {
   if (!t) return false;
@@ -4796,9 +4821,10 @@ function inboxRowHtml(c) {
     <div class="ib-info">
       <div class="ib-tags">${tags.map(t => `<span class="ib-tag ${t[0]}">${t[1]}</span>`).join('')}</div>
       <div class="ib-main">${escHtml(c.date ? prettyDate(c.date) : '날짜 미입력')} ${escHtml(c.time || '')}</div>
-      <div class="ib-sub">${escHtml([c.name || (c.signState === 'waiting' ? '고객 작성 대기' : '이름 없음'), shortVenue(c.venue), c.price].filter(Boolean).join(' · '))}</div>
+      <div class="ib-sub">${escHtml([c.name || (c.signState === 'waiting' ? '고객 작성 대기' : '이름 없음'), shortVenue(c.venue)].filter(Boolean).join(' · '))}</div>
+      ${moneyHtml(c)}
     </div>
-    <div class="ib-btns">${wait ? '<button type="button" class="ib-done" data-ib="done">계약완</button>' : ''}<button type="button" data-ib="open">보기</button></div>
+    <div class="ib-btns">${wait ? '<button type="button" class="ib-done" data-ib="done">계약완</button>' : ''}<button type="button" data-ib="open">${openItems.has(c.id) ? '접기' : '보기'}</button></div>
   </div>`;
 }
 function renderInbox() {
@@ -4808,9 +4834,21 @@ function renderInbox() {
   if (!list.length) { box.innerHTML = ''; return; }
   const waits = list.filter(c => (c.status || 'pending') === 'pending').length;
   const show = inboxAll ? list : list.slice(0, INBOX_MAX);
-  box.innerHTML = `<div class="ib-head">확인할 계약서 ${list.length}건${waits ? ` · 계약완 전 ${waits}건` : ''}</div>` +
-    show.map(inboxRowHtml).join('') +
-    (list.length > INBOX_MAX ? `<button type="button" class="ib-more" data-ib="more">${inboxAll ? '접기' : `나머지 ${list.length - INBOX_MAX}건 더 보기`}</button>` : '');
+  box.innerHTML = `<button type="button" class="ib-head" data-ib="fold" aria-expanded="${!inboxFold}"><span>확인할 계약서 ${list.length}건${waits ? ` · 계약완 전 ${waits}건` : ''}</span><span class="ib-arrow">${inboxFold ? '펼치기 ▼' : '접기 ▲'}</span></button>` +
+    (inboxFold ? '' : show.map(inboxRowHtml).join('') +
+    (list.length > INBOX_MAX ? `<button type="button" class="ib-more" data-ib="more">${inboxAll ? '접기' : `나머지 ${list.length - INBOX_MAX}건 더 보기`}</button>` : ''));
+}
+/* 총액 · 계약금 · 잔금을 한 줄로 */
+function moneyHtml(c, memo) {
+  const bal = balanceOf(c);
+  const num = n => n.toLocaleString('ko-KR');   // 한 줄에 들어오게 '원'은 뺌
+  const part = (k, v, cls) => `<span class="${cls || ''}"><em>${k}</em>${v}</span>`;
+  let h = part('총', num(priceNum(c.price))) + part('계약금', num(depositOf(c)));
+  if (bal <= 0) h += part('잔금', '없음');
+  else if (c.balancePaid) h += part('잔금', num(bal) + ' 받음', 'paid');
+  else h += part('잔금', num(bal) + ' 미수', 'due') + (c.date ? part('안내', shortDate(noticeDateOf(c.date, ruleOf(c)))) : '');
+  if (memo && c.memo) h += `<span class="c-memo-line"><em>메모</em>${escHtml(c.memo)}</span>`;
+  return `<span class="c-money">${h}</span>`;
 }
 /* 보관함 목록에서 그 계약서를 펼쳐서 보여 줌 */
 function openContract(c) {
@@ -4825,10 +4863,17 @@ function openContract(c) {
 document.getElementById('archiveInbox').addEventListener('click', e => {
   const b = e.target.closest('[data-ib]');
   if (!b) return;
+  if (b.dataset.ib === 'fold') {
+    inboxFold = !inboxFold;
+    try { localStorage.setItem('lotv_inbox_fold', inboxFold ? '1' : '0'); } catch (err) {}
+    renderInbox();
+    return;
+  }
   if (b.dataset.ib === 'more') { inboxAll = !inboxAll; renderInbox(); return; }
   const c = contracts.find(x => x.id === b.closest('.ib-row').dataset.id);
   if (!c) return;
   if (b.dataset.ib === 'done') changeStatus(c, 'done');
+  else if (openItems.has(c.id)) { openItems.delete(c.id); renderArchive(); }   // 다시 누르면 접힘
   else openContract(c);
 });
 
@@ -4920,11 +4965,11 @@ function itemHtml(c) {
         <span class="c-code">${codeOf(c.date)}</span>
         <span class="c-name">${escHtml(c.name || (c.signState === 'waiting' ? '(고객 작성 대기)' : '(이름 없음)'))}</span>
         <span class="c-sub">${arrHtml ? arrHtml + ' · ' : ''}${escHtml(c.venue || '')}</span>
+        ${moneyHtml(c, true)}
       </button>
       ${c.signState === 'waiting' ? '<span class="sign-mark">동의 대기</span>' : c.signState === 'agreed' ? '<span class="sign-mark ok">' + agreedText(c) + '</span>' : ''}
       ${c.crossCheck === 'ok' ? '<span class="sign-mark good">정보 일치</span>' : c.crossCheck === 'mismatch' ? '<span class="sign-mark bad">정보 다름</span>' : ''}
       ${surveyMark(c)}
-      ${c.memo ? '<span class="c-memo-mark" title="' + escHtml(c.memo) + '">메모</span>' : ''}
       ${balanceOf(c) > 0 && !c.balancePaid ? `<button type="button" class="pay-msg-btn" data-act="payMsg">잔금 안내</button>` : ''}
       ${balanceOf(c) > 0 ? `<button type="button" class="pay-btn${c.balancePaid ? ' on' : ''}" data-act="paid">${c.balancePaid ? '잔금 받음' : '잔금 미수'}</button>` : ''}
       ${(() => { const rv = reviewOf(c); const sv = rv.from === 'survey' ? ' sv' : ''; return `<div class="rv-btns">
@@ -5076,6 +5121,7 @@ document.getElementById('archiveList').addEventListener('click', async e => {
     if (openItems.has(id)) openItems.delete(id); else openItems.add(id);
     item.classList.toggle('open');
     if (item.classList.contains('open')) loadThumb(id);
+    renderInbox();   // '보기 / 접기' 글자 맞춤
   } else if (act === 'done' || act === 'fail') {
     changeStatus(c, act);
   } else if (act === 'rvyes' || act === 'rvno') {
@@ -5837,10 +5883,9 @@ document.getElementById('calGrid').addEventListener('click', e => {
 <nav id="tabBar" aria-label="아래 메뉴"><button data-t="calendar">달력</button><button data-t="archive">보관함</button><button data-t="write">계약서 작성</button><button data-t="">더 보기</button></nav>
 <div id="demoBar"><div class="d-top"><span>테스트 화면 · 예시 이름, 실제 계약에 저장 안 됨</span><button type="button" id="demoFold">접기</button></div>
 <div class="d-list">
-<label><input type="checkbox" data-p="p1">1. 글자·버튼 크고 진하게</label>
-<label><input type="checkbox" data-p="p2">2. 보관함 줄 간단히 (삭제·리뷰는 펼치면)</label>
-<label><input type="checkbox" data-p="p3">3. 메뉴를 화면 아래로</label>
-<label><input type="checkbox" data-p="p4">4. 달력 위에 확인할 계약서 알림</label>
+<label><input type="checkbox" data-p="p2">1. 보관함 줄 간단히 (삭제·리뷰는 펼치면)</label>
+<label><input type="checkbox" data-p="p3">2. 메뉴를 화면 아래로</label>
+<label><input type="checkbox" data-p="p4">3. 달력 위에 확인할 계약서 알림</label>
 </div></div>
 <script>
 (()=>{const bar=document.getElementById('demoBar');
