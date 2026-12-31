@@ -426,9 +426,17 @@ $('btnStart').addEventListener('click', async () => {
   running = false; refreshButtons();
 });
 
-/* ─── 모두 받기 (차례대로 내려받기) ─── */
+/* ─── 모두 받기 (웹: 차례대로 내려받기 / 앱: 공유 창 한 번에 모두) ─── */
 $('btnAll').addEventListener('click', async () => {
   const done = jobs.filter(j => j.status === 'done');
+  if (document.documentElement.classList.contains('lotv-app') && navigator.share) {
+    const btn = $('btnAll'), label = btn.textContent;
+    btn.disabled = true; btn.textContent = '준비하는 중…';
+    try { await navigator.share({ files: done.map(j => new File([j.blob], j.outName, { type: 'video/mp4' })) }); }
+    catch (e) { console.error(e); alert('저장하지 못했어요. 다시 한 번 눌러 주세요.\n(' + (e && e.message ? e.message : e) + ')'); }
+    btn.textContent = label; refreshButtons();
+    return;
+  }
   for (const j of done) {
     const a = document.createElement('a');
     a.href = j.url; a.download = j.outName;

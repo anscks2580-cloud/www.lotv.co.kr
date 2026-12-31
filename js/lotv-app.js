@@ -51,15 +51,20 @@
       r.readAsDataURL(blob);
     });
   }
+  /* 큰 영상도 저장되게 3MB씩 나눠 씀 (한 번에 넘기면 메모리가 모자라거나 빈 파일이 됨)
+     조각 크기는 3의 배수여야 글자로 바꾼 조각을 이어 붙여도 깨지지 않음 */
+  var PART = 3 * 1024 * 1024;
+  var tempNo = 0;
   async function writeTemp(blob, name) {
-    var data = await blobToBase64(blob);
-    var res = await FS.writeFile({
-      path: 'lotv-share/' + Date.now() + '/' + cleanName(name),
-      data: data,
-      directory: 'CACHE',
-      recursive: true
-    });
-    return res.uri;
+    if (!blob || !blob.size) throw new Error('파일이 비어 있어요');
+    var path = 'lotv-share/' + Date.now() + '_' + (++tempNo) + '/' + cleanName(name), uri = '';
+    for (var at = 0; at < blob.size; at += PART) {
+      var data = await blobToBase64(blob.slice(at, at + PART));
+      if (!data) throw new Error('파일을 읽지 못했어요');
+      if (!at) uri = (await FS.writeFile({ path: path, data: data, directory: 'CACHE', recursive: true })).uri;
+      else await FS.appendFile({ path: path, data: data, directory: 'CACHE' });
+    }
+    return uri;
   }
   function isCancel(e) { return /cancel|취소/i.test(String(e && (e.message || e))); }
 

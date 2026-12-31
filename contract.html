@@ -1009,7 +1009,15 @@ body {
 }
 .pay-alert .pa-title { font-weight: 400; color: #8a5f1c; margin-bottom: 4px; }
 .pay-alert .pa-sub { color: var(--ink-soft); font-size: 11.5px; margin-top: 8px; }
-.pay-alert .pa-row { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pay-alert .pa-row { display: block; width: 100%; text-align: left; border: none; background: none; font: inherit; color: inherit; padding: 5px 0; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pay-alert .pa-row:hover, .pay-alert .pa-go:hover { text-decoration: underline; }
+.pay-alert .pa-go { border: none; background: none; font: inherit; color: #8a5f1c; padding: 3px 0; cursor: pointer; }
+.c-field.edited input, .c-field.edited textarea, .c-field.edited select { border-color: #b07d2b; }
+.c-item.found { outline: 2px solid #b07d2b; outline-offset: -2px; }
+.sv-row .v.warn { color: #c0392b; font-weight: 500; white-space: pre-wrap; }
+.tool-wait { display: none; text-align: center; padding: 90px 20px; font-size: 14px; line-height: 1.9; color: var(--ink-soft); }
+.tool-wait.show { display: block; }
+.tool-wait .chip-btn { margin-top: 14px; }
 .drawer-item .pa-cnt { margin-left: 8px; font-size: 11px; color: #fff; background: #b07d2b; border-radius: 10px; padding: 1px 7px; }
 /* 잔금 받음 체크 */
 .pay-btn {
@@ -1448,6 +1456,7 @@ body {
 .cal-day-ev .a { font-family: 'Jost', sans-serif; font-size: 11.5px; color: var(--ink-soft); width: 92px; }
 .cal-day-ev .a.custom { color: #c0392b; }
 .cal-day-ev .sv { margin-left: auto; border: 0.5px solid var(--border); background: none; font-family: inherit; font-size: 11px; padding: 3px 8px; color: var(--ink); cursor: pointer; }
+.cal-day-ev .go { border: 0.5px solid var(--border); background: none; font-family: inherit; font-size: 11px; padding: 3px 8px; color: var(--ink); cursor: pointer; }
 .cal-day-ev .sv.done { border-color: #2e8b57; color: #2e8b57; }
 .lk-url {
   margin-top: 14px;
@@ -2086,16 +2095,19 @@ body {
 
   <!-- ───── 4. 땡큐카드 ───── -->
   <div class="view" id="view-thanks">
+    <div class="tool-wait" id="thanksFrameWait"></div>
     <iframe class="thanks-frame" id="thanksFrame" title="땡큐카드 만들기"></iframe>
   </div>
 
   <!-- ───── 5. 빈티지캠 영상 변환 ───── -->
   <div class="view" id="view-vcam">
+    <div class="tool-wait" id="vcamFrameWait"></div>
     <iframe class="thanks-frame" id="vcamFrame" title="빈티지캠 영상 변환"></iframe>
   </div>
 
   <!-- ───── 6. 워터마크 넣기 ───── -->
   <div class="view" id="view-wmark">
+    <div class="tool-wait" id="wmarkFrameWait"></div>
     <iframe class="thanks-frame" id="wmarkFrame" title="워터마크 넣기"></iframe>
   </div>
 
@@ -2302,7 +2314,14 @@ document.getElementById('f_price').addEventListener('change', e => {
 
 /* ─── 연락처 자동 하이픈 포맷 ─── */
 function formatPhoneNumber(el) {
-  let v = el.value.replace(/[^0-9]/g, '').slice(0, 11);
+  // 번호 중간을 고쳐도 커서가 끝으로 튀지 않게 커서 앞 숫자 개수를 기억
+  const at = el.selectionStart == null ? el.value.length : el.selectionStart;
+  let n = el.value.slice(0, at).replace(/[^0-9]/g, '').length;
+  let v = el.value.replace(/[^0-9]/g, '');
+  if (v.length === 12 && (el.dataset.tel || '').length === 11) { v = el.dataset.tel; n = Math.max(0, n - 1); }   // 다 찬 번호에 더 치면 뒷자리가 밀리지 않게
+  v = v.slice(0, 11);
+  el.dataset.tel = v;
+  const all = v.length;
   if (v.length < 4) {
     // as-is
   } else if (v.length < 8) {
@@ -2311,6 +2330,10 @@ function formatPhoneNumber(el) {
     v = v.slice(0,3) + '-' + v.slice(3,7) + '-' + v.slice(7);
   }
   el.value = v;
+  let pos = 0;
+  for (let c = 0; pos < v.length && c < n; pos++) if (v[pos] !== '-') c++;
+  if (n >= all) pos = v.length;
+  if (document.activeElement === el) try { el.setSelectionRange(pos, pos); } catch (e) {}
 }
 
 /* ═══════════════════════════════════════════════
@@ -3750,6 +3773,13 @@ function isLotvApp() {
   } catch (e) { return false; }
 }
 
+/* 앱에서는 로고를 눌러도 고객 홈페이지로 나가지 않고 달력으로 (주소창 · 뒤로 단추가 없어 돌아올 수 없음) */
+document.querySelector('.app-logo').addEventListener('click', e => {
+  if (!isLotvApp()) return;
+  e.preventDefault();
+  showView('calendar');
+});
+
 function logout() {
   if (FB_READY) fbAuth.signOut();
   else location.reload();
@@ -3766,6 +3796,47 @@ const VIEWS = {
 };
 let currentView = 'write';
 
+/* 도구 화면(땡큐카드 · 빈티지캠 · 워터마크) 열기
+   통신이 끊긴 채 열면 빈 화면이 남던 것 → 제대로 열렸는지 확인하고, 안 열렸으면 안내와 [다시 시도] */
+const TOOLS = { thanks: ['thanksFrame', 'thankyou.html?embed=1'], vcam: ['vcamFrame', 'vintagecam.html?embed=1'], wmark: ['wmarkFrame', 'watermark.html?embed=1'] };
+const toolState = {};   // '' | 'loading' | 'ok'
+function toolWait(name, html) {
+  const w = document.getElementById(TOOLS[name][0] + 'Wait'), fr = document.getElementById(TOOLS[name][0]);
+  w.innerHTML = html || '';
+  w.classList.toggle('show', !!html);
+  fr.style.visibility = html ? 'hidden' : '';
+  if (html) fr.style.height = '0px'; else if (fr.style.height === '0px') fr.style.height = '';
+}
+async function openTool(name) {
+  if (toolState[name]) return;
+  toolState[name] = 'loading';
+  const [id, src] = TOOLS[name], fr = document.getElementById(id);
+  toolWait(name, '불러오는 중이에요…');
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
+    try { const r = await fetch(src, { cache: 'no-cache', signal: ctl.signal }); if (!r.ok) throw new Error('http ' + r.status); await r.text(); }
+    finally { clearTimeout(t); }
+    await new Promise((ok, no) => {
+      const t2 = setTimeout(() => no(new Error('timeout')), 20000);
+      fr.onload = () => {
+        clearTimeout(t2); fr.onload = null;
+        let good = false;
+        try { good = !!fr.contentWindow.document.getElementById('app'); } catch (e) {}
+        good ? ok() : no(new Error('blank'));
+      };
+      fr.setAttribute('src', src);
+    });
+    toolState[name] = 'ok';
+    toolWait(name, '');
+  } catch (e) {
+    console.warn('도구 화면 열기 실패', e);
+    toolState[name] = '';
+    fr.onload = null;
+    toolWait(name, `화면을 불러오지 못했어요.<br>인터넷 연결을 확인해 주세요.<br><button type="button" class="chip-btn" onclick="openTool('${name}')">다시 시도</button>`);
+  }
+}
+window.addEventListener('online', () => { if (TOOLS[currentView]) openTool(currentView); });
+
 function showView(name) {
   if (!VIEWS[name]) name = 'write';
   currentView = name;
@@ -3775,18 +3846,7 @@ function showView(name) {
   if (history.replaceState) history.replaceState(null, '', name === 'write' ? location.pathname : '#' + name);
   if (name === 'archive') renderArchive();
   if (name === 'calendar') renderCalendar();
-  if (name === 'thanks') {
-    const fr = document.getElementById('thanksFrame');
-    if (!fr.getAttribute('src')) fr.setAttribute('src', 'thankyou.html?embed=1');
-  }
-  if (name === 'vcam') {
-    const fr = document.getElementById('vcamFrame');
-    if (!fr.getAttribute('src')) fr.setAttribute('src', 'vintagecam.html?embed=1');
-  }
-  if (name === 'wmark') {
-    const fr = document.getElementById('wmarkFrame');
-    if (!fr.getAttribute('src')) fr.setAttribute('src', 'watermark.html?embed=1');
-  }
+  if (TOOLS[name]) openTool(name);
   closeMenu();
   window.scrollTo(0, 0);
 }
@@ -3803,7 +3863,7 @@ function closeMenu() {
 // 땡큐카드 화면 높이 자동 맞춤
 setInterval(() => {
   const FRAMES = { thanks: 'thanksFrame', vcam: 'vcamFrame', wmark: 'wmarkFrame' };
-  if (!FRAMES[currentView]) return;
+  if (!FRAMES[currentView] || toolState[currentView] !== 'ok') return;
   const fr = document.getElementById(FRAMES[currentView]);
   try {
     const h = fr.contentWindow.document.documentElement.scrollHeight;
@@ -3950,6 +4010,8 @@ function payLine(c) {
   const late = c.date < todayStr() ? ' · 예식 지남' : '';
   return `${shortDate(c.date)} ${c.time || ''}  ${c.name || ''}  ·  잔금 ${won(leftOf(c))}  ·  안내일 ${shortDate(noticeDateOf(c.date, ruleOf(c)))} (${payRuleText(c)})${late}`;
 }
+const payGo = c => `<button type="button" class="pa-go" data-go="${escHtml(c.id)}">${escHtml(`${shortDate(c.date)} ${c.name || '(이름 없음)'}`)}</button>`;
+document.getElementById('payAlert').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) openContract(b.dataset.go); });
 function renderPayAlert() {
   const due = payDueList(), soon = paySoonList();
   // 아직 미확정(계약금 확인 전)인데 안내일이 이미 지난 예식 — 계약완 누르면 바로 잔금 알림
@@ -3963,13 +4025,13 @@ function renderPayAlert() {
   let html = '';
   if (due.length) {
     html += `<div class="pa-title">💰 잔금 안내·확인할 예식 ${due.length}건 · ${won(due.reduce((s, c) => s + leftOf(c), 0))}</div>`;
-    html += due.map(c => `<div class="pa-row">${escHtml(payLine(c))}</div>`).join('');
+    html += due.map(c => `<button type="button" class="pa-row" data-go="${escHtml(c.id)}">${escHtml(payLine(c))} ›</button>`).join('');
   }
   if (soon.length) {
-    html += `<div class="pa-sub">다음 7일 안에 안내할 예식: ` + soon.map(c => escHtml(`${shortDate(c.date)} ${c.name || ''}`)).join(', ') + `</div>`;
+    html += `<div class="pa-sub">다음 7일 안에 안내할 예식: ` + soon.map(payGo).join(', ') + `</div>`;
   }
   if (waitDue.length) {
-    html += `<div class="pa-sub">안내일이 이미 지났지만 아직 미확정인 예식 (계약금 확인 후 계약완을 누르면 바로 잔금 알림): ` + waitDue.map(c => escHtml(`${shortDate(c.date)} ${c.name || ''}`)).join(', ') + `</div>`;
+    html += `<div class="pa-sub">안내일이 이미 지났지만 아직 미확정인 예식 (계약금 확인 후 계약완을 누르면 바로 잔금 알림): ` + waitDue.map(payGo).join(', ') + `</div>`;
   }
   html += `<div class="pa-sub">잔금을 받으면 해당 예식의 [잔금 미수] 버튼을 눌러 '잔금 받음'으로 바꿔 주세요.</div>`;
   box.innerHTML = html;
@@ -4283,6 +4345,7 @@ async function saveFromForm(canvas) {
       warn: '보관함의 기존 계약서를 지금 내용으로 바꿉니다.' + (same.signToken ? ' 고객에게 보낸 동의 링크의 내용도 함께 바뀝니다.' : '') });
     if (!ok) return;
     keepPaid(same, fields);
+    keepArrive(same, fields);
   }
   try {
     const img = compressCanvas(canvas, 1240);
@@ -4293,6 +4356,7 @@ async function saveFromForm(canvas) {
     }
     await saveContractDoc(fields, img, same ? same.id : null);
     if (same) delete thumbCache[same.id];
+    await syncArriveKey(same, fields);
     toast(same ? '보관함의 같은 계약서를 새 내용으로 바꿨습니다' : '보관함에 저장했습니다');
   } catch (e) {
     console.error(e);
@@ -4457,7 +4521,7 @@ async function createSignLink() {
     const ref = same ? db.collection('contracts').doc(same.id) : db.collection('contracts').doc();
     const data = Object.assign({}, fields, { signToken: token, signState: 'waiting', updatedAt: ts });
     if (!same) { data.createdAt = ts; data.payRule = PAY_RULE_NEW; data.status = 'pending'; data.hasImage = false; }
-    else { data.agreedAt = del; data.agreeName = del; keepPaid(same, data); }
+    else { data.agreedAt = del; data.agreeName = del; keepPaid(same, data); keepArrive(same, data); }
 
     // 보관함 계약서 이미지도 새 내용으로 바로 교체
     let img = '';
@@ -4480,6 +4544,7 @@ async function createSignLink() {
       delete thumbCache[ref.id];
     }
     await ref.set(data, { merge: true });
+    await syncArriveKey(same, data);
 
     if (overlay) overlay.classList.remove('show');
     setPreviewOk(false);   // 다음 계약서는 미리보기부터 다시
@@ -4523,6 +4588,26 @@ function arriveOf(c) {
   return minusMin(c.time, 60);
 }
 function arriveLabel(c) { return arriveOf(c); }
+/* (2027.01) 식 시간이 바뀌면 따로 정한 도착 시간도 같은 간격만큼 옮김
+   돌려주는 값: 새 도착 시각('' = 기본 1시간 전), 옮길 것이 없으면 null */
+function movedArrive(c, newTime) {
+  const mins = t => { const m = String(t || '').match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
+  if (!c || !arriveCustom(c) || Number(c.arriveBefore) > 0) return null;   // '몇 분 전'으로 정한 것은 저절로 따라감
+  const from = mins(c.time), to = mins(newTime), at = mins(c.lotvArrive);
+  if (to === null || from === to) return null;
+  const gap = from === null ? null : from - at;
+  if (gap === null || gap < 0) return at > to ? '' : null;
+  return to - gap < 0 ? '' : `${pad2(Math.floor((to - gap) / 60))}:${pad2((to - gap) % 60)}`;
+}
+/* 작성 화면에서 같은 계약을 덮어쓸 때도 도착 시간을 맞춤 */
+function keepArrive(same, fields) {
+  const v = movedArrive(same, fields.time);
+  if (v !== null) { fields.lotvArrive = v; fields.arriveBefore = ''; }
+}
+async function syncArriveKey(same, fields) {   // 고객 설문에 보이는 도착 시간도 함께
+  if (!same || !('lotvArrive' in fields)) return;
+  try { await ensureSurveyToken(Object.assign({}, same, fields)); } catch (e) { console.warn('설문 도착 시간 맞추기 실패', e); }
+}
 /* 보관함 '로토브 도착' 고르기: 10분 단위 시각 목록 (기본은 식 1시간 전)
    식 시간이 있으면 식 5시간 전 ~ 식 시작까지, 없으면 06:00 ~ 22:00 */
 function arriveSelectHtml(c) {
@@ -4582,8 +4667,9 @@ function reviewOf(c) {
 function surveyMark(c) {
   if (c.status === 'fail') return '';
   const s = surveyState(c);
-  if (s === 'done') return '<span class="sign-mark good">설문 완료</span>';
-  if (s === 'draft') return '<span class="sign-mark">설문 작성 중</span>';
+  const sv = surveyOf(c), diff = sv && sv.answers && sv.answers.inviteDiff ? '<span class="sign-mark bad">예식 정보 다름</span>' : '';
+  if (s === 'done') return '<span class="sign-mark good">설문 완료</span>' + diff;
+  if (s === 'draft') return '<span class="sign-mark">설문 작성 중</span>' + diff;
   return '<span class="sign-mark sv-none">설문 전</span>';
 }
 function surveyUrlOf(token) {
@@ -4623,7 +4709,7 @@ function surveySections(a) {
       ['식 특이사항', [(a.specials || []).join(', '), String(a.specialNote || '').trim()].filter(Boolean).join('\n'), 'big'],
       ['얼굴 방향', a.face === '상관없음' ? '상관없음' : a.face ? a.face + ' 얼굴' : '', 'big'],
       ['모바일 청첩장', a.inviteNone ? '아직 없음' : (a.invite || ''), 'link'],
-      ['예식 정보', a.inviteOk ? '청첩장과 같음 (고객 확인)' : '']
+      ['예식 정보', a.inviteDiff ? '계약서와 다르다고 함' + (a.inviteDiffNote ? '\n' + a.inviteDiffNote : '') : a.inviteOk ? (a.inviteNone ? '맞다고 함 (청첩장은 아직 없음)' : '청첩장과 같음 (고객 확인)') : a.inviteNone ? '청첩장이 없어 아직 확인 전' : '', a.inviteDiff ? 'warn' : '']
     ]],
     ['입장곡 · 퇴장곡', [
       ['신랑 입장곡', (a.music && a.music.groomIn) || '미정'],
@@ -4659,7 +4745,7 @@ function openSvBox(c) {
   const times = [
     ['식 시작', c.time ? c.time : '--:--', false],
     ['로토브 도착', c.time ? arriveOf(c) : '--:--', arriveCustom(c)],
-    ['신랑·신부 도착', a.arrive ? a.arrive.slice(0, 5) : '--:--', false]
+    ['신랑·신부 도착', a.arrive ? a.arrive.slice(0, 5) : a.arriveNone ? '미정' : '--:--', false]
   ];
   document.getElementById('svHead').innerHTML =
     `<div class="sv-top"><div class="nm">${escHtml(c.name || '')}</div>` +
@@ -4672,10 +4758,10 @@ function openSvBox(c) {
       const href = kind === 'link' && /^https?:\/\//i.test(v) ? v : kind === 'insta' && a.insta ? 'https://www.instagram.com/' + encodeURIComponent(a.insta) + '/' : '';
       const body = !v ? '<span class="v empty">미입력</span>'
         : href ? `<span class="v"><a href="${escHtml(href)}" target="_blank" rel="noopener">${escHtml(v)}</a></span>`
-        : `<span class="v${kind === 'big' ? ' big' : ''}">${escHtml(v)}</span>`;
+        : `<span class="v${kind === 'big' ? ' big' : kind === 'warn' ? ' warn' : ''}">${escHtml(v)}</span>`;
       return `<div class="sv-row"><span class="k">${escHtml(k)}</span>${body}</div>`;
     }).join('') + '</div>').join('');
-  svCopyText = `[${c.name || ''} 예식 전 설문]\n${prettyDate(c.date)} ${c.venue || ''}\n식 ${c.time || '-'} / 로토브 도착 ${c.time ? arriveOf(c) : '-'} / 신랑·신부 도착 ${a.arrive ? a.arrive.slice(0, 5) : '-'}\n` +
+  svCopyText = `[${c.name || ''} 예식 전 설문]\n${prettyDate(c.date)} ${c.venue || ''}\n식 ${c.time || '-'} / 로토브 도착 ${c.time ? arriveOf(c) : '-'} / 신랑·신부 도착 ${a.arrive ? a.arrive.slice(0, 5) : a.arriveNone ? '미정' : '-'}\n` +
     secs.map(([t, rows]) => `\n■ ${t}\n` + rows.map(([k, v]) => `${k}: ${v || '-'}`).join('\n')).join('\n');
   document.getElementById('svBox').classList.add('open');
 }
@@ -4787,7 +4873,106 @@ document.querySelectorAll('[data-mstep]').forEach(b => b.addEventListener('click
 }));
 document.getElementById('monthNow').addEventListener('click', () => setArchiveMonth(todayStr().slice(0, 7)));
 
+/* ─── 보관함에서 적던 내용 지키기 (2027.01) ───
+   저장 전에 다른 고객의 설문 · 동의가 들어와 화면이 다시 그려져도, 적던 칸과 커서를 그대로 둠 */
+const archiveDrafts = {};
+let archiveComposing = false, archiveLater = false;
+const startValue = el => el.tagName === 'SELECT' ? (Array.from(el.options).find(o => o.defaultSelected) || el.options[0] || {}).value : el.defaultValue;
+function noteDraft(el) {
+  const item = el.closest('.c-item'), k = el.dataset.k;
+  if (!item || !k) return;
+  const d = archiveDrafts[item.dataset.id] = archiveDrafts[item.dataset.id] || {};
+  if (el.value === startValue(el)) delete d[k]; else d[k] = el.value;
+  if (!Object.keys(d).length) delete archiveDrafts[item.dataset.id];
+  el.closest('.c-field').classList.toggle('edited', k in d);
+}
+/* 식 시간을 고치면 도착 시간 고르기도 새 시간에 맞춤 (직접 고른 도착 시간은 식보다 늦지 않으면 그대로) */
+function refreshArriveSelect(item, c) {
+  const time = item.querySelector('[data-k="time"]'), sel = item.querySelector('select[data-k="lotvArrive"]');
+  if (!time || !sel || !time.value) return;
+  const d = archiveDrafts[c.id] || {}, moved = movedArrive(c, time.value);
+  const picked = 'lotvArrive' in d && d._arrive !== 'auto' ? d.lotvArrive : null;
+  const v = picked !== null ? (picked > time.value ? '' : picked) : moved !== null ? moved : arriveCustom(c) ? arriveOf(Object.assign({}, c, { time: time.value })) : '';
+  const base = startValue(sel), tmp = document.createElement('div');
+  tmp.innerHTML = arriveSelectHtml(Object.assign({}, c, { time: time.value, arriveBefore: '', lotvArrive: v }));
+  sel.replaceChildren(...tmp.firstChild.children);
+  sel.value = v;
+  if (v === base) { delete d.lotvArrive; delete d._arrive; }
+  else { const n = archiveDrafts[c.id] = archiveDrafts[c.id] || d; n.lotvArrive = v; if (picked === null) n._arrive = 'auto'; }
+  sel.closest('.c-field').classList.toggle('edited', v !== base);
+}
+function applyDrafts(box) {
+  Object.keys(archiveDrafts).forEach(id => {
+    const item = box.querySelector(`.c-item[data-id="${id}"]`), c = contracts.find(x => x.id === id), d = archiveDrafts[id];
+    if (!item || !c) return;
+    const put = k => {
+      const el = item.querySelector(`.c-field [data-k="${k}"]`);
+      if (!el || !(k in d)) return;
+      el.value = d[k];
+      el.closest('.c-field').classList.toggle('edited', el.value !== startValue(el));
+    };
+    Object.keys(d).filter(k => k !== 'lotvArrive' && k !== '_arrive').forEach(put);
+    if ('time' in d) refreshArriveSelect(item, c); else put('lotvArrive');
+  });
+}
+(function () {
+  const box = document.getElementById('archiveList');
+  box.addEventListener('input', e => {
+    if (!e.target.dataset.k) return;
+    if (e.target.dataset.k === 'lotvArrive') { const d = archiveDrafts[e.target.closest('.c-item').dataset.id]; if (d) delete d._arrive; }
+    noteDraft(e.target);
+  });
+  box.addEventListener('change', e => {
+    if (e.target.dataset.k !== 'time') return;
+    const item = e.target.closest('.c-item'), c = contracts.find(x => x.id === item.dataset.id);
+    if (c) refreshArriveSelect(item, c);
+  });
+  // 한글을 조합하는 동안에는 다시 그리지 않고, 끝난 뒤에 그림
+  box.addEventListener('compositionstart', () => { archiveComposing = true; });
+  box.addEventListener('compositionend', () => {
+    archiveComposing = false;
+    if (archiveLater) setTimeout(() => { if (archiveLater && !archiveComposing) renderArchive(); }, 400);
+  });
+})();
 function renderArchive() {
+  if (archiveComposing && document.getElementById('archiveList').contains(document.activeElement)) { archiveLater = true; return; }
+  archiveComposing = archiveLater = false;
+  const box = document.getElementById('archiveList'), act = document.activeElement;
+  let spot = null;
+  if (act && box.contains(act) && act.dataset.k) {
+    spot = { id: act.closest('.c-item').dataset.id, k: act.dataset.k, a: null, b: null, top: act.scrollTop };
+    try { spot.a = act.selectionStart; spot.b = act.selectionEnd; } catch (e) {}
+  }
+  drawArchive();
+  applyDrafts(box);
+  if (!spot) return;
+  const el = box.querySelector(`.c-item[data-id="${spot.id}"] .c-field [data-k="${spot.k}"]`);
+  if (!el) return;
+  el.focus({ preventScroll: true });
+  if (spot.a != null) try { el.setSelectionRange(spot.a, spot.b); } catch (e) {}
+  el.scrollTop = spot.top;
+}
+/* 잔금 알림 · 달력에서 그 계약을 바로 펼쳐 보여 줌 */
+function openContract(id) {
+  const c = contracts.find(x => x.id === id);
+  if (!c) { toast('보관함에서 찾지 못했습니다'); return; }
+  archiveFilter = 'all';
+  document.getElementById('deletedToggle').classList.remove('on');
+  document.getElementById('archiveSearch').value = '';
+  archiveMonth = (c.date || todayStr()).slice(0, 7);
+  document.getElementById('archiveMonth').value = archiveMonth;
+  openMonths.add(archiveMonth);
+  openItems.add(id);
+  showView('archive');
+  const item = document.querySelector(`#archiveList .c-item[data-id="${id}"]`);
+  if (!item) return;
+  item.scrollIntoView({ block: 'start' });
+  window.scrollBy(0, -80);
+  item.classList.add('found');
+  setTimeout(() => { const x = document.querySelector(`#archiveList .c-item[data-id="${id}"]`); if (x) x.classList.remove('found'); }, 2200);
+}
+
+function drawArchive() {
   const box = document.getElementById('archiveList');
   const notice = document.getElementById('archiveNotice');
   if (!FB_READY) {
@@ -5044,6 +5229,7 @@ document.getElementById('archiveList').addEventListener('click', async e => {
   } else if (act === 'save') {
     const data = {};
     item.querySelectorAll('.c-field input[data-k], .c-field textarea[data-k], .c-field select[data-k]').forEach(inp => data[inp.dataset.k] = inp.value.trim());
+    if (data.time && data.lotvArrive && data.lotvArrive > data.time) { alert(`로토브 도착(${data.lotvArrive})이 식 시작(${data.time})보다 늦습니다. 도착 시간을 다시 골라 주세요.`); return; }
     if ('lotvArrive' in data) data.arriveBefore = '';   // 도착 시간은 시각으로 직접 지정 (예전 '몇 분 전' 방식은 비움)
     if (c.status !== 'fail' && data.date && data.date !== c.date) {
       if (!(await passBlocked(data.date, '그래도 저장'))) return;
@@ -5084,20 +5270,26 @@ document.getElementById('archiveList').addEventListener('click', async e => {
         warn: '고객이 아직 동의하지 않은 계약입니다. 보낸 링크의 내용도 새 내용으로 바뀝니다. 링크 주소는 그대로입니다.' });
       if (!ok) return;
     }
+    const typed = archiveDrafts[id];
+    delete archiveDrafts[id];   // 저장하는 내용이므로 '적던 내용'에서 뺌 (실패하면 되돌림)
+    const putBack = () => { if (typed) { archiveDrafts[id] = Object.assign({}, typed, archiveDrafts[id]); renderArchive(); } };
+    const arriveMoved = data.time !== (c.time || '') && c.lotvArrive && data.lotvArrive && data.lotvArrive !== c.lotvArrive;
     try {
       if (toLink) {
         if (changed('name')) data.checkName = data.name;
         if (changed('tel')) data.checkTel = data.tel;
         const r = await saveWithLink(c, data, v => patchedView(v, c, data));
-        if (r === 'agreed') { alert(SIGNED_NOW_MSG); return; }
+        if (r === 'agreed') { putBack(); alert(SIGNED_NOW_MSG); return; }
       } else await db.collection('contracts').doc(id).set(Object.assign(data, { updatedAt: firebase.firestore.FieldValue.serverTimestamp() }), { merge: true });
       // 설문에 보이는 로토브 도착 시간 · 예식 정보도 같이 맞춤 (이미 설문 열쇠가 있거나 도착 시간을 정한 경우)
       const merged = Object.assign({}, c, data);
       if (merged.status !== 'fail' && (merged.lotvArrive || merged.arriveBefore || c.arriveBefore || c.lotvArrive || merged.surveyToken || merged.signToken)) {
         try { await ensureSurveyToken(merged); } catch (e2) { console.warn('설문 정보 맞추기 실패', e2); }
       }
-      toast(toLink ? '수정했습니다 · 고객 링크도 새 내용으로 바꿨습니다' : '수정했습니다');
-    } catch (err) { alert('저장 실패: ' + err.message); }
+      toast((toLink ? '수정했습니다 · 고객 링크도 새 내용으로 바꿨습니다' : '수정했습니다') + (arriveMoved ? ` · 로토브 도착 ${data.lotvArrive}` : ''));
+      Object.keys(data).forEach(k => { if (k !== 'updatedAt') c[k] = data[k]; });
+      renderArchive();
+    } catch (err) { putBack(); alert('저장 실패: ' + err.message); }
   } else if (act === 'delete') {
     const ok = await askConfirm({
       title: '계약서를 삭제할까요?', tone: 'red', ok: '삭제', cancel: '취소',
@@ -5113,6 +5305,7 @@ document.getElementById('archiveList').addEventListener('click', async e => {
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
       openItems.delete(id);
+      delete archiveDrafts[id];
       toast('삭제했습니다 · 삭제된 계약서에서 볼 수 있어요');
     } catch (err) { alert('삭제 실패: ' + err.message); }
   } else if (act === 'payMsg') {
@@ -5709,7 +5902,7 @@ function renderCalDay(byDate) {
   }
   if (evs.length > 1) html += `<div class="dup-warn show">${DUP_MSG}</div>`;
   html += evs.length
-    ? evs.map(c => `<div class="cal-day-ev"><span class="t">${escHtml(c.time || '--:--')}</span>${waitTag(c) ? '<span class="wait-tag">미확정</span>' : ''}<span class="a${arriveCustom(c) ? ' custom' : ''}">${c.time ? '도착 ' + escHtml(arriveOf(c)) : ''}</span><span style="color:var(--ink-soft)">${escHtml(c.venue || '')}</span><span>${escHtml(c.name || '')}</span>${surveyOf(c) ? `<button type="button" class="sv${surveyState(c) === 'done' ? ' done' : ''}" data-sv="${escHtml(c.id)}">${surveyState(c) === 'done' ? '설문 보기' : '설문(작성 중)'}</button>` : '<span class="a" style="margin-left:auto;width:auto">설문 전</span>'}</div>`).join('')
+    ? evs.map(c => `<div class="cal-day-ev"><span class="t">${escHtml(c.time || '--:--')}</span>${waitTag(c) ? '<span class="wait-tag">미확정</span>' : ''}<span class="a${arriveCustom(c) ? ' custom' : ''}">${c.time ? '도착 ' + escHtml(arriveOf(c)) : ''}</span><span style="color:var(--ink-soft)">${escHtml(c.venue || '')}</span><span>${escHtml(c.name || '')}</span>${surveyOf(c) ? `<button type="button" class="sv${surveyState(c) === 'done' ? ' done' : ''}" data-sv="${escHtml(c.id)}">${surveyState(c) === 'done' ? '설문 보기' : '설문(작성 중)'}</button>` : '<span class="a" style="margin-left:auto;width:auto">설문 전</span>'}<button type="button" class="go" data-go="${escHtml(c.id)}">계약서 ›</button></div>`).join('')
     : '<div class="cal-legend">예식이 없습니다</div>';
   // 입력하던 내용은 화면이 다시 그려져도 그대로 둠
   if (blockDraft.date !== calSel) blockDraft = { date: calSel, note: blockedDays[calSel] || '', end: '' };
@@ -5806,6 +5999,8 @@ document.getElementById('calDayList').addEventListener('submit', e => {
 document.getElementById('calDayList').addEventListener('click', e => {
   const u = e.target.closest('[data-unblock]');
   if (u) { removeBlocked(u.dataset.unblock === 'run'); return; }
+  const go = e.target.closest('[data-go]');
+  if (go) { openContract(go.dataset.go); return; }
   const b = e.target.closest('[data-sv]');
   if (!b) return;
   const c = contracts.find(x => x.id === b.dataset.sv);

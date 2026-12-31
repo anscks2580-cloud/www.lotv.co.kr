@@ -159,14 +159,6 @@ body { background: var(--warm-white); color: var(--ink); font-family: 'Noto Sans
 .hello .steps b { width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(28,26,23,.08); font-family: 'Jost'; font-weight: 400; font-size: 11px; display: flex; align-items: center; justify-content: center; color: var(--ink); }
 
 /* ── 다른 내용 안내 (아래에서 올라오는 창) ── */
-.sheet-dim { position: fixed; inset: 0; background: rgba(28,26,23,.35); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .3s; }
-.sheet-dim.on { opacity: 1; pointer-events: auto; }
-.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-width: 480px; margin: 0 auto; background: #fff; border-radius: 24px 24px 0 0; padding: 30px 24px calc(20px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .45s var(--ease); }
-.sheet.on { transform: none; }
-.sheet h3 { font-size: 20px; font-weight: 500; letter-spacing: -0.02em; margin-bottom: 10px; }
-.sheet p { font-size: 14px; line-height: 1.8; color: var(--ink-soft); margin-bottom: 24px; word-break: keep-all; }
-.sheet .btns { display: flex; gap: 8px; }
-.sheet a.btn { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 
 /* ── 저장 중 ── */
 .busy { position: fixed; inset: 0; z-index: 60; background: var(--warm-white); display: none; align-items: center; justify-content: center; flex-direction: column; gap: 22px; }
@@ -278,7 +270,7 @@ a.note .go { margin-left: auto; color: var(--accent); font-size: 18px; align-sel
 .sum-row .ed { flex: 0 0 auto; font-size: 12px; color: var(--accent); padding-top: 2px; }
 
 /* 예식 정보가 달라요 */
-.diff-btn { display: block; margin: 16px 0 0 auto; border: none; background: none; font-family: inherit; font-size: 13px; color: var(--accent); cursor: pointer; padding: 4px 0; }
+.diff-btn { display: block; width: fit-content; text-decoration: none; margin: 12px 0 16px auto; border: none; background: none; font-family: inherit; font-size: 13px; color: var(--accent); cursor: pointer; padding: 4px 0; }
 /* 한 줄에 칸 두 개 (업체 · 구성) */
 .field .two { display: flex; gap: 14px; }
 .field .two input { flex: 1; min-width: 0; font-size: 19px; }
@@ -336,7 +328,6 @@ a.note .go { margin-left: auto; color: var(--accent); font-size: 18px; align-sel
       <div class="card st" style="animation-delay:.15s">
         <div class="big-date" id="evDate"></div>
         <div class="venue-line"><span class="ic">◎</span><span><span id="evVenue"></span><span class="ev-addr" id="evAddr"></span></span></div>
-        <button type="button" class="diff-btn" onclick="F.sheet(true)">예식 정보가 달라요 ›</button>
       </div>
       <div class="travel-card show st" id="inviteOkCard" style="animation-delay:.3s" onclick="F.toggleInviteOk()">
         <span class="tc-circle"><svg viewBox="0 0 14 14"><path d="M2.5 7.5l3 3 6-6.5"/></svg></span>
@@ -344,6 +335,17 @@ a.note .go { margin-left: auto; color: var(--accent); font-size: 18px; align-sel
           <b>청첩장과 예식 정보가 같아요</b>
           <span>날짜 · 시간 · 장소를 확인하고 눌러 주세요</span>
         </div>
+      </div>
+      <div class="travel-card show st" id="inviteDiffCard" style="animation-delay:.36s" onclick="F.toggleInviteDiff()">
+        <span class="tc-circle"><svg viewBox="0 0 14 14"><path d="M2.5 7.5l3 3 6-6.5"/></svg></span>
+        <div class="tc-body">
+          <b>예식 정보가 달라요</b>
+          <span>어디가 다른지 적어 주시면 확인하고 연락드릴게요</span>
+        </div>
+      </div>
+      <div id="inviteDiffBox" style="display:none">
+        <textarea class="area" id="inviteDiffInp" maxlength="300" placeholder="예) 예식 시간이 12시 30분으로 바뀌었어요" aria-label="예식 정보에서 다른 점"></textarea>
+        <a class="diff-btn" href="https://pf.kakao.com/_xdLaxjX" target="_blank" rel="noopener">급하시면 카카오톡으로도 알려 주세요 ›</a>
       </div>
     </section>
 
@@ -483,16 +485,6 @@ a.note .go { margin-left: auto; color: var(--accent); font-size: 18px; align-sel
   <button type="button" class="btn" id="ctaMain">다음</button>
 </div></div>
 
-<div class="sheet-dim" id="sheetDim" onclick="F.sheet(false)"></div>
-<div class="sheet" id="sheet">
-  <h3>예식 정보가 다른가요?</h3>
-  <p>LOTV 카카오톡으로 알려 주시면<br>바로 확인해서 고쳐 드릴게요.<br>설문은 이어서 작성하셔도 돼요.</p>
-  <div class="btns">
-    <button type="button" class="btn sub-btn" onclick="F.sheet(false)">닫기</button>
-    <a class="btn" href="https://pf.kakao.com/_xdLaxjX" target="_blank" rel="noopener">카카오톡으로 알리기</a>
-  </div>
-</div>
-
 <div class="busy" id="busy"><div class="dots"><i></i><i></i><i></i></div><p>저장하고 있어요</p></div>
 <div class="toast" id="toast"></div>
 
@@ -548,13 +540,14 @@ const st = {
   savedStep: '',
   editing: false,     // 확인 화면에서 한 항목만 고치러 간 경우
   vStep: 0, dirty: false,
-  a: { invite: '', inviteNone: false, inviteOk: false, face: '', specials: [], specialNote: '', reason: '', snap: '', snapSet: '', dvd: '', dvdSet: '', dress: '', hair: '', makeup: '', planner: '', arrive: '', review: '', insta: '', blog: '', engBride: '', engGroom: '', songGroomIn: '', songBrideIn: '', songGroomOut: '', songBrideOut: '', songOutSame: false }
+  a: { invite: '', inviteNone: false, inviteOk: false, inviteDiff: false, inviteDiffNote: '', face: '', specials: [], specialNote: '', reason: '', snap: '', snapSet: '', dvd: '', dvdSet: '', dress: '', hair: '', makeup: '', planner: '', arrive: '', arriveNone: false, review: '', insta: '', blog: '', engBride: '', engGroom: '', songGroomIn: '', songBrideIn: '', songGroomOut: '', songBrideOut: '', songOutSame: false }
 };
 
 /* ───────── 화면 전환 ───────── */
 function show(name, dir) {
   const i = ORDER.indexOf(name);
   const d = dir || (i >= st.idx ? 'r' : 'l');
+  if (name !== 'done') pushStep(Math.max(1, i - st.idx));
   st.idx = i;
   $('stateBox').style.display = 'none';
   document.querySelectorAll('.screen').forEach(s => {
@@ -598,7 +591,8 @@ const ENTER = {
     $('evAddr').textContent = v.address || '';
     $('evAddr').style.display = v.address ? '' : 'none';
     $('inviteInp').value = st.a.inviteNone ? '' : st.a.invite;
-    $('inviteOkCard').classList.toggle('on', !!st.a.inviteOk);
+    $('inviteDiffInp').value = st.a.inviteDiffNote;
+    paintInvite();
     refreshInvite();
   },
   eng() { $('engBrideInp').value = st.a.engBride; $('engGroomInp').value = st.a.engGroom; refreshEng(); },
@@ -652,37 +646,71 @@ const ENTER = {
   done() {}
 };
 
-function back() {
+function goBack() {
+  going = true;
+  try { stepBack(); } finally { going = false; }
+}
+function stepBack() {
   const name = ORDER[st.idx];
   if (st.editing) { st.editing = false; show('confirm', 'l'); return; }
   if (name === 'vendor' && st.vStep > 0) { st.vStep--; renderVendor(false, true); return; }
   if (st.idx > 0) show(ORDER[st.idx - 1], 'l');
 }
 
+/* ───────── 휴대폰 '뒤로' (2027.01) ─────────
+   화면을 넘길 때마다 방문 기록을 하나씩 쌓아, 휴대폰 뒤로를 눌러도 페이지를 나가지 않고 앞 화면으로 감 */
+let hist = (history.state && history.state.n) || 0, going = false;
+function pushStep(count) {
+  if (going) return;
+  for (let k = 0; k < (count || 1); k++) { try { history.pushState({ n: ++hist }, ''); } catch (e) { hist--; } }
+}
+if (!history.state || history.state.n == null) { try { history.replaceState({ n: 0 }, ''); } catch (e) {} }
+function back() { if (hist > 0) history.back(); else goBack(); }
+window.addEventListener('popstate', e => {
+  const n = (e.state && e.state.n) || 0, forward = n > hist;
+  hist = n;
+  if (forward) return;
+  if ($('busy').classList.contains('on')) { pushStep(); return; }   // 제출하는 중에는 그대로
+  if (['hello', 'done'].includes(ORDER[st.idx]) || $('stateBox').style.display !== 'none') { history.back(); return; }
+  goBack();
+});
+
 /* ───────── 1. 청첩장 ───────── */
 $('inviteInp').addEventListener('input', e => { st.a.invite = e.target.value.trim(); st.a.inviteNone = false; st.dirty = true; refreshInvite(); });
 $('inviteInp').addEventListener('focus', () => $('inviteField').classList.add('focus'));
 $('inviteInp').addEventListener('blur', () => $('inviteField').classList.remove('focus'));
 $('inviteInp').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.target.blur(); } });
+function paintInvite() {
+  $('inviteOkCard').classList.toggle('on', st.a.inviteOk && !st.a.inviteDiff);
+  $('inviteDiffCard').classList.toggle('on', !!st.a.inviteDiff);
+  $('inviteDiffBox').style.display = st.a.inviteDiff ? '' : 'none';
+}
 function toggleInviteOk() {
-  st.a.inviteOk = !st.a.inviteOk; st.dirty = true;
-  $('inviteOkCard').classList.toggle('on', st.a.inviteOk);
-  refreshInvite();
+  st.a.inviteOk = !(st.a.inviteOk && !st.a.inviteDiff); st.a.inviteDiff = false; st.dirty = true;
+  paintInvite(); refreshInvite();
   if (st.a.inviteOk && st.a.invite) pulse();
 }
-function needInviteOk() {
+function toggleInviteDiff() {
+  st.a.inviteDiff = !st.a.inviteDiff; st.a.inviteOk = false; st.dirty = true;
+  paintInvite(); refreshInvite();
+  if (st.a.inviteDiff) setTimeout(() => { $('inviteDiffInp').focus({ preventScroll: true }); $('inviteDiffBox').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+}
+$('inviteDiffInp').addEventListener('input', e => { st.a.inviteDiffNote = e.target.value; st.dirty = true; refreshInvite(); });
+function needInviteCheck() {
   const c = $('inviteOkCard');
   c.scrollIntoView({ behavior: 'smooth', block: 'center' });
   c.classList.add('shake'); setTimeout(() => c.classList.remove('shake'), 500);
-  toast('예식 정보가 같은지 먼저 체크해 주세요');
+  toast('예식 정보가 같은지, 다른지 골라 주세요');
 }
+function needDiffNote() { $('inviteDiffInp').focus(); toast('어디가 다른지 적어 주세요'); }
 function refreshInvite() {
+  const diff = st.a.inviteDiff, noted = st.a.inviteDiffNote.trim().length > 0, ready = diff ? noted : st.a.inviteOk;
   if (st.a.invite) {
-    cta(st.a.inviteOk ? nextLabel() : '예식 정보를 체크해 주세요', { onClick: () => st.a.inviteOk ? next('eng') : needInviteOk() });
+    cta(ready ? nextLabel() : diff ? '어디가 다른지 적어 주세요' : '예식 정보를 체크해 주세요', { onClick: () => ready ? next('eng') : diff ? needDiffNote() : needInviteCheck() });
   } else {
-    // 링크가 아직 없으면 '아직 없어요' → 예식 정보 체크가 안 됐으면 알려 줌
+    // 청첩장이 아직 없으면 예식 정보를 고르지 않아도 넘어갈 수 있음
     cta('링크를 넣어 주세요', { disabled: true, sub: '아직 없어요', onSub: () => {
-      if (!st.a.inviteOk) { needInviteOk(); return; }
+      if (diff && !noted) { needDiffNote(); return; }
       st.a.invite = ''; st.a.inviteNone = true; st.dirty = true; next('eng');
     } });
   }
@@ -849,19 +877,21 @@ function refreshVendor() {
   cta(label, { onClick: vendorNext });
 }
 function vendorNext() {
-  if (st.vStep < VENDOR.length - 1) { st.vStep++; autoSave(); renderVendor(false); return; }
+  if (st.vStep < VENDOR.length - 1) { st.vStep++; pushStep(); autoSave(); renderVendor(false); return; }
   document.activeElement && document.activeElement.blur();
   next('arrive');
 }
 
 /* ───────── 6. 도착 시간 ───────── */
-$('arriveInp').addEventListener('input', e => { st.a.arrive = e.target.value; st.dirty = true; refreshArrive(); });
-$('arriveInp').addEventListener('change', e => { st.a.arrive = e.target.value; st.dirty = true; refreshArrive(); if (st.a.arrive) pulse(); });
+$('arriveInp').addEventListener('input', e => { st.a.arrive = e.target.value; if (st.a.arrive) st.a.arriveNone = false; st.dirty = true; refreshArrive(); });
+$('arriveInp').addEventListener('change', e => { st.a.arrive = e.target.value; if (st.a.arrive) st.a.arriveNone = false; st.dirty = true; refreshArrive(); if (st.a.arrive) pulse(); });
 $('arriveInp').addEventListener('focus', () => $('arriveField').classList.add('focus'));
 $('arriveInp').addEventListener('blur', () => $('arriveField').classList.remove('focus'));
 function refreshArrive() {
   const ok = /^\d{2}:\d{2}/.test(st.a.arrive);
-  cta(ok ? nextLabel() : '도착 시간을 골라 주세요', { onClick: () => next('review'), disabled: !ok });
+  cta(ok ? nextLabel() : '도착 시간을 골라 주세요', { onClick: () => next('review'), disabled: !ok, sub: ok ? '' : '아직 정하지 않았어요', onSub: () => {
+    st.a.arrive = ''; st.a.arriveNone = true; st.dirty = true; next('review');
+  } });
 }
 
 /* ───────── 8. 인스타그램 ───────── */
@@ -885,6 +915,7 @@ function summaryRows() {
   const a = st.a;
   return [
     ['invite', '모바일 청첩장', a.inviteNone ? '아직 없어요' : a.invite],
+    ['invite', '예식 정보', a.inviteDiff ? '달라요' + (a.inviteDiffNote.trim() ? '\n' + a.inviteDiffNote.trim() : '') : a.inviteOk ? '같아요' : '아직 확인 전이에요'],
     ['eng', '신부님 영문 이름', a.engBride],
     ['eng', '신랑님 영문 이름', a.engGroom],
     ['face', '얼굴 방향', a.face === '상관없음' ? '상관없어요' : a.face ? a.face + ' 얼굴' : ''],
@@ -898,7 +929,7 @@ function summaryRows() {
     ['vendor', '드레스', a.dress || '없음'],
     ['vendor', '헤어 · 메이크업', [a.hair && '헤어 ' + a.hair, a.makeup && '메이크업 ' + a.makeup].filter(Boolean).join('\n') || '없음'],
     ['vendor', '플래너', a.planner || '없음'],
-    ['arrive', '홀 도착 시간', arriveText(a.arrive)],
+    ['arrive', '홀 도착 시간', arriveText(a.arrive) || (a.arriveNone ? '아직 미정이에요' : '')],
     ['review', '리뷰 이벤트', a.review],
     ['insta', '신부님 인스타', a.insta ? '@' + a.insta : '없음'],
     ['insta', '블로그', a.blog || '없음']
@@ -917,11 +948,11 @@ function payload(state) {
   const a = st.a, cut = (v, n) => String(v || '').slice(0, n);
   return {
     answers: {
-      invite: cut(a.invite, 500), inviteNone: !!a.inviteNone, inviteOk: !!a.inviteOk,
+      invite: cut(a.invite, 500), inviteNone: !!a.inviteNone, inviteOk: !!a.inviteOk && !a.inviteDiff, inviteDiff: !!a.inviteDiff, inviteDiffNote: a.inviteDiff ? cut(a.inviteDiffNote, 300) : '',
       face: cut(a.face, 20), specials: a.specials.slice(0, 12).map(x => cut(x, 30)), specialNote: cut(a.specialNote, 500),
       reason: cut(a.reason, 500), snap: cut(a.snap, 200), snapSet: cut(a.snapSet, 60), dvd: cut(a.dvd, 200), dvdSet: cut(a.dvdSet, 60),
       dress: cut(a.dress, 200), hair: cut(a.hair, 200), makeup: cut(a.makeup, 200), planner: cut(a.planner, 200),
-      arrive: cut(a.arrive, 5), review: cut(a.review, 20), insta: cut(a.insta, 60), blog: cut(a.blog, 300),
+      arrive: cut(a.arrive, 5), arriveNone: !!a.arriveNone && !a.arrive, review: cut(a.review, 20), insta: cut(a.insta, 60), blog: cut(a.blog, 300),
       eng: { bride: cut(a.engBride, 60), groom: cut(a.engGroom, 60) },
       music: { groomIn: cut(a.songGroomIn, 100), brideIn: cut(a.songBrideIn, 100), groomOut: cut(a.songGroomOut, 100), brideOut: a.songOutSame ? '' : cut(a.songBrideOut, 100), outSame: !!a.songOutSame }
     },
@@ -945,7 +976,11 @@ function mergeAnswers(from, mine, server) {
 }
 function save(state) {
   if (DEMO) return Promise.resolve();
-  const run = saving.then(() => saveOnce(state));
+  // 통신이 끊기면 30초 뒤 멈추고 알려 줌 (끝없이 기다리지 않게)
+  const run = saving.then(() => {
+    let stop;
+    return Promise.race([saveOnce(state), new Promise((_, no) => { stop = setTimeout(() => no(new Error('timeout')), 30000); })]).finally(() => clearTimeout(stop));
+  });
   saving = run.catch(() => {});
   return run;
 }
@@ -983,6 +1018,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 async function submit() {
   $('err').textContent = '';
+  if (!DEMO && navigator.onLine === false) { $('err').textContent = '인터넷 연결이 끊긴 것 같아요. 적으신 내용은 그대로 있으니, 연결을 확인하고 다시 눌러 주세요.'; return; }
   $('busy').classList.add('on');
   try {
     if (DEMO) await new Promise(r => setTimeout(r, 800));
@@ -1011,7 +1047,6 @@ function parseDT(t) {
   const h = m[4] != null ? +m[4] : null, mi = m[5] != null ? +m[5] : 0;
   return { y: +m[1], m: +m[2], d: +m[3], dow: DAYS[dt.getDay()], timeText: h != null ? timeText(h, mi) : '', h, mi, date: dt };
 }
-function sheet(on) { $('sheetDim').classList.toggle('on', on); $('sheet').classList.toggle('on', on); }
 let toastT = null;
 function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.add('on');
@@ -1056,7 +1091,7 @@ function applyAnswers(ans) {
   });
 }
 
-window.F = { back, sheet, toggleInviteOk, toggleOutSame, saveNow, edit };
+window.F = { back, toggleInviteOk, toggleInviteDiff,  toggleOutSame, saveNow, edit };
 
 /* ───────── 시작 ───────── */
 async function init() {
@@ -1065,7 +1100,7 @@ async function init() {
     document.body.insertAdjacentHTML('beforeend', '<div class="demo-badge">시험 화면 · 저장 안 됨</div>');
     st.view = DEMO_VIEW; st.names = { bride: '김로토', groom: '이브이' };
     if (params.get('arrive')) st.lotvArrive = params.get('arrive');
-    fillHello(); show('hello'); return;
+    fillHello(); going = true; show('hello'); going = false; return;
   }
   if (!/^[A-Za-z0-9]{20,64}$/.test(token)) { showState('링크가 올바르지 않아요.<br>LOTV에서 받은 링크를 다시 확인해 주세요.'); return; }
   try {
@@ -1100,7 +1135,7 @@ async function init() {
     if (!base) base = payload('draft').answers;
     fillHello();
     if (st.saved === 'done') { showDone(false); return; }
-    show('hello');
+    going = true; show('hello'); going = false;
   } catch (e) {
     console.error(e);
     showState('설문지를 불러오지 못했어요.<br>잠시 후 다시 열어 주세요.');
