@@ -1311,6 +1311,10 @@ body {
 /* 예약 불가 날 (개인 일정 등) — 검은색 */
 .cal-ev.block { background: #111; border-left-color: #111; color: #fff; }
 .cal-ev.block .ev-n { color: #fff; }
+/* 미확정(계약금 확인 전) — 점선 테두리로 확정과 구분 */
+.cal-ev.wait, .cal-cell.dup .cal-ev.wait { background: none; border: 1px dashed #b5a48a; opacity: .85; }
+.cal-ev.wait .ev-t { color: var(--ink-soft); }
+.cal-day-ev .wait-tag { font-size: 11px; border: 1px dashed #b5a48a; padding: 1px 6px; color: var(--ink-soft); }
 .cal-block {
   display: flex;
   align-items: center;
@@ -2021,6 +2025,7 @@ body {
     <div class="action-row" style="margin-top:16px;">
       <button class="btn-preview" onclick="saveDraft()">임시저장</button>
       <button class="btn-preview" onclick="loadDraft()">불러오기</button>
+      <button class="btn-preview" onclick="newContract()">새 계약서</button>
     </div>
     <div id="draftStatus" style="font-size:11px; color:var(--accent); margin-top:8px; letter-spacing:0.05em;"></div>
 
@@ -2074,7 +2079,7 @@ body {
         </div>
       </div>
       <div class="cal-grid" id="calGrid"></div>
-      <div class="cal-legend">계약완으로 체크된 예식만 표시됩니다 · 같은 날 2건 이상이면 빨간색으로 표시됩니다<br>검은색은 예약을 받지 않는 날입니다 · 날짜를 누르면 아래에서 입력할 수 있습니다</div>
+      <div class="cal-legend">계약완 예식과 미확정 예식(점선)이 표시됩니다 · 같은 날 2건 이상이면 빨간색으로 표시됩니다<br>검은색은 예약을 받지 않는 날입니다 · 날짜를 누르면 아래에서 입력할 수 있습니다</div>
       <div class="cal-day-list" id="calDayList"></div>
     </div>
   </div>
@@ -2278,6 +2283,7 @@ body {
 <script>
 /* ─── 상품 금액 자동 콤마 + 원 포맷 ─── */
 function formatPrice(el) {
+  if (/[만천백]/.test(el.value)) return;   // '35만원'처럼 한글로 적는 중 — 다 적고 나가면 350,000원으로 바꿈
   let v = el.value.replace(/[^0-9]/g, '');
   if (!v) {
     el.value = '';
@@ -2286,6 +2292,13 @@ function formatPrice(el) {
   v = v.replace(/^0+(?=\d)/, '');
   el.value = v.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '원';
 }
+
+document.getElementById('f_price').addEventListener('change', e => {
+  const p = cleanPrice(e.target.value);
+  if (p === null) { alert('금액을 읽을 수 없습니다: ' + e.target.value + '\n350,000원 또는 35만원처럼 적어 주세요.'); e.target.value = ''; }
+  else e.target.value = p;
+  updateTravel();
+});
 
 /* ─── 연락처 자동 하이픈 포맷 ─── */
 function formatPhoneNumber(el) {
@@ -2696,6 +2709,28 @@ function markFilled(id) {
 
 let lastConsent = '';
 
+/* 앞 고객의 주소·금액·상품·출장비·제휴·특약까지 모두 비움 (작성일은 그대로) */
+function resetForm() {
+  ['f_name', 'f_tel', 'f_date_picker', 'f_time_picker', 'f_venue', 'f_venue_addr', 'f_price', 'f_product', 'f_product_custom'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  splitVenueToFields();
+  document.querySelectorAll('.addon-check').forEach(c => { c.checked = false; });
+  setPartner('');
+  setTravel('');
+  document.getElementById('f_product').dispatchEvent(new Event('change'));   // 내용 · 특약 칸도 비움
+  updateDateTime();
+  setPreviewOk(false);
+}
+function newContract() {
+  if (['f_name', 'f_tel', 'f_venue', 'f_price'].some(id => document.getElementById(id).value.trim()) && !confirm('지금 적은 내용을 모두 비우고 새 계약서를 쓸까요?')) return;
+  clearQuickFill();
+  resetForm();
+  lastWarnedDate = '';
+  updateDupWarn();
+  document.getElementById('draftStatus').textContent = '새 계약서를 시작합니다.';
+}
+
 function applyQuickFill() {
   const raw = document.getElementById('q_raw').value;
   const box = document.getElementById('quickResult');
@@ -2709,9 +2744,7 @@ function applyQuickFill() {
   const r = parseReservation(raw);
 
   // 이전 고객 값이 남지 않도록 자동 입력 대상 칸은 먼저 비움
-  ['f_name', 'f_tel', 'f_date_picker', 'f_time_picker', 'f_venue'].forEach(id => {
-    document.getElementById(id).value = '';
-  });
+  resetForm();
 
   if (r.name)  { document.getElementById('f_name').value = r.name; markFilled('f_name'); }
   if (r.tel)   { document.getElementById('f_tel').value = r.tel;   markFilled('f_tel'); }
@@ -3214,6 +3247,7 @@ function loadDraft() {
       ? data.f_special : data.f_special.replace(oldStandard, () => newStandard);
   }
 
+  setPreviewOk(false);   // 불러온 내용은 미리보기를 다시 확인
   status.textContent = '임시저장 내용을 불러왔습니다.';
 }
 
@@ -3551,7 +3585,7 @@ async function downloadImage() {
 
   const dDate = document.getElementById('f_date_picker').value;
   if (!(await passBlocked(dDate))) return;
-  const dDup = (typeof doneOnDate === 'function') ? doneOnDate(dDate) : [];
+  const dDup = busyForForm(dDate);
   if (dDup.length) {
     const go = await askConfirm({ title: '예식 중복 확인', tone: 'red', msg: `${prettyDate(dDate)}\n\n${dupLines(dDup)}`, warn: DUP_MSG, ok: '확인 후 계속', cancel: '취소' });
     if (!go) return;
@@ -3825,7 +3859,27 @@ function todayStr() {
   const t = new Date();
   return `${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`;
 }
-function priceNum(v) { const n = String(v || '').replace(/[^\d]/g, ''); return n ? Number(n) : 0; }
+/* 금액 글자 → 숫자. '35만원' · '35만 5천원'처럼 한글로 적은 것도 읽음 (2027.01) */
+function koreanPrice(v) {
+  const t = String(v || '').replace(/[\s,]/g, '').replace(/원정?$/, '');
+  if (!/[만천백]/.test(t)) return null;
+  const m = t.match(/^(?:(\d+(?:\.\d+)?)만)?(?:(\d+)천)?(?:(\d+)백)?(\d+)?$/);
+  if (!m) return null;
+  return Math.round(Number(m[1] || 0) * 10000) + Number(m[2] || 0) * 1000 + Number(m[3] || 0) * 100 + Number(m[4] || 0);
+}
+function priceNum(v) {
+  const k = koreanPrice(v);
+  if (k !== null) return k;
+  const n = String(v || '').replace(/[^\d]/g, ''); return n ? Number(n) : 0;
+}
+/* 보관함에 적은 금액 확인: 읽을 수 있으면 '350,000원' 꼴로, 아니면 null */
+function cleanPrice(v) {
+  const t = String(v || '').trim();
+  if (!t) return '';
+  if (/^(무료|없음|협찬)$/.test(t)) return won(0);
+  if (koreanPrice(t) !== null) return won(koreanPrice(t));
+  return /^\d[\d,]*\s*원?$/.test(t) ? won(priceNum(t)) : null;
+}
 function won(n) { return n.toLocaleString('ko-KR') + '원'; }
 function sumPrice(list) { return list.filter(c => c.status !== 'fail').reduce((s, c) => s + priceNum(c.price), 0); }
 /* 계약금 기준: 25만원 이상은 10만원 / 0원은 없음 / 그 사이 금액은 전부 계약금
@@ -3837,6 +3891,15 @@ function depositOf(c) {
   return price;
 }
 function balanceOf(c) { return Math.max(priceNum(c.price) - depositOf(c), 0); }
+/* 실제로 받은 잔금 · 아직 남은 잔금 — 받은 뒤 금액이 오르면 차액은 미수 (2027.01)
+   받은 금액을 따로 적지 않은 예전 계약은 잔금 전부를 받은 것으로 봄 */
+function paidOf(c) {
+  if (!c.balancePaid) return 0;
+  return c.balancePaidAmount == null ? balanceOf(c) : Math.min(Number(c.balancePaidAmount) || 0, balanceOf(c));
+}
+function leftOf(c) { return balanceOf(c) - paidOf(c); }
+/* 예전 '잔금 받음' 계약의 금액을 바꾸기 전에, 그때까지 받은 금액을 적어 둠 */
+function keepPaid(c, data) { if (c.balancePaid && c.balancePaidAmount == null) data.balancePaidAmount = balanceOf(c); }
 function sumDeposit(list) { return list.filter(c => c.status !== 'fail').reduce((s, c) => s + depositOf(c), 0); }
 function sumBalance(list) { return list.filter(c => c.status !== 'fail').reduce((s, c) => s + balanceOf(c), 0); }
 /* 잔금 정산일 — 계약마다 기준이 다름
@@ -3872,7 +3935,7 @@ function payDueList() {
   // 예식이 30일 넘게 지난 건은 알림에서 뺌 (보관함 '잔금 미수'에서는 계속 보임)
   const old = new Date(); old.setDate(old.getDate() - 30);
   const oldStr = `${old.getFullYear()}-${pad2(old.getMonth() + 1)}-${pad2(old.getDate())}`;
-  return contracts.filter(c => c.status === 'done' && balanceOf(c) > 0 && !c.balancePaid && c.date && noticeDateOf(c.date, ruleOf(c)) <= today && c.date >= oldStr)
+  return contracts.filter(c => c.status === 'done' && leftOf(c) > 0 && c.date && noticeDateOf(c.date, ruleOf(c)) <= today && c.date >= oldStr)
     .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
 }
 /* 다음 7일 안에 안내일이 오는 예식 */
@@ -3880,18 +3943,18 @@ function paySoonList() {
   const today = todayStr();
   const t = new Date(); t.setDate(t.getDate() + 7);
   const lim = `${t.getFullYear()}-${pad2(t.getMonth() + 1)}-${pad2(t.getDate())}`;
-  return contracts.filter(c => c.status === 'done' && balanceOf(c) > 0 && !c.balancePaid && c.date && noticeDateOf(c.date, ruleOf(c)) > today && noticeDateOf(c.date, ruleOf(c)) <= lim)
+  return contracts.filter(c => c.status === 'done' && leftOf(c) > 0 && c.date && noticeDateOf(c.date, ruleOf(c)) > today && noticeDateOf(c.date, ruleOf(c)) <= lim)
     .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
 }
 function payLine(c) {
   const late = c.date < todayStr() ? ' · 예식 지남' : '';
-  return `${shortDate(c.date)} ${c.time || ''}  ${c.name || ''}  ·  잔금 ${won(balanceOf(c))}  ·  안내일 ${shortDate(noticeDateOf(c.date, ruleOf(c)))} (${payRuleText(c)})${late}`;
+  return `${shortDate(c.date)} ${c.time || ''}  ${c.name || ''}  ·  잔금 ${won(leftOf(c))}  ·  안내일 ${shortDate(noticeDateOf(c.date, ruleOf(c)))} (${payRuleText(c)})${late}`;
 }
 function renderPayAlert() {
   const due = payDueList(), soon = paySoonList();
   // 아직 미확정(계약금 확인 전)인데 안내일이 이미 지난 예식 — 계약완 누르면 바로 잔금 알림
   const today = todayStr();
-  const waitDue = contracts.filter(c => (c.status || 'pending') === 'pending' && c.date && c.date >= today && balanceOf(c) > 0 && !c.balancePaid && noticeDateOf(c.date, ruleOf(c)) <= today);
+  const waitDue = contracts.filter(c => (c.status || 'pending') === 'pending' && c.date && c.date >= today && leftOf(c) > 0 && noticeDateOf(c.date, ruleOf(c)) <= today);
   const cnt = document.getElementById('payCnt');
   if (cnt) { cnt.style.display = due.length ? 'inline' : 'none'; cnt.textContent = '잔금 ' + due.length; }
   const box = document.getElementById('payAlert');
@@ -3899,7 +3962,7 @@ function renderPayAlert() {
   if (!due.length && !soon.length && !waitDue.length) { box.style.display = 'none'; return; }
   let html = '';
   if (due.length) {
-    html += `<div class="pa-title">💰 잔금 안내·확인할 예식 ${due.length}건 · ${won(due.reduce((s, c) => s + balanceOf(c), 0))}</div>`;
+    html += `<div class="pa-title">💰 잔금 안내·확인할 예식 ${due.length}건 · ${won(due.reduce((s, c) => s + leftOf(c), 0))}</div>`;
     html += due.map(c => `<div class="pa-row">${escHtml(payLine(c))}</div>`).join('');
   }
   if (soon.length) {
@@ -3941,14 +4004,14 @@ function maybePayPopup() {
   askConfirm({
     title: first ? `잔금 안내할 예식 ${list.length}건` : `잔금 안내일이 이미 지난 예식 ${list.length}건`,
     tone: '', ok: list.length === 1 ? '안내 문구 복사' : '보관함에서 보기', cancel: '닫기',
-    msg: list.map(payLine).join('\n') + `\n\n합계 ${won(list.reduce((s, c) => s + balanceOf(c), 0))}` +
+    msg: list.map(payLine).join('\n') + `\n\n합계 ${won(list.reduce((s, c) => s + leftOf(c), 0))}` +
       (list.length === 1 ? '\n\n[안내 문구 복사]를 누르면 카카오톡에 붙여넣을 잔금 안내 문구가 복사됩니다.' : '')
   }).then(async go => {
     payPopupOpen = false;
     if (!go) return;
     if (list.length === 1) {
       await copyText(payMsgOf(list[0]));
-      toast(`잔금 안내 문구를 복사했습니다 · ${list[0].name || ''} 잔금 ${won(balanceOf(list[0]))}`);
+      toast(`잔금 안내 문구를 복사했습니다 · ${list[0].name || ''} 잔금 ${won(leftOf(list[0]))}`);
     } else showView('archive');
   });
 }
@@ -3964,7 +4027,7 @@ function payMsgOf(c) {
 ${when} 잔금 및 현금영수증 발행 관련하여 안내드리고자 연락드립니다.
 
 [잔금 입금 안내]
-잔금 ${balanceOf(c).toLocaleString('ko-KR')}원
+잔금 ${leftOf(c).toLocaleString('ko-KR')}원
 
 ${PAY_ACCOUNT}
 
@@ -3974,9 +4037,9 @@ ${PAY_ACCOUNT}
 }
 
 /* 잔금 미수: 계약불이 아니고 잔금이 남았는데 받음 체크가 안 된 건 */
-function isUnpaid(c) { return c.status !== 'fail' && balanceOf(c) > 0 && !c.balancePaid; }
-function sumPaid(list) { return list.filter(c => c.status !== 'fail' && c.balancePaid).reduce((s, c) => s + balanceOf(c), 0); }
-function sumUnpaid(list) { return list.filter(isUnpaid).reduce((s, c) => s + balanceOf(c), 0); }
+function isUnpaid(c) { return c.status !== 'fail' && leftOf(c) > 0; }
+function sumPaid(list) { return list.filter(c => c.status !== 'fail' && c.balancePaid).reduce((s, c) => s + paidOf(c), 0); }
+function sumUnpaid(list) { return list.filter(isUnpaid).reduce((s, c) => s + leftOf(c), 0); }
 /* 월 아코디언·상단 요약 금액 줄: '잔금 받음'을 누르면 남은 잔금이 바로 줄어듦 */
 function moneyLine(list) {
   const left = sumUnpaid(list);
@@ -4024,8 +4087,20 @@ function doneOnDate(date, exceptId) {
   if (!date) return [];
   return contracts.filter(c => c.status === 'done' && c.date === date && c.id !== exceptId);
 }
+/* 같은 날 잡힌 예식 — 계약완과 아직 미확정인 것 모두 (계약불만 뺌) (2027.01) */
+function busyOnDate(date, exceptId) {
+  if (!date) return [];
+  return contracts.filter(c => c.status !== 'fail' && c.date === date && c.id !== exceptId);
+}
+/* 작성 화면에서: 지금 쓰는 계약과 같은 계약(다시 만드는 경우)은 뺌 */
+function busyForForm(date) {
+  const g = id => document.getElementById(id).value.trim();
+  const same = g('f_name') || g('f_tel') ? findSameContract({ name: g('f_name'), tel: g('f_tel'), date, venue: g('f_venue') }) : null;
+  return busyOnDate(date, same ? same.id : undefined);
+}
+const waitTag = c => (c.status || 'pending') === 'pending' ? '[미확정] ' : '';
 function dupLines(list) {
-  return list.map(c => `· ${c.time || '시간 미입력'}  ${c.name || ''}${c.venue ? '  ' + c.venue : ''}`).join('\n');
+  return list.map(c => `· ${waitTag(c)}${c.time || '시간 미입력'}  ${c.name || ''}${c.venue ? '  ' + c.venue : ''}`).join('\n');
 }
 
 /* ─── 예약 불가 날 (개인 일정 등) ───
@@ -4059,7 +4134,7 @@ function updateDupWarn(fromPicker) {
   const el = document.getElementById('dupWarn');
   if (!el) return;
   const date = document.getElementById('f_date_picker').value;
-  const list = doneOnDate(date);
+  const list = busyForForm(date);
   const blocked = isBlocked(date);
   if (list.length || blocked) {
     el.innerHTML = '';
@@ -4071,7 +4146,7 @@ function updateDupWarn(fromPicker) {
     if (list.length) el.appendChild(document.createTextNode(DUP_MSG));
     list.forEach(c => {
       const d = document.createElement('div');
-      d.textContent = `· ${c.time || '시간 미입력'}  ${c.name || ''}${c.venue ? '  ' + c.venue : ''}`;
+      d.textContent = `· ${waitTag(c)}${c.time || '시간 미입력'}  ${c.name || ''}${c.venue ? '  ' + c.venue : ''}`;
       el.appendChild(d);
     });
     el.classList.add('show');
@@ -4079,7 +4154,7 @@ function updateDupWarn(fromPicker) {
       lastWarnedDate = date;
       askConfirm({
         title: blocked ? '예약 불가 날' : '예식 중복 확인', tone: 'red',
-        msg: [prettyDate(date), blocked ? '· ' + blockedText(date) : '', list.length ? (blocked ? '같은 날 확정된 예식\n' : '') + dupLines(list) : ''].filter(Boolean).join('\n\n'),
+        msg: [prettyDate(date), blocked ? '· ' + blockedText(date) : '', list.length ? (blocked ? '같은 날 예식\n' : '') + dupLines(list) : ''].filter(Boolean).join('\n\n'),
         warn: blocked ? BLOCK_MSG : DUP_MSG, ok: '확인했습니다', cancel: '닫기'
       });
     }
@@ -4131,6 +4206,52 @@ async function saveContractDoc(fields, imageData, existingId) {
   return ref.id;
 }
 
+/* (2027.01) 동의 대기 계약을 고치면 고객 링크의 내용도 한 번에 같이 바꿈
+   makeView(지금 링크 내용) → 새 내용. 그 사이 고객이 서명했으면 아무것도 바꾸지 않고 'agreed' */
+const SIGNED_NOW_MSG = '그 사이 고객이 동의·서명했습니다. 서명한 계약서를 지키기 위해 저장하지 않았습니다.\n보관함에서 확인해 주세요.';
+async function saveWithLink(c, data, makeView) {
+  const sRef = db.collection('signRequests').doc(c.signToken), cRef = db.collection('contracts').doc(c.id);
+  const ts = firebase.firestore.FieldValue.serverTimestamp();
+  return db.runTransaction(async tx => {
+    const snap = await tx.get(sRef);
+    if (snap.exists && snap.data().agreed) return 'agreed';
+    if (snap.exists) {
+      const up = { view: makeView(snap.data().view || {}) };
+      const date = data.date || c.date;
+      if (date) {
+        const exp = new Date(date + 'T00:00:00+09:00');
+        exp.setDate(exp.getDate() + 31);
+        up.expireAt = firebase.firestore.Timestamp.fromDate(exp);
+      }
+      tx.update(sRef, up);
+    }
+    tx.set(cRef, Object.assign({}, data, { updatedAt: ts }), { merge: true });
+    return snap.exists ? 'linked' : 'nolink';
+  });
+}
+/* 보관함에서 고친 칸만 고객 링크 내용에 옮김 */
+const LINK_KEYS = ['name', 'tel', 'date', 'time', 'venue', 'price', 'deposit', 'contractDate'];
+function patchedView(view, c, data) {
+  const m = Object.assign({}, c, data), v = Object.assign({}, view);
+  const ch = k => k in data && String(data[k] || '') !== String(c[k] || '');
+  if (ch('name')) v.name = m.name;
+  if (ch('tel')) v.tel = m.tel;
+  if (ch('date') || ch('time')) v.dateText = m.date ? `${m.date.replace(/-/g, '.')} (${dowOf(m.date)})${m.time ? ' ' + m.time : ''}` : '';
+  if (ch('venue')) { v.venue = m.venue; v.address = m.address || ''; }
+  if (ch('contractDate')) v.contractDateText = m.contractDate ? `20${m.contractDate}` : '';
+  if (ch('price')) {
+    v.price = m.price;
+    v.productPrice = m.productPrice;
+    const add = (v.addons || []).reduce((n, a) => n + priceNum(a.price), 0);
+    if (add) v.basePrice = won(priceNum(m.productPrice) - add);
+  }
+  if (ch('price') || ch('deposit')) {
+    const dep = depositOf(m), bal = balanceOf(m);
+    v.pay = !priceNum(m.price) ? '없음' : !bal ? `계약금 ${won(dep)} (전액)` : `계약금 ${won(dep)} / 잔금 ${won(bal)} (잔금은 본식 30일 전 정산)`;
+  }
+  return v;
+}
+
 /* 계약서 이미지 다운로드할 때 보관함에 자동 저장 */
 async function saveFromForm(canvas) {
   if (!FB_READY) return;
@@ -4151,9 +4272,27 @@ async function saveFromForm(canvas) {
     source: 'form'
   };
   const same = findSameContract(fields);
+  // (2027.01) 고객이 서명한 계약서는 덮지 않음 — 파일만 내려받음
+  if (same && same.signState === 'agreed') {
+    alert('이미 고객이 동의·서명한 계약서라 보관함은 그대로 두었습니다.\n이미지 파일만 내려받았습니다.\n\n내용을 바꾸려면 [고객 동의 링크 만들기]로 다시 동의를 받아 주세요.');
+    return;
+  }
+  if (same) {
+    const ok = await askConfirm({ title: '보관함에 같은 계약서가 있습니다', tone: 'red', ok: '덮어쓰기', cancel: '파일만 받기',
+      msg: `${prettyDate(same.date)} ${same.time || ''}\n${same.name || ''}${same.venue ? ' · ' + same.venue : ''}${same.price ? '\n기존 금액 ' + same.price : ''}\n→ 새 금액 ${fields.price}`,
+      warn: '보관함의 기존 계약서를 지금 내용으로 바꿉니다.' + (same.signToken ? ' 고객에게 보낸 동의 링크의 내용도 함께 바뀝니다.' : '') });
+    if (!ok) return;
+    keepPaid(same, fields);
+  }
   try {
     const img = compressCanvas(canvas, 1240);
+    if (same && same.signToken) {
+      const v = contractView();
+      const st = await saveWithLink(same, fields, () => v);
+      if (st === 'agreed') { alert(SIGNED_NOW_MSG); return; }
+    }
     await saveContractDoc(fields, img, same ? same.id : null);
+    if (same) delete thumbCache[same.id];
     toast(same ? '보관함의 같은 계약서를 새 내용으로 바꿨습니다' : '보관함에 저장했습니다');
   } catch (e) {
     console.error(e);
@@ -4267,7 +4406,7 @@ async function createSignLink() {
 
   const dDate = g('f_date_picker');
   if (!(await passBlocked(dDate))) return;
-  const dDup = doneOnDate(dDate);
+  const dDup = busyForForm(dDate);
   if (dDup.length) {
     const go = await askConfirm({ title: '예식 중복 확인', tone: 'red', msg: `${prettyDate(dDate)}\n\n${dupLines(dDup)}`, warn: DUP_MSG, ok: '확인 후 계속', cancel: '취소' });
     if (!go) return;
@@ -4318,7 +4457,7 @@ async function createSignLink() {
     const ref = same ? db.collection('contracts').doc(same.id) : db.collection('contracts').doc();
     const data = Object.assign({}, fields, { signToken: token, signState: 'waiting', updatedAt: ts });
     if (!same) { data.createdAt = ts; data.payRule = PAY_RULE_NEW; data.status = 'pending'; data.hasImage = false; }
-    else { data.agreedAt = del; data.agreeName = del; }
+    else { data.agreedAt = del; data.agreeName = del; keepPaid(same, data); }
 
     // 보관함 계약서 이미지도 새 내용으로 바로 교체
     let img = '';
@@ -4343,6 +4482,7 @@ async function createSignLink() {
     await ref.set(data, { merge: true });
 
     if (overlay) overlay.classList.remove('show');
+    setPreviewOk(false);   // 다음 계약서는 미리보기부터 다시
     openLinkBox(v.name, signUrlOf(token), true, isOverwrite);
     if (same && !isOverwrite) toast('보관함의 같은 계약서를 새 내용으로 바꿨습니다');
   } catch (e) {
@@ -4584,8 +4724,9 @@ async function syncSigned(token, r) {
       await db.collection('signRequests').doc(token).set({ synced: true, syncSkipped: true }, { merge: true });
       return;
     }
-    if (r.image) {
-      await db.collection('contractImages').doc(ref.id).set({ data: r.image, updatedAt: ts });
+    const signedImg = safeImg(r.image);   // 그림이 아닌 자료는 보관함에 넣지 않음
+    if (signedImg) {
+      await db.collection('contractImages').doc(ref.id).set({ data: signedImg, updatedAt: ts });
       delete thumbCache[ref.id];
     }
     const cust = r.checks && !Array.isArray(r.checks) && r.checks.bride ? r.checks : null;
@@ -4593,7 +4734,7 @@ async function syncSigned(token, r) {
       signState: 'agreed',
       agreedAt: r.agreedAt || ts,
       agreeName: r.agreeName || '',
-      hasImage: !!r.image || !!snap.data().hasImage,
+      hasImage: !!signedImg || !!snap.data().hasImage,
       updatedAt: ts
     };
     if (cust) {
@@ -4681,7 +4822,7 @@ function renderArchive() {
   list.forEach(c => cnt[c.status || 'pending']++);
   const rvYes = list.filter(c => reviewOf(c).v === 'yes').length;
   const unpaid = list.filter(isUnpaid);
-  const unpaidSum = unpaid.reduce((s, c) => s + balanceOf(c), 0);
+  const unpaidSum = unpaid.reduce((s, c) => s + leftOf(c), 0);
   const head = q ? `검색 결과 ${list.length}건` : `${archiveMonth.slice(0, 4)}년 ${Number(archiveMonth.slice(5))}월 ${list.length}건`;
   document.getElementById('archiveCount').innerHTML = list.length
     ? `${head} · ${moneyLine(list)}  |  계약완 ${cnt.done} · 미확정 ${cnt.pending}  |  잔금 미수 ${unpaid.length}건 ${won(unpaidSum)}  |  리뷰 참 ${rvYes}`
@@ -4736,8 +4877,8 @@ function itemHtml(c) {
       ${c.crossCheck === 'ok' ? '<span class="sign-mark good">정보 일치</span>' : c.crossCheck === 'mismatch' ? '<span class="sign-mark bad">정보 다름</span>' : ''}
       ${surveyMark(c)}
       ${c.memo ? '<span class="c-memo-mark" title="' + escHtml(c.memo) + '">메모</span>' : ''}
-      ${balanceOf(c) > 0 && !c.balancePaid ? `<button type="button" class="pay-msg-btn" data-act="payMsg">잔금 안내</button>` : ''}
-      ${balanceOf(c) > 0 ? `<button type="button" class="pay-btn${c.balancePaid ? ' on' : ''}" data-act="paid">${c.balancePaid ? '잔금 받음' : '잔금 미수'}</button>` : ''}
+      ${leftOf(c) > 0 ? `<button type="button" class="pay-msg-btn" data-act="payMsg">잔금 안내</button>` : ''}
+      ${balanceOf(c) > 0 ? `<button type="button" class="pay-btn${leftOf(c) ? '' : ' on'}" data-act="paid">${!leftOf(c) ? '잔금 받음' : paidOf(c) ? '차액 미수' : '잔금 미수'}</button>` : ''}
       ${(() => { const rv = reviewOf(c); const sv = rv.from === 'survey' ? ' sv' : ''; return `<div class="rv-btns">
         ${rv.v === 'maybe' ? '<span class="rv-maybe" title="설문 답">리뷰 고민 중</span>' : ''}
         <button type="button" class="rv-btn yes${rv.v === 'yes' ? ' on' + sv : ''}" data-act="rvyes" title="${rv.from === 'survey' ? '설문에서 고객이 고른 답' : ''}">리뷰 참</button>
@@ -4760,7 +4901,7 @@ function itemHtml(c) {
         ${f('price', '금액', 'text')}
         ${c.travelZone ? `<div class="c-field"><label>출장비</label><input type="text" value="${escHtml(c.travelZone + ' ' + (c.travelFee ? won(Number(c.travelFee)) : '없음') + ' (금액에 포함)')}" disabled style="color:var(--ink-soft)"></div>` : ''}
         <div class="c-field"><label>계약금</label><input type="text" data-k="deposit" value="${escHtml(c.deposit != null && String(c.deposit) !== '' ? c.deposit : '')}" placeholder="${escHtml(won(depositOf(c)))} (기준 자동)"></div>
-        <div class="c-field"><label>잔금</label><input type="text" value="${escHtml(won(balanceOf(c)) + (balanceOf(c) > 0 ? (c.balancePaid ? ' (받음)' : ' (미수) · 안내일 ' + shortDate(noticeDateOf(c.date, ruleOf(c))) + ' · ' + payRuleText(c)) : ''))}" disabled style="color:var(--ink-soft)"></div>
+        <div class="c-field"><label>잔금</label><input type="text" value="${escHtml(won(balanceOf(c)) + (balanceOf(c) > 0 ? (!leftOf(c) ? ' (받음)' : (paidOf(c) ? ` (받음 ${won(paidOf(c))} · 차액 미수 ${won(leftOf(c))})` : ' (미수)') + ' · 안내일 ' + shortDate(noticeDateOf(c.date, ruleOf(c))) + ' · ' + payRuleText(c)) : ''))}" disabled style="color:var(--ink-soft)"></div>
         ${f('tel', '연락처', 'text')}
         ${c.bride ? `<div class="c-field"><label>신부</label><input type="text" value="${escHtml([c.bride.name, c.bride.tel].filter(Boolean).join(' / '))}" disabled></div>` : ''}
         ${c.groom ? `<div class="c-field"><label>신랑</label><input type="text" value="${escHtml([c.groom.name, c.groom.tel].filter(Boolean).join(' / '))}" disabled></div>` : ''}
@@ -4781,6 +4922,8 @@ function itemHtml(c) {
   </div>`;
 }
 
+/* (2027.01) 계약서 이미지는 고객 링크에서 들어온 글자라, 진짜 그림 자료일 때만 화면에 씀 */
+function safeImg(v) { return typeof v === 'string' && /^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+\/]+=*$/.test(v) ? v : ''; }
 const thumbCache = {};
 async function loadThumb(id) {
   const el = document.querySelector(`.c-item[data-id="${id}"] .c-thumb`);
@@ -4789,9 +4932,9 @@ async function loadThumb(id) {
   try {
     if (!thumbCache[id]) {
       const snap = await db.collection('contractImages').doc(id).get();
-      thumbCache[id] = snap.exists ? snap.data().data : '';
+      thumbCache[id] = snap.exists ? safeImg(snap.data().data) : '';
     }
-    if (thumbCache[id]) el.innerHTML = `<img src="${thumbCache[id]}" alt="계약서">`;
+    if (thumbCache[id]) { const im = document.createElement('img'); im.alt = '계약서'; im.src = thumbCache[id]; el.replaceChildren(im); }
     else el.textContent = '이미지 없음';
   } catch (e) {
     el.textContent = '불러오기 실패';
@@ -4837,7 +4980,7 @@ document.getElementById('archiveList').addEventListener('click', async e => {
     try {
       if (!thumbCache[id]) {
         const snap = await db.collection('contractImages').doc(id).get();
-        thumbCache[id] = snap.exists ? snap.data().data : '';
+        thumbCache[id] = snap.exists ? safeImg(snap.data().data) : '';
       }
       if (thumbCache[id]) openViewer(thumbCache[id], `${codeOf(c.date)} ${c.name || ''}.jpg`);
       else toast('계약서 이미지가 없습니다');
@@ -4902,22 +5045,58 @@ document.getElementById('archiveList').addEventListener('click', async e => {
     const data = {};
     item.querySelectorAll('.c-field input[data-k], .c-field textarea[data-k], .c-field select[data-k]').forEach(inp => data[inp.dataset.k] = inp.value.trim());
     if ('lotvArrive' in data) data.arriveBefore = '';   // 도착 시간은 시각으로 직접 지정 (예전 '몇 분 전' 방식은 비움)
-    if (c.status === 'done' && data.date && data.date !== c.date) {
+    if (c.status !== 'fail' && data.date && data.date !== c.date) {
       if (!(await passBlocked(data.date, '그래도 저장'))) return;
-      const dup = doneOnDate(data.date, c.id);
+      const dup = busyOnDate(data.date, c.id);
       if (dup.length) {
         const ok = await askConfirm({ title: '예식 중복 확인', tone: 'red', msg: `${prettyDate(data.date)}\n\n${dupLines(dup)}`, warn: DUP_MSG, ok: '그래도 저장', cancel: '취소' });
         if (!ok) return;
       }
     }
+    // 금액 · 계약금: 바꾼 것만 확인해서 '350,000원' 꼴로 맞춤
+    for (const [k, label] of [['price', '금액'], ['deposit', '계약금']]) {
+      if (!(k in data) || data[k] === String(c[k] == null ? '' : c[k])) continue;
+      const p = cleanPrice(data[k]);
+      if (p === null) { alert(`${label}을 읽을 수 없습니다: ${data[k]}\n350,000원 또는 35만원처럼 적어 주세요.`); return; }
+      data[k] = p;
+    }
+    const changed = k => k in data && String(data[k] || '') !== String(c[k] == null ? '' : c[k]);
+    if (changed('price') || changed('deposit')) {
+      const np = priceNum(data.price), nd = priceNum(data.deposit);
+      if (data.deposit && nd > np) { alert(`계약금(${won(nd)})이 금액(${won(np)})보다 큽니다. 확인해 주세요.`); return; }
+      keepPaid(c, data);
+    }
+    if (changed('price') && (c.productPrice || c.travelFee)) data.productPrice = won(Math.max(priceNum(data.price) - Number(c.travelFee || 0), 0));
+    if (changed('venue')) {   // 식장이 바뀌면 옛 주소를 남기지 않음
+      const hit = allVenues().find(v => v.address && compact(v.name) === compact(splitVenueInput(data.venue).main));
+      data.address = hit ? hit.address : '';
+    }
+    const waiting = c.signToken && c.signState === 'waiting';
+    if (waiting && changed('product')) {
+      alert('고객이 아직 동의하지 않은 계약의 상품은 내용(구성)도 함께 바뀌어야 합니다.\n계약서 작성 화면에서 상품을 고른 뒤 링크를 다시 만들어 주세요. 링크 주소는 그대로입니다.');
+      return;
+    }
+    const toLink = waiting && LINK_KEYS.some(changed);
+    if (toLink) {
+      const names = { name: '성함', tel: '연락처', date: '예식일', time: '시간', venue: '장소', price: '금액', deposit: '계약금', contractDate: '작성일' };
+      const ok = await askConfirm({ title: '고객 링크도 함께 바꿀까요?', ok: '함께 바꾸기', cancel: '취소',
+        msg: LINK_KEYS.filter(changed).map(k => `${names[k]}: ${c[k] || '(없음)'} → ${data[k] || '(없음)'}`).join('\n') + (changed('venue') ? `\n주소: ${data.address || '(모름 — 링크에 주소가 나오지 않습니다)'}` : ''),
+        warn: '고객이 아직 동의하지 않은 계약입니다. 보낸 링크의 내용도 새 내용으로 바뀝니다. 링크 주소는 그대로입니다.' });
+      if (!ok) return;
+    }
     try {
-      await db.collection('contracts').doc(id).set(Object.assign(data, { updatedAt: firebase.firestore.FieldValue.serverTimestamp() }), { merge: true });
+      if (toLink) {
+        if (changed('name')) data.checkName = data.name;
+        if (changed('tel')) data.checkTel = data.tel;
+        const r = await saveWithLink(c, data, v => patchedView(v, c, data));
+        if (r === 'agreed') { alert(SIGNED_NOW_MSG); return; }
+      } else await db.collection('contracts').doc(id).set(Object.assign(data, { updatedAt: firebase.firestore.FieldValue.serverTimestamp() }), { merge: true });
       // 설문에 보이는 로토브 도착 시간 · 예식 정보도 같이 맞춤 (이미 설문 열쇠가 있거나 도착 시간을 정한 경우)
       const merged = Object.assign({}, c, data);
       if (merged.status !== 'fail' && (merged.lotvArrive || merged.arriveBefore || c.arriveBefore || c.lotvArrive || merged.surveyToken || merged.signToken)) {
         try { await ensureSurveyToken(merged); } catch (e2) { console.warn('설문 정보 맞추기 실패', e2); }
       }
-      toast('수정했습니다');
+      toast(toLink ? '수정했습니다 · 고객 링크도 새 내용으로 바꿨습니다' : '수정했습니다');
     } catch (err) { alert('저장 실패: ' + err.message); }
   } else if (act === 'delete') {
     const ok = await askConfirm({
@@ -4938,19 +5117,20 @@ document.getElementById('archiveList').addEventListener('click', async e => {
     } catch (err) { alert('삭제 실패: ' + err.message); }
   } else if (act === 'payMsg') {
     await copyText(payMsgOf(c));
-    toast(`잔금 안내 문구를 복사했습니다 · ${c.name || ''} 잔금 ${won(balanceOf(c))} (${isNewPayRule(c) ? '한 달 전' : '1주 전'} 문구)`);
+    toast(`잔금 안내 문구를 복사했습니다 · ${c.name || ''} 잔금 ${won(leftOf(c))} (${isNewPayRule(c) ? '한 달 전' : '1주 전'} 문구)`);
   } else if (act === 'paid') {
-    const next = !c.balancePaid;
+    const next = leftOf(c) > 0;   // 차액이 남았으면 '받음'으로
     const ok = await askConfirm({
       title: next ? '잔금 받음으로 바꿀까요?' : '잔금 미수로 되돌릴까요?',
       tone: next ? 'green' : '',
       ok: next ? '잔금 받음' : '되돌리기',
-      msg: `${prettyDate(c.date)} ${c.time || ''}\n${c.name || ''}${c.venue ? ' · ' + c.venue : ''}\n잔금 ${won(balanceOf(c))}`
+      msg: `${prettyDate(c.date)} ${c.time || ''}\n${c.name || ''}${c.venue ? ' · ' + c.venue : ''}\n잔금 ${won(balanceOf(c))}${next && paidOf(c) ? `\n이미 받은 금액 ${won(paidOf(c))} · 이번에 받은 차액 ${won(leftOf(c))}` : ''}`
     });
     if (!ok) return;
     try {
       await db.collection('contracts').doc(id).set({
         balancePaid: next,
+        balancePaidAmount: next ? balanceOf(c) : null,
         balancePaidAt: next ? firebase.firestore.FieldValue.serverTimestamp() : null
       }, { merge: true });
       toast(next ? '잔금 받음으로 표시했습니다' : '잔금 미수로 되돌렸습니다');
@@ -4963,7 +5143,7 @@ document.getElementById('archiveList').addEventListener('click', async e => {
     if (!ok) return;
     try {
       const snap = await db.collection('contractImages').doc(id).get();
-      const img = snap.exists ? snap.data().data : '';
+      const img = snap.exists ? safeImg(snap.data().data) : '';
       if (!img) { alert('보관함에 계약서 이미지가 없습니다.'); return; }
       await db.collection('signRequests').doc(c.signToken).set({ image: img }, { merge: true });
       toast('고객 링크의 계약서를 바꿨습니다');
@@ -5005,10 +5185,10 @@ async function changeStatus(c, target) {
   const head = `${prettyDate(c.date)} ${c.time || ''}\n${c.name || ''}${c.venue ? ' · ' + c.venue : ''}`;
   let opt;
   if (next === 'done') {
-    const dup = doneOnDate(c.date, c.id);
+    const dup = busyOnDate(c.date, c.id);
     opt = {
       title: '계약완으로 바꿀까요?', tone: 'green', ok: '계약완 처리',
-      msg: `${head}\n\n계약완으로 바꾸면 이 예식이 달력에 바로 표시됩니다.` + (dup.length ? `\n\n같은 날 이미 확정된 예식\n${dupLines(dup)}` : '') + (isBlocked(c.date) ? `\n\n예약 불가 날 · ${blockedText(c.date)}` : ''),
+      msg: `${head}\n\n계약완으로 바꾸면 달력에 확정 예식으로 표시됩니다.` + (dup.length ? `\n\n같은 날 다른 예식\n${dupLines(dup)}` : '') + (isBlocked(c.date) ? `\n\n예약 불가 날 · ${blockedText(c.date)}` : ''),
       warn: [isBlocked(c.date) ? BLOCK_MSG : '', dup.length ? DUP_MSG : ''].filter(Boolean).join(' ')
     };
   } else if (next === 'fail') {
@@ -5019,7 +5199,7 @@ async function changeStatus(c, target) {
   } else {
     opt = {
       title: '미확정으로 되돌릴까요?', tone: '', ok: '되돌리기',
-      msg: `${head}\n\n${STATUS_TEXT[cur]} 체크를 해제합니다.` + (cur === 'done' ? '\n달력에서 이 예식이 빠집니다.' : '')
+      msg: `${head}\n\n${STATUS_TEXT[cur]} 체크를 해제합니다.` + (cur === 'done' ? '\n달력에는 미확정(점선)으로 표시됩니다.' : '')
     };
   }
   const ok = await askConfirm(opt);
@@ -5029,7 +5209,7 @@ async function changeStatus(c, target) {
       status: next,
       statusAt: firebase.firestore.FieldValue.serverTimestamp()
     }, { merge: true });
-    toast(next === 'done' ? '계약완 — 달력에 표시했습니다' : next === 'fail' ? '계약불로 표시했습니다' : '미확정으로 되돌렸습니다');
+    toast(next === 'done' ? '계약완 — 달력에 확정으로 표시했습니다' : next === 'fail' ? '계약불로 표시했습니다' : '미확정으로 되돌렸습니다');
   } catch (e) { alert('변경 실패: ' + e.message); }
 }
 
@@ -5477,7 +5657,7 @@ function renderCalendar() {
   const grid = document.getElementById('calGrid');
   document.getElementById('calTitle').textContent = `${calYear}. ${pad2(calMonth + 1)}`;
   const byDate = {};
-  contracts.filter(c => c.status === 'done' && c.date).forEach(c => (byDate[c.date] = byDate[c.date] || []).push(c));
+  contracts.filter(c => c.status !== 'fail' && c.date).forEach(c => (byDate[c.date] = byDate[c.date] || []).push(c));
 
   const first = new Date(calYear, calMonth, 1);
   const start = new Date(calYear, calMonth, 1 - first.getDay());
@@ -5500,7 +5680,7 @@ function renderCalendar() {
       <span class="cal-num">${d.getDate()}</span>
       ${evs.length > 1 ? `<span class="dup-badge">${evs.length}건</span>` : ''}
       ${isBlocked(ds) ? `<span class="cal-ev block" title="${escHtml(blockedText(ds))}"><span class="ev-n">${escHtml(blockedText(ds))}</span></span>` : ''}
-      ${evs.map(c => `<span class="cal-ev" title="${escHtml([c.time, c.venue, c.name].filter(Boolean).join(' '))}"><span class="ev-t">${escHtml(c.time || '')}</span> <span class="ev-v">${escHtml(shortVenue(c.venue))}</span> <span class="ev-n">${escHtml(c.name || '')}</span>${arriveCustom(c) && c.time ? `<span class="ev-a">도착 ${escHtml(arriveOf(c))}</span>` : ''}</span>`).join('')}
+      ${evs.map(c => `<span class="cal-ev${waitTag(c) ? ' wait' : ''}" title="${escHtml([waitTag(c).trim(), c.time, c.venue, c.name].filter(Boolean).join(' '))}"><span class="ev-t">${escHtml(c.time || '')}</span> <span class="ev-v">${escHtml(shortVenue(c.venue))}</span> <span class="ev-n">${escHtml(c.name || '')}</span>${arriveCustom(c) && c.time ? `<span class="ev-a">도착 ${escHtml(arriveOf(c))}</span>` : ''}</span>`).join('')}
     </div>`;
   }
   grid.innerHTML = html;
@@ -5516,8 +5696,9 @@ function renderCalDay(byDate) {
   const box = document.getElementById('calDayList');
   if (!FB_READY) { box.innerHTML = '<div class="empty-line">파이어베이스 설정 후 사용할 수 있습니다</div>'; return; }
   if (!calSel) {
-    const n = Object.keys(byDate).filter(k => k.startsWith(`${calYear}-${pad2(calMonth + 1)}`)).reduce((s, k) => s + byDate[k].length, 0);
-    box.innerHTML = `<div class="cal-legend">이번 달 확정 예식 ${n}건 · 날짜를 누르면 자세히 볼 수 있습니다</div>`;
+    const mon = Object.keys(byDate).filter(k => k.startsWith(`${calYear}-${pad2(calMonth + 1)}`)).flatMap(k => byDate[k]);
+    const n = mon.filter(c => c.status === 'done').length, w = mon.length - n;
+    box.innerHTML = `<div class="cal-legend">이번 달 확정 예식 ${n}건${w ? ` · 미확정 ${w}건(점선)` : ''} · 날짜를 누르면 자세히 볼 수 있습니다</div>`;
     return;
   }
   const evs = byDate[calSel] || [];
@@ -5528,8 +5709,8 @@ function renderCalDay(byDate) {
   }
   if (evs.length > 1) html += `<div class="dup-warn show">${DUP_MSG}</div>`;
   html += evs.length
-    ? evs.map(c => `<div class="cal-day-ev"><span class="t">${escHtml(c.time || '--:--')}</span><span class="a${arriveCustom(c) ? ' custom' : ''}">${c.time ? '도착 ' + escHtml(arriveOf(c)) : ''}</span><span style="color:var(--ink-soft)">${escHtml(c.venue || '')}</span><span>${escHtml(c.name || '')}</span>${surveyOf(c) ? `<button type="button" class="sv${surveyState(c) === 'done' ? ' done' : ''}" data-sv="${escHtml(c.id)}">${surveyState(c) === 'done' ? '설문 보기' : '설문(작성 중)'}</button>` : '<span class="a" style="margin-left:auto;width:auto">설문 전</span>'}</div>`).join('')
-    : '<div class="cal-legend">확정된 예식이 없습니다</div>';
+    ? evs.map(c => `<div class="cal-day-ev"><span class="t">${escHtml(c.time || '--:--')}</span>${waitTag(c) ? '<span class="wait-tag">미확정</span>' : ''}<span class="a${arriveCustom(c) ? ' custom' : ''}">${c.time ? '도착 ' + escHtml(arriveOf(c)) : ''}</span><span style="color:var(--ink-soft)">${escHtml(c.venue || '')}</span><span>${escHtml(c.name || '')}</span>${surveyOf(c) ? `<button type="button" class="sv${surveyState(c) === 'done' ? ' done' : ''}" data-sv="${escHtml(c.id)}">${surveyState(c) === 'done' ? '설문 보기' : '설문(작성 중)'}</button>` : '<span class="a" style="margin-left:auto;width:auto">설문 전</span>'}</div>`).join('')
+    : '<div class="cal-legend">예식이 없습니다</div>';
   // 입력하던 내용은 화면이 다시 그려져도 그대로 둠
   if (blockDraft.date !== calSel) blockDraft = { date: calSel, note: blockedDays[calSel] || '', end: '' };
   html += `<form class="block-form" id="blockForm">
@@ -5574,11 +5755,11 @@ async function saveBlocked() {
   const list = [];
   for (let d = date; d <= end; d = shiftDate(d, 1)) list.push(d);
 
-  const weddings = list.filter(d => doneOnDate(d).length);
+  const weddings = list.filter(d => busyOnDate(d).length);
   const others = list.filter(d => d !== date && isBlocked(d) && blockedDays[d] !== note);
   if (weddings.length || others.length) {
     const lines = [];
-    if (weddings.length) lines.push('이미 확정된 예식\n' + weddings.map(d => prettyDate(d) + '\n' + dupLines(doneOnDate(d))).join('\n'));
+    if (weddings.length) lines.push('이미 잡힌 예식\n' + weddings.map(d => prettyDate(d) + '\n' + dupLines(busyOnDate(d))).join('\n'));
     if (others.length) lines.push('다른 내용으로 저장된 날 (새 내용으로 바뀝니다)\n' + others.map(d => `· ${prettyDate(d)}  ${blockedText(d)}`).join('\n'));
     const go = await askConfirm({ title: '저장 전 확인', tone: 'red', msg: lines.join('\n\n'), warn: weddings.length ? '예식이 있는 날입니다. 예식은 그대로 두고 예약 불가만 함께 표시합니다.' : '', ok: '그대로 저장', cancel: '취소' });
     if (!go) return;

@@ -930,13 +930,42 @@ function payload(state) {
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   };
 }
-async function save(state) {
-  if (DEMO) return;
-  const data = payload(state);
-  if (state === 'done') data.submittedAt = firebase.firestore.FieldValue.serverTimestamp();
-  await db.collection('surveys').doc(token).set(data, { merge: true });
-  st.dirty = false;
-  if (st.saved !== 'done') st.saved = state;
+/* (2027.01) 신랑·신부가 함께 열어도 서로의 답을 지우지 않게, 이 화면에서 고친 칸만 저장
+   base: 마지막으로 서버와 맞춘 답 */
+let base = null, saving = Promise.resolve();
+const same = (x, y) => JSON.stringify(x === undefined ? null : x) === JSON.stringify(y === undefined ? null : y);
+function mergeAnswers(from, mine, server) {
+  const out = {};
+  Object.keys(mine).forEach(k => {
+    const m = mine[k], b = (from || {})[k], s = (server || {})[k];
+    if (m && typeof m === 'object' && !Array.isArray(m)) out[k] = mergeAnswers(b, m, s);
+    else out[k] = same(m, b) && s !== undefined ? s : m;   // 안 고친 칸은 서버 답, 고친 칸은 내 답
+  });
+  return out;
+}
+function save(state) {
+  if (DEMO) return Promise.resolve();
+  const run = saving.then(() => saveOnce(state));
+  saving = run.catch(() => {});
+  return run;
+}
+async function saveOnce(state) {
+  const ref = db.collection('surveys').doc(token), data = payload(state), sent = data.answers;
+  let merged = sent, finished = state === 'done';
+  await db.runTransaction(async tx => {
+    const snap = await tx.get(ref), cur = snap.exists ? snap.data() : null;
+    merged = mergeAnswers(base, sent, cur && cur.answers);
+    finished = state === 'done' || !!(cur && cur.state === 'done');   // 이미 낸 설문은 '작성 중'으로 되돌리지 않음
+    const out = Object.assign({}, data, { answers: merged, state: finished ? 'done' : 'draft' });
+    if (state === 'done') out.submittedAt = firebase.firestore.FieldValue.serverTimestamp();
+    tx.set(ref, out, { merge: true });
+  });
+  // 저장하는 동안 더 적은 칸은 그대로 두고, 나머지는 서버의 최신 답으로 맞춤
+  const now = payload(state).answers;
+  st.dirty = !same(now, sent);
+  applyAnswers(mergeAnswers(sent, now, merged));
+  base = merged;
+  if (finished) st.saved = 'done'; else if (st.saved !== 'done') st.saved = state;
 }
 // 다음으로 넘어갈 때마다 자동으로 임시저장 (제출한 뒤엔 '완료' 상태 그대로 둠)
 function autoSave() {
@@ -1064,9 +1093,11 @@ async function init() {
     if (sv.exists) {
       const d = sv.data();
       applyAnswers(d.answers);
+      base = payload('draft').answers;
       st.saved = d.state === 'done' ? 'done' : 'draft';
       st.savedStep = ORDER.includes(d.step) && !['done', 'hello'].includes(d.step) ? d.step : '';
     }
+    if (!base) base = payload('draft').answers;
     fillHello();
     if (st.saved === 'done') { showDone(false); return; }
     show('hello');

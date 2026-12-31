@@ -71,6 +71,8 @@ service cloud.firestore {
         && request.resource.data.answers is map
         && request.resource.data.answers.size() <= 30
         && request.resource.data.state in ['draft', 'done']
+        // 이미 낸 설문은 '작성 중'으로 되돌릴 수 없음 (2027.01)
+        && (resource == null || resource.data.state != 'done' || request.resource.data.state == 'done')
         && request.resource.data.step is string
         && request.resource.data.step.size() <= 20
         && request.resource.data.updatedAt == request.time

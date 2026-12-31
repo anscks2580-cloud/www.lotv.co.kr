@@ -917,6 +917,15 @@ async function submit() {
       signer: 'both'
     };
     if (!DEMO) {
+      // 화면을 연 뒤 LOTV가 계약 내용을 고쳤으면, 옛 내용에 서명하지 않게 멈춤 (2027.01)
+      const cur = await db.collection('signRequests').doc(token).get();
+      if (cur.exists && !cur.data().agreed && JSON.stringify(cur.data().view || {}) !== st.viewKey) {
+        $('busy').classList.remove('on');
+        $('cp_sig_area').innerHTML = '<div class="cp-sig-mark">(인)</div>';
+        alert('계약 내용이 새로 바뀌었어요.\n새 내용을 불러올게요. 확인하고 다시 서명해 주세요.');
+        location.reload();
+        return;
+      }
       await db.collection('signRequests').doc(token).update({
         agreed: true,
         agreeName: `${st.bride.name} · ${st.groom.name}`.slice(0, 40),
@@ -1022,6 +1031,7 @@ async function init() {
     const req = snap.data();
     if (req.expireAt && req.expireAt.toDate && req.expireAt.toDate() < new Date()) { showState(EXPIRED_MSG); return; }
     st.view = req.view || {};
+    st.viewKey = JSON.stringify(st.view);
     if (req.agreed) {
       st.image = req.image || '';
       const c = req.checks && !Array.isArray(req.checks) ? req.checks : null;
